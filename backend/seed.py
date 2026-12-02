@@ -17,7 +17,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 import pricing
-from models import Bid, Match, Product, Project, User
+from models import Bid, CreditEntry, Match, Product, Project, User
 from security import hash_password
 
 DEMO_PASSWORD = "homelynk-demo"
@@ -28,7 +28,9 @@ DEMO_LOGINS = {
     "contractor": f"jordan@{DEMO_DOMAIN}",
     "supplier": f"alex@{DEMO_DOMAIN}",
     "pm": f"riley@{DEMO_DOMAIN}",
+    "admin": f"admin@{DEMO_DOMAIN}",
 }
+DEMO_CREDIT = 100  # dollars of bid credit for the demo contractor
 
 CORE_AREA = ["Barrie", "Innisfil", "Springwater", "Oro-Medonte", "Essa"]
 
@@ -156,8 +158,19 @@ def seed(db: Session) -> None:
         "alex", name="Alex Morgan", role="supplier", company="Barrie Kitchen & Cabinet", town="Barrie", phone="705-555-0118"
     )
     user("riley", name="Riley Chen", role="pm", company="HomeLink", town="Barrie", phone="705-555-0119")
+    user("admin", name="Morgan Lee", role="admin", company="HomeLink", town="Barrie", phone="705-555-0120")
+    jordan.credit_balance = DEMO_CREDIT
 
     db.flush()
+    db.add(
+        CreditEntry(
+            user_id=jordan.id,
+            kind="adjustment",
+            amount=DEMO_CREDIT,
+            balance_after=DEMO_CREDIT,
+            note="Demo bid credit",
+        )
+    )
 
     # Homeowner projects. The basement is older so the bathroom lists first, as in the design.
     basement = Project(
@@ -326,9 +339,9 @@ def seed(db: Session) -> None:
 
 
 if __name__ == "__main__":
-    from database import Base, SessionLocal, engine
+    from database import SessionLocal, migrate
 
-    Base.metadata.create_all(bind=engine)
+    migrate()
     with SessionLocal() as session:
         created = seed_if_empty(session)
     print("Seeded sample data." if created else "Database already has data; nothing to do.")

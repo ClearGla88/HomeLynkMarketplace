@@ -7,8 +7,10 @@ import { AuthProvider, ROLE_HOME, useAuth } from "./lib/auth.jsx";
 import Budget from "./pages/Budget.jsx";
 import Financing from "./pages/Financing.jsx";
 import Home from "./pages/Home.jsx";
+import { BillingReturn, DemoCheckout } from "./pages/Checkout.jsx";
 import Login from "./pages/Login.jsx";
 import NotFound from "./pages/NotFound.jsx";
+import { ForgotPassword, ResetPassword } from "./pages/Password.jsx";
 import ProjectManagers from "./pages/ProjectManagers.jsx";
 import SubTradeBids from "./pages/SubTradeBids.jsx";
 import Suppliers from "./pages/Suppliers.jsx";
@@ -17,6 +19,7 @@ const HomeownerDashboard = lazy(() => import("./pages/app/HomeownerDashboard.jsx
 const ContractorDashboard = lazy(() => import("./pages/app/ContractorDashboard.jsx"));
 const SupplierDashboard = lazy(() => import("./pages/app/SupplierDashboard.jsx"));
 const PmDashboard = lazy(() => import("./pages/app/PmDashboard.jsx"));
+const AdminDashboard = lazy(() => import("./pages/app/AdminDashboard.jsx"));
 
 function AppHome() {
   const { user, status } = useAuth();
@@ -47,6 +50,24 @@ export default function App() {
               <Route path="/sub-trade-bids" element={<SubTradeBids />} />
               <Route path="/suppliers" element={<Suppliers />} />
               <Route path="/login" element={<Login />} />
+              <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
+              <Route
+                path="/billing/checkout"
+                element={
+                  <RequireAuth role="contractor">
+                    <DemoCheckout />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/billing/return"
+                element={
+                  <RequireAuth role="contractor">
+                    <BillingReturn />
+                  </RequireAuth>
+                }
+              />
               <Route path="*" element={<NotFound />} />
             </Route>
             <Route path="/contractors" element={<Navigate to={{ pathname: "/", hash: "#contractors" }} replace />} />
@@ -72,6 +93,14 @@ export default function App() {
               element={
                 <RequireAuth role="supplier">
                   <SupplierDashboard />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/app/admin/*"
+              element={
+                <RequireAuth role="admin">
+                  <AdminDashboard />
                 </RequireAuth>
               }
             />

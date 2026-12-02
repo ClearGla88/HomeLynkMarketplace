@@ -4,14 +4,17 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
+import billing
 import pricing
 from database import get_db
-from models import Bid, Project, User
+from models import Bid, Notification, Project, User
+from notifications import notify_user, schedule
+from ratelimit import limit_by_user
 from schemas import BidCreate, BidFeeOut, BidOut
 from security import require_role
 from serializers import bid_out
@@ -56,8 +59,18 @@ def list_bids(
     return [bid_out(b, include_project=True) for b in bids]
 
 
-@router.post("", response_model=BidOut, status_code=status.HTTP_201_CREATED)
-def place_bid(body: BidCreate, user: User = Depends(require_role("contractor")), db: Session = Depends(get_db)) -> dict:
+@router.post(
+    "",
+    response_model=BidOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[limit_by_user("place-bid", 60, 3600)],
+)
+def place_bid(
+    body: BidCreate,
+    background: BackgroundTasks,
+    user: User = Depends(require_role("contractor")),
+    db: Session = Depends(get_db),
+) -> dict:
     project = db.get(Project, body.project_id)
     if (
         project is None
@@ -77,16 +90,45 @@ def place_bid(body: BidCreate, user: User = Depends(require_role("contractor")),
     bid = Bid(project=project, bidder=user, amount=body.amount, message=body.message, fee=fee, status="submitted")
     db.add(bid)
     try:
-        db.commit()
+        db.flush()
+        if fee > 0:
+            billing.apply_credit(db, user, "bid_fee", -fee, f"Bid fee: “{project.title}”", bid_id=bid.id)
     except IntegrityError:
         db.rollback()
         raise HTTPException(status.HTTP_409_CONFLICT, "You've already bid on this package.") from None
+    except billing.InsufficientCredit:
+        db.rollback()
+        raise HTTPException(
+            status.HTTP_402_PAYMENT_REQUIRED,
+            f"This bid costs ${fee} and your bid credit is ${user.credit_balance}. Top up in Plan & profile, or go Pro.",
+        ) from None
+
+    owner = project.owner
+    bidder_name = user.company or user.name
+    queued = notify_user(
+        db,
+        owner,
+        event="bid.placed",
+        subject=f"New bid on “{project.title}”",
+        body=(
+            f"{bidder_name} bid ${body.amount:,} on your {pricing.TRADES.get(project.trade or '', 'trade').lower()} "
+            f"package. Compare bids side by side and award the job when you're ready."
+        ),
+        path="/app/contractor/packages",
+    )
+    db.commit()
     db.refresh(bid)
+    schedule(background, queued)
     return bid_out(bid, include_project=True)
 
 
 @router.post("/{bid_id}/award", response_model=BidOut)
-def award_bid(bid_id: int, user: User = Depends(require_role("contractor")), db: Session = Depends(get_db)) -> dict:
+def award_bid(
+    bid_id: int,
+    background: BackgroundTasks,
+    user: User = Depends(require_role("contractor")),
+    db: Session = Depends(get_db),
+) -> dict:
     bid = db.get(Bid, bid_id)
     if bid is None or bid.project.owner_id != user.id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "We couldn't find that bid.")
@@ -99,12 +141,35 @@ def award_bid(bid_id: int, user: User = Depends(require_role("contractor")), db:
         raise HTTPException(status.HTTP_409_CONFLICT, "That bid can't be awarded.")
 
     bid.status = "awarded"
+    queued: list[Notification] = []
+    poster = user.company or user.name
+    queued += notify_user(
+        db,
+        bid.bidder,
+        event="bid.awarded",
+        subject=f"You won “{project.title}”",
+        body=(
+            f"{poster} awarded you the job at ${bid.amount:,}. Their contact details:\n\n"
+            f"Phone: {user.phone or 'not given'}\nEmail: {user.email}"
+        ),
+        sms=f"You won {project.title} at ${bid.amount:,}. Contact {poster}: {user.phone or user.email}.",
+        path="/app/contractor/bids",
+    )
     for other in project.bids:
         if other.id != bid.id and other.status == "submitted":
             other.status = "declined"
+            queued += notify_user(
+                db,
+                other.bidder,
+                event="bid.declined",
+                subject=f"“{project.title}” went to another bid",
+                body="Thanks for bidding. The contractor chose another sub-trade for this one. New packages show up on the bid board every week.",
+                path="/app/contractor",
+            )
     project.status = "awarded"
     db.commit()
     db.refresh(bid)
+    schedule(background, queued)
     return bid_out(bid, include_bidder=True)
 
 

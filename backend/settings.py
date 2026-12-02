@@ -1,0 +1,139 @@
+"""All configuration, read from environment variables once at import.
+
+Every value has a safe local default so `uvicorn main:app --reload` works with no
+setup. The README lists what to set before deploying.
+"""
+
+from __future__ import annotations
+
+import logging
+import os
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
+log = logging.getLogger("homelynk")
+
+_DEV_SECRET = "homelynk-dev-secret-change-me-before-deploying"
+
+
+def _env(name: str, default: str = "") -> str:
+    return os.environ.get(name, default).strip()
+
+
+def _flag(name: str, default: bool) -> bool:
+    raw = os.environ.get(name)
+    if raw is None or raw.strip() == "":
+        return default
+    return raw.strip().lower() in ("1", "true", "yes", "on")
+
+
+def _int(name: str, default: int) -> int:
+    raw = os.environ.get(name, "").strip()
+    return int(raw) if raw else default
+
+
+def normalize_database_url(url: str) -> str:
+    """Accept postgres:// and postgresql:// URLs (Heroku, Render, Railway) and use psycopg 3."""
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url[len(prefix):]
+    return url
+
+
+class Settings:
+    """Mutable on purpose, so tests can monkeypatch individual values."""
+
+    def __init__(self) -> None:
+        # Core
+        self.database_url = normalize_database_url(
+            _env("HOMELYNK_DATABASE_URL") or f"sqlite:///{BASE_DIR / 'homelynk.db'}"
+        )
+        self.auto_migrate = _flag("HOMELYNK_AUTO_MIGRATE", True)
+        # Sample data (with demo logins) loads into an empty database. On by default only for
+        # SQLite, so a production Postgres database never gets accounts with a published password.
+        self.seed = _flag("HOMELYNK_SEED", self.database_url.startswith("sqlite"))
+        self.public_url = (_env("HOMELYNK_PUBLIC_URL") or "http://localhost:5173").rstrip("/")
+        self.cors_origins = [
+            o.strip()
+            for o in _env(
+                "HOMELYNK_CORS_ORIGINS",
+                "http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173",
+            ).split(",")
+            if o.strip()
+        ]
+
+        # Auth
+        self.secret_key = _env("HOMELYNK_SECRET_KEY") or _DEV_SECRET
+        self.token_ttl_hours = _int("HOMELYNK_TOKEN_TTL_HOURS", 168)
+        self.pbkdf2_iterations = _int("HOMELYNK_PBKDF2_ITERATIONS", 600_000)
+        self.cookie_secure = _flag("HOMELYNK_COOKIE_SECURE", self.public_url.startswith("https://"))
+        self.cookie_samesite = _env("HOMELYNK_COOKIE_SAMESITE", "lax").lower()
+        self.session_cookie = "homelynk_session"
+        self.csrf_cookie = "homelynk_csrf"
+
+        # Rate limiting
+        self.rate_limits_enabled = _flag("HOMELYNK_RATE_LIMITS", True)
+
+        # Email: "console" logs messages instead of sending them.
+        self.email_backend = _env("HOMELYNK_EMAIL_BACKEND", "console").lower()
+        self.email_from = _env("HOMELYNK_EMAIL_FROM", "HomeLink <no-reply@homelynk.example>")
+        self.smtp_host = _env("HOMELYNK_SMTP_HOST")
+        self.smtp_port = _int("HOMELYNK_SMTP_PORT", 587)
+        self.smtp_user = _env("HOMELYNK_SMTP_USER")
+        self.smtp_password = _env("HOMELYNK_SMTP_PASSWORD")
+        self.smtp_security = _env("HOMELYNK_SMTP_SECURITY", "starttls").lower()  # starttls | ssl | none
+        self.team_email = _env("HOMELYNK_TEAM_EMAIL")
+        # CASL: commercial emails must identify the sender with a mailing address.
+        self.mailing_address = _env("HOMELYNK_MAILING_ADDRESS")
+
+        # SMS: "console" logs messages instead of sending them.
+        self.sms_backend = _env("HOMELYNK_SMS_BACKEND", "console").lower()
+        self.twilio_account_sid = _env("HOMELYNK_TWILIO_ACCOUNT_SID")
+        self.twilio_auth_token = _env("HOMELYNK_TWILIO_AUTH_TOKEN")
+        self.twilio_from = _env("HOMELYNK_TWILIO_FROM")
+
+        # Payments: "demo" completes checkouts without charging anyone.
+        self.payments_provider = _env("HOMELYNK_PAYMENTS_PROVIDER", "demo").lower()
+        self.stripe_secret_key = _env("HOMELYNK_STRIPE_SECRET_KEY")
+        self.stripe_webhook_secret = _env("HOMELYNK_STRIPE_WEBHOOK_SECRET")
+        self.stripe_price_pro_monthly = _env("HOMELYNK_STRIPE_PRICE_PRO_MONTHLY")
+        self.stripe_price_pro_yearly = _env("HOMELYNK_STRIPE_PRICE_PRO_YEARLY")
+        self.stripe_tax_rate_id = _env("HOMELYNK_STRIPE_TAX_RATE_ID")  # e.g. a 13% Ontario HST tax rate
+
+        # File storage: "local" disk, or "s3" (AWS S3 or any S3-compatible store).
+        self.storage_backend = _env("HOMELYNK_STORAGE_BACKEND", "local").lower()
+        self.upload_dir = Path(_env("HOMELYNK_UPLOAD_DIR") or BASE_DIR / "uploads")
+        self.s3_bucket = _env("HOMELYNK_S3_BUCKET")
+        self.s3_region = _env("HOMELYNK_S3_REGION")
+        self.s3_endpoint_url = _env("HOMELYNK_S3_ENDPOINT_URL")
+        self.s3_prefix = _env("HOMELYNK_S3_PREFIX", "uploads/")
+        self.s3_public_base_url = _env("HOMELYNK_S3_PUBLIC_BASE_URL").rstrip("/")
+
+    @property
+    def is_sqlite(self) -> bool:
+        return self.database_url.startswith("sqlite")
+
+    @property
+    def using_dev_secret(self) -> bool:
+        return self.secret_key == _DEV_SECRET
+
+    def warnings(self) -> list[str]:
+        found = []
+        if self.using_dev_secret:
+            found.append("HOMELYNK_SECRET_KEY is not set; using the development signing key.")
+        if self.email_backend == "smtp" and not self.smtp_host:
+            found.append("HOMELYNK_EMAIL_BACKEND=smtp but HOMELYNK_SMTP_HOST is empty.")
+        if self.email_backend == "smtp" and not self.mailing_address:
+            found.append("Set HOMELYNK_MAILING_ADDRESS: CASL requires a mailing address in commercial email.")
+        if self.sms_backend == "twilio" and not (self.twilio_account_sid and self.twilio_auth_token and self.twilio_from):
+            found.append("HOMELYNK_SMS_BACKEND=twilio needs the Twilio account SID, auth token and from number.")
+        if self.payments_provider == "stripe" and not (self.stripe_secret_key and self.stripe_webhook_secret):
+            found.append("HOMELYNK_PAYMENTS_PROVIDER=stripe needs the Stripe secret key and webhook secret.")
+        if self.storage_backend == "s3" and not (self.s3_bucket and self.s3_public_base_url):
+            found.append("HOMELYNK_STORAGE_BACKEND=s3 needs HOMELYNK_S3_BUCKET and HOMELYNK_S3_PUBLIC_BASE_URL.")
+        if not self.cookie_secure and self.public_url.startswith("https://"):
+            found.append("HOMELYNK_COOKIE_SECURE is off on an https site.")
+        return found
+
+
+settings = Settings()

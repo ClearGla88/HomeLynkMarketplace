@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
 
 from pydantic import (
@@ -48,7 +48,12 @@ ContractorTrade = Literal[
 ]
 FinishKey = Literal["basic", "mid", "high"]
 RegionKey = Literal["barrie", "simcoe-county"]
-Role = Literal["homeowner", "contractor", "supplier", "pm"]
+Role = Literal["homeowner", "contractor", "supplier", "pm", "admin"]
+# Anyone can sign up as one of these. Project managers and admins are HomeLink staff,
+# created by an admin (or `python manage.py create-admin`).
+SignupRole = Literal["homeowner", "contractor", "supplier"]
+StaffRole = Literal["pm", "admin"]
+Badge = Literal["business", "insurance", "licence", "wsib", "reviews"]
 LeadKind = Literal["early_access", "financing", "pm_consultation", "bidding_early_access", "supplier_inquiry"]
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
@@ -83,7 +88,7 @@ class SignupIn(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8, max_length=128)
     name: Name
-    role: Role
+    role: SignupRole
     company: OptText120 | None = None
     phone: OptText40 | None = None
     town: OptText80 | None = None
@@ -114,16 +119,57 @@ class UserOut(BaseModel):
     case_studies: int | None
     reply_time: str | None
     badges: list[str]
+    insurance_expires_on: date | None
+    wsib_expires_on: date | None
     plan: str
+    plan_ends_at: datetime | None
     credit_balance: int
+    notify_email: bool
+    notify_sms: bool
     is_sample: bool
     initials: str
 
 
+class SessionOut(BaseModel):
+    """Browser login: the session lives in an httpOnly cookie; echo csrf_token in X-CSRF-Token."""
+
+    user: UserOut
+    csrf_token: str
+
+
 class TokenOut(BaseModel):
+    """API-client login: send access_token as `Authorization: Bearer <token>`."""
+
     access_token: str
     token_type: str = "bearer"
     user: UserOut
+
+
+class CurrentSessionOut(BaseModel):
+    """Who is signed in, if anyone. Answers 200 either way so the page load stays quiet."""
+
+    user: UserOut | None
+
+
+class CsrfOut(BaseModel):
+    csrf_token: str
+
+
+class ForgotPasswordIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: EmailStr
+
+
+class ResetPasswordIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    token: str = Field(min_length=10, max_length=2000)
+    password: str = Field(min_length=8, max_length=128)
+
+
+class MessageOut(BaseModel):
+    message: str
 
 
 class ProfileUpdate(BaseModel):
@@ -133,7 +179,8 @@ class ProfileUpdate(BaseModel):
     company: OptText120 | None = None
     phone: OptText40 | None = None
     town: OptText80 | None = None
-    plan: Literal["pay_per_bid", "pro"] | None = None
+    notify_email: bool | None = None
+    notify_sms: bool | None = None
     specialties: list[ProjectTypeKey] | None = Field(default=None, max_length=8)
     service_area: list[OptText80] | None = Field(default=None, max_length=25)
     years_in_business: int | None = Field(default=None, ge=0, le=100)
@@ -533,3 +580,180 @@ class PMFeeOut(BaseModel):
 
 class UploadOut(BaseModel):
     url: str
+
+
+# ------------------------------------------------------------------------ billing
+
+
+class TopupIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    amount: Literal[50, 100, 250]
+
+
+class SubscribeIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    interval: Literal["month", "year"]
+
+
+class CheckoutOut(BaseModel):
+    payment_id: int
+    checkout_url: str
+
+
+class PaymentOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    kind: str
+    provider: str
+    status: str
+    description: str
+    amount_cents: int
+    tax_cents: int
+    currency: str
+    credits: int
+    plan_interval: str | None
+    created_at: datetime
+    completed_at: datetime | None
+
+
+class CreditEntryOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    kind: str
+    amount: int
+    balance_after: int
+    note: str
+    created_at: datetime
+
+
+class BillingOut(BaseModel):
+    provider: str
+    credit_balance: int
+    plan: str
+    plan_ends_at: datetime | None
+    credit_packs: list[int]
+    pro_prices: dict[str, int]
+    can_manage_billing: bool
+    entries: list[CreditEntryOut]
+    payments: list[PaymentOut]
+
+
+class UrlOut(BaseModel):
+    url: str
+
+
+# -------------------------------------------------------------------------- admin
+
+
+class AdminSummary(BaseModel):
+    users: dict[str, int]
+    open_projects: int
+    open_packages: int
+    held_packages: int
+    leads_last_7_days: int
+    unverified_contractors: int
+    failed_notifications: int
+    revenue_cents_30_days: int
+
+
+class AdminUserOut(BaseModel):
+    id: int
+    email: str
+    name: str
+    role: str
+    company: str | None
+    town: str | None
+    trade: str | None
+    badges: list[str]
+    active_badges: list[str]
+    insurance_expires_on: date | None
+    wsib_expires_on: date | None
+    is_active: bool
+    plan: str
+    credit_balance: int
+    is_sample: bool
+    created_at: datetime
+    last_login_at: datetime | None
+
+
+class AdminUserUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    is_active: bool | None = None
+    badges: list[Badge] | None = Field(default=None, max_length=5)
+    insurance_expires_on: date | None = None
+    wsib_expires_on: date | None = None
+
+
+class StaffCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: EmailStr
+    name: Name
+    role: StaffRole
+    password: str = Field(min_length=12, max_length=128)
+
+
+class CreditAdjustIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    amount: int = Field(ge=-10_000, le=10_000)
+    note: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=200)]
+
+    @field_validator("amount")
+    @classmethod
+    def _non_zero(cls, value: int) -> int:
+        if value == 0:
+            raise ValueError("Enter an amount other than zero.")
+        return value
+
+
+class AdminPackageOut(BaseModel):
+    id: int
+    title: str
+    trade_label: str | None
+    town: str
+    size_sqft: int | None
+    price_low: int | None
+    price_high: int | None
+    status: str
+    price_check: str | None
+    price_check_note: str | None
+    flag_count: int
+    bid_count: int
+    owner_company: str | None
+    owner_email: str
+    created_at: datetime
+
+
+class NotificationOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    channel: str
+    to_address: str
+    event: str
+    subject: str
+    status: str
+    attempts: int
+    error: str | None
+    created_at: datetime
+    sent_at: datetime | None
+
+
+class AdminPaymentOut(PaymentOut):
+    user_email: str | None
+
+
+class AuditOut(BaseModel):
+    id: int
+    actor_email: str | None
+    action: str
+    target_type: str
+    target_id: int | None
+    details: dict
+    created_at: datetime

@@ -35,7 +35,7 @@ def contractor_card(user: User, match_status: str | None = None, reveal_contact:
         "years_in_business": user.years_in_business,
         "case_studies": user.case_studies,
         "reply_time": user.reply_time,
-        "badges": list(user.badges or []),
+        "badges": user.active_badges(),
         "is_sample": user.is_sample,
         "match_status": match_status,
         "phone": user.phone if reveal_contact else None,
@@ -188,4 +188,55 @@ def product_out(product: Product, include_stats: bool = False) -> dict:
             "initials": supplier.initials,
             "is_sample": supplier.is_sample,
         },
+    }
+
+
+def user_out(user: User) -> dict:
+    """The signed-in user's own profile. Badges whose documents lapsed are left out."""
+    return {
+        "id": user.id,
+        "email": user.email,
+        "name": user.name,
+        "role": user.role,
+        "company": user.company,
+        "phone": user.phone,
+        "town": user.town,
+        "trade": user.trade,
+        "specialties": list(user.specialties or []),
+        "service_area": list(user.service_area or []),
+        "years_in_business": user.years_in_business,
+        "case_studies": user.case_studies,
+        "reply_time": user.reply_time,
+        "badges": user.active_badges(),
+        "insurance_expires_on": user.insurance_expires_on,
+        "wsib_expires_on": user.wsib_expires_on,
+        "plan": user.plan,
+        "plan_ends_at": user.plan_ends_at,
+        "credit_balance": user.credit_balance,
+        "notify_email": user.notify_email,
+        "notify_sms": user.notify_sms,
+        "is_sample": user.is_sample,
+        "initials": user.initials,
+    }
+
+
+def admin_user_out(user: User) -> dict:
+    return {
+        "id": user.id,
+        "email": user.email,
+        "name": user.name,
+        "role": user.role,
+        "company": user.company,
+        "town": user.town,
+        "trade": user.trade,
+        "badges": list(user.badges or []),
+        "active_badges": user.active_badges(),
+        "insurance_expires_on": user.insurance_expires_on,
+        "wsib_expires_on": user.wsib_expires_on,
+        "is_active": user.is_active,
+        "plan": user.plan,
+        "credit_balance": user.credit_balance,
+        "is_sample": user.is_sample,
+        "created_at": user.created_at,
+        "last_login_at": user.last_login_at,
     }

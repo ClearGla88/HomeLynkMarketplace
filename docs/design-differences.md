@@ -68,6 +68,7 @@ These are product decisions in the brief, so they win over the pre-launch screen
 | Change | Reason |
 |---|---|
 | Budget hero says "it's free" instead of "free with a HomeLink account" | The planner works without an account. |
-| New-project message says contractors "show up here" instead of "you'll get an email" | The build doesn't send email yet. |
+| New-project message says contractors "show up here, and we'll email you" | Matches what the app does: the dashboard updates and an email goes out when a contractor is interested. |
 | "Where these numbers come from" lists HomeLink planning ranges generated from the API | The screenshot cited outside cost guides I couldn't read or verify; inventing citations would be wrong. |
 | Added: login page, 404 page, PM dashboard, add-on checkboxes in the planner, sticky total bar on phones | Needed for a working app; not shown in the screenshots. |
+| Added in the second release: admin console, plan and billing section, demo checkout and payment-return pages, forgot and reset password pages, notification settings | Needed for payments, verification and account recovery; not in the screenshots. They reuse the dashboard's type, colours, cards and tables. |

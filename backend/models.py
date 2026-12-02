@@ -1,19 +1,26 @@
-"""SQLAlchemy models: User, Project, Match, Bid, Product, Lead."""
+"""SQLAlchemy models.
+
+Marketplace: User, Project, Match, Bid, Product, Lead.
+Operations: Notification (email/SMS outbox), Payment, CreditEntry (bid-credit ledger), AuditLog.
+"""
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from sqlalchemy import (
     JSON,
     Boolean,
     CheckConstraint,
+    Date,
     DateTime,
     ForeignKey,
     Integer,
     String,
     Text,
     UniqueConstraint,
+    false,
+    true,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -24,13 +31,14 @@ def utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
 
-ROLES = ("homeowner", "contractor", "supplier", "pm")
+ROLES = ("homeowner", "contractor", "supplier", "pm", "admin")
+BADGES = ("business", "insurance", "licence", "wsib", "reviews")
 
 
 class User(Base):
     __tablename__ = "users"
     __table_args__ = (
-        CheckConstraint("role IN ('homeowner', 'contractor', 'supplier', 'pm')", name="ck_users_role"),
+        CheckConstraint("role IN ('homeowner', 'contractor', 'supplier', 'pm', 'admin')", name="ck_users_role"),
         CheckConstraint("plan IN ('pay_per_bid', 'pro')", name="ck_users_plan"),
         CheckConstraint("credit_balance >= 0", name="ck_users_credit_nonnegative"),
     )
@@ -51,9 +59,23 @@ class User(Base):
     years_in_business: Mapped[int | None] = mapped_column(Integer)
     case_studies: Mapped[int | None] = mapped_column(Integer)
     reply_time: Mapped[str | None] = mapped_column(String(40))
-    badges: Mapped[list[str]] = mapped_column(JSON, default=list)  # business, insurance, licence, wsib, reviews
+    badges: Mapped[list[str]] = mapped_column(JSON, default=list)  # granted by an admin after checking documents
+    insurance_expires_on: Mapped[date | None] = mapped_column(Date)
+    wsib_expires_on: Mapped[date | None] = mapped_column(Date)
+
+    # Billing
     plan: Mapped[str] = mapped_column(String(20), default="pay_per_bid")
-    credit_balance: Mapped[int] = mapped_column(Integer, default=0)
+    plan_ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # set when Pro is cancelled
+    credit_balance: Mapped[int] = mapped_column(Integer, default=0)  # whole dollars of prepaid bid credit
+    stripe_customer_id: Mapped[str | None] = mapped_column(String(64))
+    stripe_subscription_id: Mapped[str | None] = mapped_column(String(64))
+
+    # Account
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    session_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    notify_email: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    notify_sms: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     is_sample: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
@@ -66,6 +88,16 @@ class User(Base):
         source = self.company or self.name or "?"
         words = [w for w in source.replace("&", " ").split() if w[:1].isalnum()]
         return "".join(w[0] for w in words[:2]).upper() or "?"
+
+    def active_badges(self, today: date | None = None) -> list[str]:
+        """Badges that still hold: insurance and WSIB drop off once their documents lapse."""
+        today = today or datetime.now(timezone.utc).date()
+        badges = list(self.badges or [])
+        if "insurance" in badges and self.insurance_expires_on and self.insurance_expires_on < today:
+            badges.remove("insurance")
+        if "wsib" in badges and self.wsib_expires_on and self.wsib_expires_on < today:
+            badges.remove("wsib")
+        return badges
 
 
 class Project(Base):
@@ -204,3 +236,96 @@ class Lead(Base):
     consent: Mapped[bool] = mapped_column(Boolean)
     marketing_opt_in: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+# --------------------------------------------------------------------------- operations
+
+
+class Notification(Base):
+    """An email or SMS, written in the same transaction as the change that caused it (outbox)."""
+
+    __tablename__ = "notifications"
+    __table_args__ = (
+        CheckConstraint("channel IN ('email', 'sms')", name="ck_notifications_channel"),
+        CheckConstraint("status IN ('queued', 'sent', 'failed', 'skipped')", name="ck_notifications_status"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
+    channel: Mapped[str] = mapped_column(String(10))
+    to_address: Mapped[str] = mapped_column(String(255))
+    event: Mapped[str] = mapped_column(String(60), index=True)
+    subject: Mapped[str] = mapped_column(String(200), default="")
+    body: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(10), default="queued", index=True)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    error: Mapped[str | None] = mapped_column(String(500))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Payment(Base):
+    """A checkout for bid credits or a Pro Bidder subscription."""
+
+    __tablename__ = "payments"
+    __table_args__ = (
+        CheckConstraint("kind IN ('credit_topup', 'subscription')", name="ck_payments_kind"),
+        CheckConstraint("provider IN ('demo', 'stripe')", name="ck_payments_provider"),
+        CheckConstraint("status IN ('pending', 'paid', 'failed', 'expired', 'refunded')", name="ck_payments_status"),
+        CheckConstraint("amount_cents >= 0", name="ck_payments_amount_nonnegative"),
+        UniqueConstraint("provider", "provider_ref", name="uq_payments_provider_ref"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
+    kind: Mapped[str] = mapped_column(String(20))
+    provider: Mapped[str] = mapped_column(String(10))
+    provider_ref: Mapped[str | None] = mapped_column(String(255))  # Stripe Checkout Session id
+    status: Mapped[str] = mapped_column(String(10), default="pending", index=True)
+    description: Mapped[str] = mapped_column(String(200), default="")
+    amount_cents: Mapped[int] = mapped_column(Integer)  # before tax
+    tax_cents: Mapped[int] = mapped_column(Integer, default=0)
+    currency: Mapped[str] = mapped_column(String(3), default="cad")
+    credits: Mapped[int] = mapped_column(Integer, default=0)  # dollars of bid credit granted when paid
+    plan_interval: Mapped[str | None] = mapped_column(String(10))  # month | year, for subscriptions
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    user: Mapped[User | None] = relationship()
+
+
+class CreditEntry(Base):
+    """One movement of bid credit. The latest balance_after equals users.credit_balance."""
+
+    __tablename__ = "credit_entries"
+    __table_args__ = (
+        CheckConstraint("kind IN ('topup', 'bid_fee', 'refund', 'adjustment')", name="ck_credit_entries_kind"),
+        CheckConstraint("balance_after >= 0", name="ck_credit_entries_balance_nonnegative"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(20))
+    amount: Mapped[int] = mapped_column(Integer)  # signed, whole dollars
+    balance_after: Mapped[int] = mapped_column(Integer)
+    bid_id: Mapped[int | None] = mapped_column(ForeignKey("bids.id", ondelete="SET NULL"))
+    payment_id: Mapped[int | None] = mapped_column(ForeignKey("payments.id", ondelete="SET NULL"))
+    actor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    note: Mapped[str] = mapped_column(String(200), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+class AuditLog(Base):
+    """Who changed what. Written for every admin action and for billing state changes."""
+
+    __tablename__ = "audit_log"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    actor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
+    action: Mapped[str] = mapped_column(String(60), index=True)
+    target_type: Mapped[str] = mapped_column(String(40))
+    target_id: Mapped[int | None] = mapped_column(Integer)
+    details: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+    actor: Mapped[User | None] = relationship()

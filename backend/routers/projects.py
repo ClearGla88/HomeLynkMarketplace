@@ -4,13 +4,16 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import APIRouter, Body, Depends, HTTPException, Response, status
+from fastapi import APIRouter, BackgroundTasks, Body, Depends, HTTPException, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
+import billing
 import pricing
 from database import get_db
-from models import Match, Project, User
+from models import Match, Notification, Project, User
+from notifications import notify_user, schedule
+from ratelimit import limit_by_user
 from schemas import InterestIn, MatchSummary, ProjectCreate, ProjectOut, ProjectUpdate, TradeKey
 from security import get_current_user, require_role
 from serializers import match_summary, project_out
@@ -69,15 +72,20 @@ def _default_title(body: ProjectCreate) -> str:
     return label
 
 
-def invite_contractors(db: Session, project: Project) -> int:
+def invite_contractors(db: Session, project: Project) -> list[User]:
     """Invite up to five verified general contractors who do this work in this town."""
     existing = {m.contractor_id for m in project.matches}
     slots = MAX_INVITES - len(existing)
     if slots <= 0 or project.kind != "homeowner":
-        return 0
+        return []
     town = _normalize_town(project.town)
     candidates = db.scalars(
-        select(User).where(User.role == "contractor", User.trade == "general", User.id != project.owner_id)
+        select(User).where(
+            User.role == "contractor",
+            User.trade == "general",
+            User.is_active.is_(True),
+            User.id != project.owner_id,
+        )
     ).all()
     qualified = [
         c
@@ -90,7 +98,38 @@ def invite_contractors(db: Session, project: Project) -> int:
     chosen = qualified[:slots]
     for contractor in chosen:
         project.matches.append(Match(contractor=contractor, status="invited"))
-    return len(chosen)
+    return chosen
+
+
+def _money(value: int | None) -> str:
+    return f"${value:,}" if value is not None else "open"
+
+
+def _budget_text(project: Project) -> str:
+    if project.budget_low is None and project.budget_high is None:
+        return "budget not set"
+    if project.budget_high is None:
+        return f"budget over {_money(project.budget_low)}"
+    return f"budget {_money(project.budget_low)}–{_money(project.budget_high)}"
+
+
+def notify_invited(db: Session, project: Project, contractors: list[User]) -> list[Notification]:
+    label = (pricing.PROJECT_TYPES[project.project_type].label if project.project_type else "renovation").lower()
+    queued: list[Notification] = []
+    for contractor in contractors:
+        queued += notify_user(
+            db,
+            contractor,
+            event="lead.invited",
+            subject=f"New homeowner lead: {project.title} in {project.town}",
+            body=(
+                f"A homeowner in {project.town} posted a {label} project ({_budget_text(project)}). It matches your "
+                "work and service area. Showing interest is free, and the homeowner picks up to three contractors to talk to."
+            ),
+            sms=f"New lead: {project.title} in {project.town}.",
+            path="/app/contractor/leads",
+        )
+    return queued
 
 
 def _apply_price_check(project: Project) -> None:
@@ -134,8 +173,18 @@ def list_projects(
     return [project_out(p, user) for p in projects]
 
 
-@router.post("", response_model=ProjectOut, status_code=status.HTTP_201_CREATED)
-def create_project(body: ProjectCreate, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> dict:
+@router.post(
+    "",
+    response_model=ProjectOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[limit_by_user("post-project", 30, 3600)],
+)
+def create_project(
+    body: ProjectCreate,
+    background: BackgroundTasks,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
     if body.kind == "homeowner" and user.role != "homeowner":
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Only homeowner accounts can post renovation projects.")
     if body.kind == "trade_package" and user.role != "contractor":
@@ -162,9 +211,11 @@ def create_project(body: ProjectCreate, user: User = Depends(get_current_user), 
         _apply_price_check(project)
     db.add(project)
     db.flush()
+    queued: list[Notification] = []
     if project.kind == "homeowner":
-        invite_contractors(db, project)
+        queued = notify_invited(db, project, invite_contractors(db, project))
     db.commit()
+    schedule(background, queued)
     return project_out(_load(db, project.id), user)
 
 
@@ -238,18 +289,25 @@ def get_matches(project_id: int, user: User = Depends(get_current_user), db: Ses
 
 
 @router.post("/{project_id}/match", response_model=MatchSummary)
-def run_matching(project_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> dict:
+def run_matching(
+    project_id: int,
+    background: BackgroundTasks,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
     project = _owned_homeowner_project(db, project_id, user)
     if project.status != "open":
         raise HTTPException(status.HTTP_409_CONFLICT, "Re-open the project to match more contractors.")
-    invite_contractors(db, project)
+    queued = notify_invited(db, project, invite_contractors(db, project))
     db.commit()
+    schedule(background, queued)
     return match_summary(_load(db, project.id))
 
 
 @router.post("/{project_id}/match/interest", response_model=ProjectOut)
 def show_interest(
     project_id: int,
+    background: BackgroundTasks,
     body: InterestIn | None = Body(default=None),
     user: User = Depends(require_role("contractor")),
     db: Session = Depends(get_db),
@@ -263,15 +321,34 @@ def show_interest(
     if match.status == "invited":
         match.status = "interested"
         match.message = body.message if body else None
+        company = user.company or user.name
+        queued = notify_user(
+            db,
+            project.owner,
+            event="match.interested",
+            subject=f"{company} is interested in your project",
+            body=(
+                f"{company} wants to talk about “{project.title}”. Review their profile and choose up to three "
+                "contractors. Only the ones you choose get your contact details."
+            ),
+            path="/app/homeowner",
+        )
         db.commit()
+        schedule(background, queued)
     return project_out(_load(db, project.id), user)
 
 
 @router.post("/{project_id}/match/{contractor_id}/choose", response_model=MatchSummary)
 def choose_contractor(
-    project_id: int, contractor_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+    project_id: int,
+    contractor_id: int,
+    background: BackgroundTasks,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ) -> dict:
     project = _owned_homeowner_project(db, project_id, user)
+    # Lock the project row (Postgres) so two quick clicks can't choose a fourth contractor.
+    db.execute(select(Project.id).where(Project.id == project.id).with_for_update())
     match = next((m for m in project.matches if m.contractor_id == contractor_id), None)
     if match is None or match.status not in ("interested", "chosen"):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "That contractor hasn't shown interest in this project.")
@@ -281,7 +358,21 @@ def choose_contractor(
                 status.HTTP_409_CONFLICT, "You've already chosen three contractors. Remove one to choose another."
             )
         match.status = "chosen"
+        contact = f"Phone: {user.phone or 'not given'}\nEmail: {user.email}"
+        queued = notify_user(
+            db,
+            match.contractor,
+            event="match.chosen",
+            subject=f"You've been chosen for “{project.title}”",
+            body=(
+                f"{user.name} chose you for their project in {project.town}. Here are their contact details:\n\n"
+                f"{contact}\n\nGet in touch within a day if you can."
+            ),
+            sms=f"You've been chosen for {project.title} in {project.town}. Contact {user.name}: {user.phone or user.email}.",
+            path="/app/contractor/leads",
+        )
         db.commit()
+        schedule(background, queued)
     return match_summary(_load(db, project.id))
 
 
@@ -303,7 +394,12 @@ def unchoose_contractor(
 
 
 @router.post("/{project_id}/flag", response_model=ProjectOut)
-def flag_package(project_id: int, user: User = Depends(require_role("contractor")), db: Session = Depends(get_db)) -> dict:
+def flag_package(
+    project_id: int,
+    background: BackgroundTasks,
+    user: User = Depends(require_role("contractor")),
+    db: Session = Depends(get_db),
+) -> dict:
     project = _load(db, project_id)
     if project.kind != "trade_package" or not _can_view(project, user):
         raise _not_found()
@@ -315,13 +411,39 @@ def flag_package(project_id: int, user: User = Depends(require_role("contractor"
         raise HTTPException(status.HTTP_409_CONFLICT, "You've already flagged this package.")
 
     project.flagged_by = [*(project.flagged_by or []), user.id]
+    queued: list[Notification] = []
     if len(project.flagged_by) >= FLAG_THRESHOLD:
         project.status = "held"
         project.price_check = "held"
         project.price_check_note = "Held for review after sub-trades flagged that the scope doesn't match the range."
+        queued += notify_user(
+            db,
+            project.owner,
+            event="package.held",
+            subject=f"“{project.title}” was pulled for review",
+            body=(
+                "Several sub-trades flagged that the scope doesn't match the price range, so the package is off the "
+                "bid board while HomeLink reviews it. Updating the range sends it back through the fair-price check."
+            ),
+            path="/app/contractor/packages",
+        )
         for bid in project.bids:
             if bid.status == "submitted" and bid.fee > 0 and not bid.fee_credited:
-                bid.bidder.credit_balance += bid.fee
+                billing.apply_credit(
+                    db, bid.bidder, "refund", bid.fee, f"Bid fee returned: “{project.title}” pulled for review", bid_id=bid.id
+                )
                 bid.fee_credited = True
+                queued += notify_user(
+                    db,
+                    bid.bidder,
+                    event="bid.fee_credited",
+                    subject=f"${bid.fee} bid fee returned as credit",
+                    body=(
+                        f"“{project.title}” was pulled for review after sub-trades flagged its price range, "
+                        f"so your ${bid.fee} bid fee is back in your bid credit."
+                    ),
+                    path="/app/contractor/plan",
+                )
     db.commit()
+    schedule(background, queued)
     return project_out(_load(db, project.id), user)

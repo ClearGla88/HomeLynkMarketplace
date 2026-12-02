@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { api, getToken, setToken } from "./api.js";
+import { api, setCsrfToken } from "./api.js";
 
 const AuthContext = createContext(null);
 
@@ -8,6 +8,7 @@ export const ROLE_HOME = {
   contractor: "/app/contractor",
   supplier: "/app/supplier",
   pm: "/app/pm",
+  admin: "/app/admin",
 };
 
 export const ROLE_LABEL = {
@@ -15,24 +16,24 @@ export const ROLE_LABEL = {
   contractor: "Contractor",
   supplier: "Supplier",
   pm: "Project manager",
+  admin: "Admin",
 };
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [status, setStatus] = useState(() => (getToken() ? "loading" : "anonymous"));
+  const [status, setStatus] = useState("loading");
 
   useEffect(() => {
-    if (!getToken()) return undefined;
     let cancelled = false;
-    api("/api/auth/me")
-      .then((me) => {
+    // The session cookie is httpOnly, so ask the server who we are.
+    api("/api/auth/session")
+      .then(({ user: me }) => {
         if (cancelled) return;
         setUser(me);
-        setStatus("authenticated");
+        setStatus(me ? "authenticated" : "anonymous");
       })
       .catch(() => {
         if (cancelled) return;
-        setToken(null);
         setUser(null);
         setStatus("anonymous");
       });
@@ -43,7 +44,6 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     const onUnauthorized = () => {
-      setToken(null);
       setUser(null);
       setStatus("anonymous");
     };
@@ -52,7 +52,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   const finish = useCallback((result) => {
-    setToken(result.access_token);
+    setCsrfToken(result.csrf_token);
     setUser(result.user);
     setStatus("authenticated");
     return result.user;
@@ -68,18 +68,20 @@ export function AuthProvider({ children }) {
     [finish],
   );
 
-  /**
-   * Clear the session. With `redirectTo`, do a full page navigation instead of a state update,
-   * so a protected page's route guard doesn't bounce the user to /login on the way out.
-   */
-  const logout = useCallback((redirectTo) => {
-    setToken(null);
-    if (redirectTo) {
-      window.location.assign(redirectTo);
-      return;
+  const resetPassword = useCallback(
+    async (token, password) => finish(await api("/api/auth/password/reset", { method: "POST", body: { token, password } })),
+    [finish],
+  );
+
+  /** Clear the session cookie, then reload so no signed-in state lingers in memory. */
+  const logout = useCallback(async (redirectTo = "/") => {
+    try {
+      await api("/api/auth/logout", { method: "POST" });
+    } catch {
+      /* the cookie expires on its own; carry on */
     }
-    setUser(null);
-    setStatus("anonymous");
+    setCsrfToken(null);
+    window.location.assign(redirectTo);
   }, []);
 
   const refresh = useCallback(async () => {
@@ -89,8 +91,8 @@ export function AuthProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, status, login, signup, logout, refresh, setUser }),
-    [user, status, login, signup, logout, refresh],
+    () => ({ user, status, login, signup, resetPassword, logout, refresh, setUser }),
+    [user, status, login, signup, resetPassword, logout, refresh],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
