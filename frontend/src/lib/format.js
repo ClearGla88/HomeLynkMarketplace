@@ -55,3 +55,14 @@ export function parseAmount(text) {
 export function plural(count, one, many = `${one}s`) {
   return `${count} ${count === 1 ? one : many}`;
 }
+
+/** Stripe-style integer cents to "$12.34". */
+export function cents(value, currency = "cad") {
+  return new Intl.NumberFormat("en-CA", { style: "currency", currency: currency.toUpperCase() }).format((value || 0) / 100);
+}
+
+/** "Dec 2, 2026" */
+export function shortDate(iso) {
+  if (!iso) return "—";
+  return new Date(iso).toLocaleDateString("en-CA", { year: "numeric", month: "short", day: "numeric" });
+}

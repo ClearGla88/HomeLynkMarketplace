@@ -4,14 +4,16 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 
 from database import get_db
 from models import Product, User
 from schemas import ProductCreate, ProductOut, ProductUpdate, ProjectTypeKey
+from ratelimit import client_ip, limit_by_ip, limit_by_user, limiter
 from security import get_optional_user, require_role
+from settings import settings
 from serializers import product_out
 
 router = APIRouter(prefix="/api/products", tags=["products"])
@@ -28,6 +30,7 @@ def _own_product(db: Session, product_id: int, user: User) -> Product:
 
 @router.get("", response_model=list[ProductOut])
 def list_products(
+    request: Request,
     project_type: ProjectTypeKey | None = None,
     scope: Literal["public", "mine"] = "public",
     limit: int = Query(6, ge=1, le=50),
@@ -51,14 +54,21 @@ def list_products(
     if project_type:
         query = query.where(Product.project_type == project_type)
     products = db.scalars(query.order_by(Product.created_at, Product.id).limit(limit)).all()
-    if track and products:
+    # Count an impression at most 30 times an hour per visitor, so reloading can't inflate results.
+    counted = not settings.rate_limits_enabled or limiter.hit("impressions", client_ip(request), 30, 3600)[0]
+    if track and products and counted:
         for product in products:
             product.impressions += 1
         db.commit()
     return [product_out(p) for p in products]
 
 
-@router.post("", response_model=ProductOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    response_model=ProductOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[limit_by_user("add-product", 60, 3600)],
+)
 def create_product(body: ProductCreate, user: User = Depends(require_role("supplier")), db: Session = Depends(get_db)) -> dict:
     count = db.scalar(select(func.count()).select_from(Product).where(Product.supplier_id == user.id)) or 0
     if count >= MAX_PRODUCTS_PER_SUPPLIER:
@@ -97,7 +107,7 @@ def delete_product(product_id: int, user: User = Depends(require_role("supplier"
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.post("/{product_id}/click")
+@router.post("/{product_id}/click", dependencies=[limit_by_ip("product-click", 60, 3600)])
 def record_click(product_id: int, db: Session = Depends(get_db)) -> dict:
     product = db.get(Product, product_id)
     if product is None or product.status != "showing":

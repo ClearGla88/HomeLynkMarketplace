@@ -1,26 +1,57 @@
 /**
- * Tiny fetch wrapper for the FastAPI backend.
+ * Fetch wrapper for the FastAPI backend.
+ *
+ * The session lives in an httpOnly cookie the browser sends automatically, so this
+ * file never sees or stores it. State-changing requests echo the CSRF token
+ * (X-CSRF-Token) that the server issued alongside the session.
+ *
  * In development Vite proxies /api and /uploads to http://127.0.0.1:8000.
  * For a separate API host, build with VITE_API_URL=https://api.example.com
  */
 export const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
-const TOKEN_KEY = "homelynk_token";
+const CSRF_COOKIE = "homelynk_csrf";
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
-export function getToken() {
+let csrfToken = null;
+let csrfRequest = null;
+
+// The first release kept a bearer token in localStorage; clear any leftover copy.
+try {
+  localStorage.removeItem("homelynk_token");
+} catch {
+  /* storage unavailable */
+}
+
+function readCookie(name) {
   try {
-    return localStorage.getItem(TOKEN_KEY);
+    const entry = document.cookie.split("; ").find((c) => c.startsWith(`${name}=`));
+    return entry ? decodeURIComponent(entry.slice(name.length + 1)) : null;
   } catch {
     return null;
   }
 }
 
-export function setToken(token) {
-  try {
-    if (token) localStorage.setItem(TOKEN_KEY, token);
-    else localStorage.removeItem(TOKEN_KEY);
-  } catch {
-    /* storage unavailable (private mode): the session lasts until reload */
+export function setCsrfToken(token) {
+  csrfToken = token || null;
+}
+
+async function currentCsrf() {
+  // Same-origin deployments can read the cookie; cross-origin ones rely on the copy in memory.
+  const fromCookie = readCookie(CSRF_COOKIE);
+  if (fromCookie) return fromCookie;
+  if (csrfToken) return csrfToken;
+  if (!csrfRequest) {
+    csrfRequest = fetch(`${API_BASE}/api/auth/csrf`, { credentials: "include", headers: { Accept: "application/json" } })
+      .then((r) => r.json())
+      .then((d) => {
+        csrfToken = d.csrf_token;
+        return csrfToken;
+      })
+      .finally(() => {
+        csrfRequest = null;
+      });
   }
+  return csrfRequest;
 }
 
 export class ApiError extends Error {
@@ -48,6 +79,7 @@ const FIELD_LABELS = {
   budget: "Budget",
   link_url: "Link",
   title: "Title",
+  note: "Note",
 };
 
 function readableValidation(item) {
@@ -75,10 +107,18 @@ function messageFrom(data, status) {
   return "That didn't work. Please check the details and try again.";
 }
 
-export async function api(path, { method = "GET", body, form, signal, headers = {} } = {}) {
-  const init = { method, signal, headers: { Accept: "application/json", ...headers } };
-  const token = getToken();
-  if (token) init.headers.Authorization = `Bearer ${token}`;
+const QUIET_401 = new Set(["/api/auth/me", "/api/auth/login", "/api/auth/token"]);
+
+export async function api(path, { method = "GET", body, form, signal, headers = {}, retry = true } = {}) {
+  const init = { method, signal, credentials: "include", headers: { Accept: "application/json", ...headers } };
+  const unsafe = !SAFE_METHODS.has(method);
+  if (unsafe) {
+    try {
+      init.headers["X-CSRF-Token"] = await currentCsrf();
+    } catch {
+      /* the server will answer 403 and we retry once below */
+    }
+  }
   if (form) {
     init.body = form;
   } else if (body !== undefined) {
@@ -104,7 +144,11 @@ export async function api(path, { method = "GET", body, form, signal, headers = 
   }
 
   if (!response.ok) {
-    if (response.status === 401 && token) {
+    if (response.status === 403 && unsafe && retry && /session needs a refresh/i.test(data?.detail || "")) {
+      csrfToken = null; // fetch a fresh token and try once more
+      return api(path, { method, body, form, signal, headers, retry: false });
+    }
+    if (response.status === 401 && !QUIET_401.has(path)) {
       window.dispatchEvent(new Event("homelynk:unauthorized"));
     }
     // A non-JSON error (for example the dev proxy failing) means the API is unreachable.
@@ -114,7 +158,7 @@ export async function api(path, { method = "GET", body, form, signal, headers = 
   return data;
 }
 
-/** Uploaded files come back as /uploads/<name>; prefix them when the API lives elsewhere. */
+/** Uploaded files come back as /uploads/<name> (local storage) or a full URL (S3/CDN). */
 export function assetUrl(url) {
   if (!url) return url;
   return url.startsWith("/uploads/") ? `${API_BASE}${url}` : url;

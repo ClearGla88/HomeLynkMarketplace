@@ -899,3 +899,183 @@
     grid-column: 1 / -1;
   }
 }
+
+/* Billing, notifications, admin (v2) */
+
+.formNotice {
+  margin-top: 18px;
+}
+
+.planPer {
+  margin-left: 2px;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+
+.planButtons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.creditCard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 18px 32px;
+}
+
+.creditLabel {
+  margin-bottom: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.creditBalance {
+  margin-bottom: 8px;
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 3.4vw, 2.4rem);
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.debit {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.creditUp {
+  color: var(--success);
+  font-weight: 700;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.stat {
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #fff;
+}
+
+.statWarn {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+
+.statValue {
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.statLabel {
+  margin-top: 4px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.statLink {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.filters {
+  flex: 1 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.searchInput {
+  width: min(320px, 100%);
+}
+
+.adminUser {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 16px 28px;
+}
+
+.adminUserHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.adminControls {
+  display: grid;
+  gap: 14px;
+}
+
+.inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.inline > * {
+  flex: 1 1 140px;
+}
+
+.inline > button,
+.inline > a {
+  flex: 0 0 auto;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
+
+.cellMuted {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.wideTable {
+  min-width: 760px;
+}
+
+.wideTable td {
+  white-space: nowrap;
+}
+
+.wideTable td.wrapCell {
+  min-width: 220px;
+  max-width: 360px;
+  white-space: normal;
+  word-break: break-word;
+}
+
+.wrapCell {
+  max-width: 360px;
+  white-space: normal;
+  word-break: break-word;
+}
+
+@media (max-width: 720px) {
+  .creditCard,
+  .adminUser {
+    grid-template-columns: 1fr;
+  }
+}

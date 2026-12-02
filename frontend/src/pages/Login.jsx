@@ -16,6 +16,7 @@ const DEMO_ACCOUNTS = [
   { role: "homeowner", label: "Homeowner", name: "Sam Taylor", email: "sam@homelynk.example" },
   { role: "contractor", label: "Contractor", name: "Jordan Reid", email: "jordan@homelynk.example" },
   { role: "supplier", label: "Supplier", name: "Alex Morgan", email: "alex@homelynk.example" },
+  { role: "admin", label: "Admin", name: "Morgan Lee", email: "admin@homelynk.example" },
 ];
 
 const ROLES = [
@@ -180,6 +181,13 @@ export default function Login() {
                 autoComplete={mode === "login" ? "current-password" : "new-password"}
                 hint={mode === "signup" ? "At least 8 characters." : undefined}
               />
+              {mode === "login" && (
+                <p className={styles.forgot}>
+                  <Link to="/forgot-password" className="link-accent">
+                    Forgot password?
+                  </Link>
+                </p>
+              )}
               {mode === "signup" && <FormField label="Town" type="select" options={TOWNS} value={form.town} onChange={set("town")} />}
               {mode === "signup" && form.role === "contractor" && (
                 <FormField

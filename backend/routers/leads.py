@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from database import get_db
 from models import Lead, User
+from notifications import notify_team, queue_email, schedule
+from ratelimit import limit_by_ip
 from schemas import LeadAck, LeadCreate, LeadOut
 from security import require_role
 
@@ -22,8 +24,22 @@ THANK_YOU = {
 }
 
 
-@router.post("", response_model=LeadAck, status_code=status.HTTP_201_CREATED)
-def create_lead(body: LeadCreate, db: Session = Depends(get_db)) -> LeadAck:
+KIND_LABEL = {
+    "early_access": "Early access",
+    "financing": "Financing partner request",
+    "pm_consultation": "Project management consultation",
+    "bidding_early_access": "Sub-trade bidding early access",
+    "supplier_inquiry": "Supplier placement inquiry",
+}
+
+
+@router.post(
+    "",
+    response_model=LeadAck,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[limit_by_ip("leads", 10, 3600)],
+)
+def create_lead(body: LeadCreate, background: BackgroundTasks, db: Session = Depends(get_db)) -> LeadAck:
     if body.website:
         # Honeypot filled in: almost certainly a bot. Answer normally, store nothing.
         return LeadAck(message=THANK_YOU[body.kind])
@@ -38,7 +54,30 @@ def create_lead(body: LeadCreate, db: Session = Depends(get_db)) -> LeadAck:
         marketing_opt_in=body.marketing_opt_in,
     )
     db.add(lead)
+    db.flush()
+    label = KIND_LABEL[body.kind]
+    queued = [
+        # They ticked the consent box asking us to contact them, so a receipt is expected.
+        queue_email(
+            db,
+            to=lead.email,
+            subject=f"HomeLink: {label.lower()} received",
+            body=f"Hi {lead.name.split()[0]},\n\n{THANK_YOU[body.kind]}\n\nIf you didn't fill in a HomeLink form, you can ignore this email.",
+            event=f"lead.{body.kind}.ack",
+            reason="You're getting this because you filled in a form on HomeLink.",
+        )
+    ]
+    details = "\n".join(
+        f"{key}: {', '.join(value) if isinstance(value, list) else value}" for key, value in (lead.details or {}).items()
+    )
+    queued += notify_team(
+        db,
+        event=f"lead.{body.kind}.team",
+        subject=f"New lead: {label} from {lead.name}",
+        body=f"{label}\n\nName: {lead.name}\nEmail: {lead.email}\nPhone: {lead.phone or '-'}\nTown: {lead.town or '-'}\n\n{details}",
+    )
     db.commit()
+    schedule(background, queued)
     return LeadAck(message=THANK_YOU[body.kind])
 
 

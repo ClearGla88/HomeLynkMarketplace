@@ -11,6 +11,7 @@ import { moneyRange, plural, timeAgo } from "../../lib/format.js";
 import { useApi } from "../../lib/hooks.js";
 import { BUDGET_RANGES, PROJECT_TYPES, TIMELINES, TOWNS } from "../../lib/options.js";
 import styles from "./Dashboard.module.css";
+import NotificationSettings from "./NotificationSettings.jsx";
 import { BadgeList, Dots, EmptyState, Loading, Notice, PageHeader, StatusPill, contractorMeta } from "./parts.jsx";
 
 const MAX_CHOSEN = 3;
@@ -133,7 +134,7 @@ function ProjectCard({ project, onChanged }) {
       ) : !hasInterest ? (
         <div className={styles.waiting}>
           {project.invited_count > 0
-            ? "We're matching your project with verified contractors. They'll show up here as soon as they're interested."
+            ? "We're matching your project with verified contractors. They'll show up here, and we'll email you, as soon as one is interested."
             : "No verified contractors cover this project type in your town yet. We'll keep looking and show them here."}
         </div>
       ) : (
@@ -394,12 +395,63 @@ function PostProject({ onPosted }) {
   );
 }
 
+function Settings() {
+  const { user, setUser } = useAuth();
+  const [form, setForm] = useState({ name: user.name, phone: user.phone || "", town: user.town || "" });
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState(null);
+  const set = (name) => (value) => setForm((prev) => ({ ...prev, [name]: value }));
+
+  async function save(event) {
+    event.preventDefault();
+    setBusy(true);
+    setNotice(null);
+    try {
+      setUser(await api("/api/auth/me", { method: "PATCH", body: form }));
+      setNotice({ tone: "success", text: "Details saved." });
+    } catch (err) {
+      setNotice({ tone: "error", text: err.message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <PageHeader
+        title="Settings"
+        sub="Your contact details go only to the contractors you choose. Change how we reach you below."
+      />
+      <form className={styles.formCard} onSubmit={save} noValidate>
+        <div className={styles.formGrid}>
+          <FormField label="Your name" value={form.name} onChange={set("name")} autoComplete="name" />
+          <FormField label="Phone" type="tel" value={form.phone} onChange={set("phone")} autoComplete="tel" />
+          <FormField label="Town" type="select" options={TOWNS} value={form.town} onChange={set("town")} />
+        </div>
+        {notice && (
+          <Notice tone={notice.tone} className={styles.formNotice}>
+            {notice.text}
+          </Notice>
+        )}
+        <div className={styles.formActions}>
+          <Button type="submit" loading={busy}>
+            Save details
+          </Button>
+          <span className={styles.formNote}>Signed in as {user.email}</span>
+        </div>
+      </form>
+      <NotificationSettings />
+    </>
+  );
+}
+
 export default function HomeownerDashboard() {
   const projects = useApi("/api/projects?scope=mine");
   const openCount = (projects.data || []).filter((p) => p.status === "open").length;
   const tabs = [
     { to: "/app/homeowner", label: "My projects", count: openCount, end: true },
     { to: "/app/homeowner/new", label: "Post a project" },
+    { to: "/app/homeowner/settings", label: "Settings" },
   ];
 
   return (
@@ -407,6 +459,7 @@ export default function HomeownerDashboard() {
       <Routes>
         <Route index element={<MyProjects projects={projects} />} />
         <Route path="new" element={<PostProject onPosted={projects.reload} />} />
+        <Route path="settings" element={<Settings />} />
         <Route path="*" element={<Navigate to="/app/homeowner" replace />} />
       </Routes>
     </AppShell>

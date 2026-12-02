@@ -2,7 +2,7 @@
 
 import uuid
 
-from conftest import auth_headers
+from conftest import auth_headers, token_for
 
 PNG_1PX = bytes.fromhex(
     "89504e470d0a1a0a0000000d4948445200000001000000010806000000"
@@ -16,7 +16,8 @@ def _signup(client, role, **extra):
     response = client.post("/api/auth/signup", json=payload)
     assert response.status_code == 201, response.text
     body = response.json()
-    return {"Authorization": f"Bearer {body['access_token']}"}, body["user"]
+    client.cookies.clear()  # keep the shared client cookie-free; these tests use bearer tokens
+    return token_for(client, email, "correct horse 42"), body["user"]
 
 
 # ------------------------------------------------------------------------ basics
@@ -50,11 +51,12 @@ def test_me_requires_token(client):
 
 
 def test_signup_rejects_unknown_role_and_extra_fields(client):
-    r = client.post(
-        "/api/auth/signup",
-        json={"email": "admin@homelynk.example", "password": "password123", "name": "A", "role": "admin"},
-    )
-    assert r.status_code == 422
+    for staff_role in ("admin", "pm"):
+        r = client.post(
+            "/api/auth/signup",
+            json={"email": f"{staff_role}x@homelynk.example", "password": "password123", "name": "A", "role": staff_role},
+        )
+        assert r.status_code == 422, staff_role
     r = client.post(
         "/api/auth/signup",
         json={"email": "x@homelynk.example", "password": "password123", "name": "A", "role": "homeowner", "credit_balance": 999},
@@ -63,7 +65,9 @@ def test_signup_rejects_unknown_role_and_extra_fields(client):
 
 
 def test_profile_update_rules(client, jordan, sam):
-    r = client.patch("/api/auth/me", json={"plan": "pro"}, headers=sam)
+    # The plan is paid for through billing, never set directly.
+    assert client.patch("/api/auth/me", json={"plan": "pro"}, headers=jordan).status_code == 422
+    r = client.patch("/api/auth/me", json={"reply_time": "~1 hr"}, headers=sam)
     assert r.status_code == 403
     r = client.patch("/api/auth/me", json={"reply_time": "~1 hr"}, headers=jordan)
     assert r.status_code == 200 and r.json()["reply_time"] == "~1 hr"
@@ -287,7 +291,7 @@ def test_low_package_is_held_and_hidden(client, jordan):
     assert fixed.json()["status"] == "open" and fixed.json()["price_check"] == "passed"
 
 
-def test_three_flags_hold_a_package_and_credit_fees(client):
+def test_three_flags_hold_a_package_and_credit_fees(client, admin):
     keystone = auth_headers(client, "keystone")
     created = client.post(
         "/api/projects",
@@ -305,8 +309,12 @@ def test_three_flags_hold_a_package_and_credit_fees(client):
     assert created["status"] == "open"
 
     subs = [auth_headers(client, h) for h in ("northline", "brightwire", "signal")]
+    northline_id = client.get("/api/auth/me", headers=subs[0]).json()["id"]
+    topped = client.post(f"/api/admin/users/{northline_id}/credits", json={"amount": 50, "note": "Test credit"}, headers=admin)
+    assert topped.status_code == 200, topped.text
     bid = client.post("/api/bids", json={"project_id": created["id"], "amount": 3900}, headers=subs[0])
     assert bid.status_code == 201 and bid.json()["fee"] == 10
+    assert client.get("/api/auth/me", headers=subs[0]).json()["credit_balance"] == 40
 
     for headers in subs:
         r = client.post(f"/api/projects/{created['id']}/flag", headers=headers)
@@ -315,7 +323,7 @@ def test_three_flags_hold_a_package_and_credit_fees(client):
     assert client.post(f"/api/projects/{created['id']}/flag", headers=subs[0]).status_code in (404, 409)
 
     me = client.get("/api/auth/me", headers=subs[0]).json()
-    assert me["credit_balance"] == 10
+    assert me["credit_balance"] == 50  # the $10 fee came back as credit
 
 
 # ------------------------------------------------------------------- products

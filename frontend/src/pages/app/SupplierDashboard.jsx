@@ -12,6 +12,7 @@ import { number, percent } from "../../lib/format.js";
 import { useApi } from "../../lib/hooks.js";
 import { PROJECT_TYPE_LABEL, PROJECT_TYPES, TOWNS } from "../../lib/options.js";
 import styles from "./Dashboard.module.css";
+import NotificationSettings from "./NotificationSettings.jsx";
 import { EmptyState, Loading, Notice, PageHeader, StatusPill } from "./parts.jsx";
 
 const EMPTY_DRAFT = { name: "", category: "", offer: "", link_url: "", photo_url: "", logo_url: "" };
@@ -369,7 +370,6 @@ function Account() {
   return (
     <>
       <PageHeader title="Account" sub="Your business details. Homeowners see your company name on your placements." />
-      {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
       <form className={styles.formCard} onSubmit={save} noValidate>
         <div className={styles.formGrid}>
           <FormField label="Your name" value={form.name} onChange={set("name")} />
@@ -377,6 +377,11 @@ function Account() {
           <FormField label="Phone" type="tel" value={form.phone} onChange={set("phone")} />
           <FormField label="Town" type="select" options={TOWNS} value={form.town} onChange={set("town")} />
         </div>
+        {notice && (
+          <Notice tone={notice.tone} className={styles.formNotice}>
+            {notice.text}
+          </Notice>
+        )}
         <div className={styles.formActions}>
           <Button type="submit" loading={busy}>
             Save
@@ -384,6 +389,7 @@ function Account() {
           <span className={styles.formNote}>Signed in as {user.email}</span>
         </div>
       </form>
+      <NotificationSettings />
     </>
   );
 }

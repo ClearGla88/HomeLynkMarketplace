@@ -10,6 +10,8 @@ import { money, moneyRange, number, parseAmount, plural, timeAgo } from "../../l
 import { useApi } from "../../lib/hooks.js";
 import { PROJECT_TYPES, TOWNS, TRADES } from "../../lib/options.js";
 import styles from "./Dashboard.module.css";
+import BillingPanel from "./Billing.jsx";
+import NotificationSettings from "./NotificationSettings.jsx";
 import { BadgeList, EmptyState, Loading, Notice, PageHeader, StatusPill, contractorMeta } from "./parts.jsx";
 
 const BID_STATUS = {
@@ -32,7 +34,9 @@ function feeText(fee) {
 /* ------------------------------------------------------------------ Find work */
 
 function JobCard({ initial, onChanged }) {
+  const { refresh } = useAuth();
   const [project, setProject] = useState(initial);
+  const [needsCredit, setNeedsCredit] = useState(false);
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState("");
   const [message, setMessage] = useState("");
@@ -49,14 +53,19 @@ function JobCard({ initial, onChanged }) {
     }
     setBusy(true);
     setError("");
+    setNeedsCredit(false);
     try {
       const bid = await api("/api/bids", { method: "POST", body: { project_id: project.id, amount: Math.round(value), message } });
       setProject((p) => ({ ...p, my_bid: bid, bid_count: p.bid_count + 1 }));
       setOpen(false);
-      setNote(`Bid sent. ${bid.fee ? `${money(bid.fee)} bid fee charged.` : "No fee on your Pro Bidder plan."}`);
+      setNote(
+        `Bid sent. ${bid.fee ? `${money(bid.fee)} bid fee taken from your bid credit.` : "No fee on your Pro Bidder plan."}`,
+      );
+      refresh().catch(() => {});
       onChanged();
     } catch (err) {
       setError(err.message);
+      setNeedsCredit(err.status === 402);
     } finally {
       setBusy(false);
     }
@@ -125,7 +134,19 @@ function JobCard({ initial, onChanged }) {
       </div>
 
       {note && <Notice tone="success" className={styles.section}>{note}</Notice>}
-      {error && <Notice tone="error" className={styles.section}>{error}</Notice>}
+      {error && (
+        <Notice tone="error" className={styles.section}>
+          {error}
+          {needsCredit && (
+            <>
+              {" "}
+              <Link to="/app/contractor/plan" className="link-accent">
+                Add bid credit
+              </Link>
+            </>
+          )}
+        </Notice>
+      )}
 
       {project.my_bid ? (
         <div className={styles.myBid}>
@@ -160,8 +181,8 @@ function JobCard({ initial, onChanged }) {
             <span className={styles.fee}>
               {project.bid_fee ? (
                 <>
-                  <strong>{money(project.bid_fee)}</strong> bid fee, charged when you submit. It comes back as a credit if
-                  the package is pulled as low-balled.
+                  <strong>{money(project.bid_fee)}</strong> bid fee, taken from your bid credit when you submit. It comes
+                  back if the package is pulled as low-balled.
                 </>
               ) : (
                 "No bid fee on your Pro Bidder plan for this package."
@@ -205,7 +226,8 @@ function FindWork({ board, onChanged }) {
         sub="Trade packages posted by other contractors. Every range has passed our fair-price check."
         action={
           <Link to="/app/contractor/plan" className={styles.fee}>
-            Plan: <strong>{user.plan === "pro" ? "Pro Bidder" : "Pay per bid"}</strong>
+            Plan: <strong>{user.plan === "pro" ? "Pro Bidder" : "Pay per bid"}</strong> · Bid credit:{" "}
+            <strong>{money(user.credit_balance)}</strong>
           </Link>
         }
       />
@@ -469,7 +491,19 @@ function PackageCard({ project, onChanged }) {
         </div>
       </div>
 
-      {error && <Notice tone="error" className={styles.section}>{error}</Notice>}
+      {error && (
+        <Notice tone="error" className={styles.section}>
+          {error}
+          {needsCredit && (
+            <>
+              {" "}
+              <Link to="/app/contractor/plan" className="link-accent">
+                Add bid credit
+              </Link>
+            </>
+          )}
+        </Notice>
+      )}
 
       {project.status === "held" && (
         <div className={styles.section}>
@@ -649,7 +683,19 @@ function LeadCard({ initial, onChanged }) {
         )}
       </div>
 
-      {error && <Notice tone="error" className={styles.section}>{error}</Notice>}
+      {error && (
+        <Notice tone="error" className={styles.section}>
+          {error}
+          {needsCredit && (
+            <>
+              {" "}
+              <Link to="/app/contractor/plan" className="link-accent">
+                Add bid credit
+              </Link>
+            </>
+          )}
+        </Notice>
+      )}
 
       {project.my_match_status === "invited" && (
         <div className={styles.jobActions}>
@@ -780,46 +826,10 @@ function PlanProfile() {
     );
   }
 
-  const pro = user.plan === "pro";
   return (
     <>
-      <PageHeader title="Plan & profile" sub="Your bidding plan and the profile homeowners and general contractors see." />
-      {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
-
-      <div className={styles.planGrid}>
-        <div className={`${styles.plan} ${!pro ? styles.planActive : ""}`}>
-          <p className={styles.planName}>Pay per bid</p>
-          <p className={styles.planPrice}>$10–$99</p>
-          <p className={styles.planBody}>Per bid, based on the package's contract value. No monthly commitment.</p>
-          <div className={styles.planAction}>
-            {pro ? (
-              <Button size="sm" variant="ghost" loading={busy === "plan"} onClick={() => save({ plan: "pay_per_bid" }, "plan", "Switched to pay per bid.")}>
-                Switch to pay per bid
-              </Button>
-            ) : (
-              <StatusPill tone="accent">Current plan</StatusPill>
-            )}
-          </div>
-        </div>
-        <div className={`${styles.plan} ${pro ? styles.planActive : ""}`}>
-          <p className={styles.planName}>Pro Bidder</p>
-          <p className={styles.planPrice}>$79/month</p>
-          <p className={styles.planBody}>Unlimited bids up to $25,000, half price on bigger jobs. Cancel any time.</p>
-          <div className={styles.planAction}>
-            {pro ? (
-              <StatusPill tone="accent">Current plan</StatusPill>
-            ) : (
-              <Button size="sm" loading={busy === "plan"} onClick={() => save({ plan: "pro" }, "plan", "You're on Pro Bidder. Billing starts at launch.")}>
-                Switch to Pro Bidder
-              </Button>
-            )}
-          </div>
-        </div>
-      </div>
-      <p className={`${styles.formNote} ${styles.section}`} style={{ marginTop: 14 }}>
-        Bid credits: <strong>{money(user.credit_balance)}</strong>. Credits come from bid fees on packages pulled as low-balled.
-        Prices in Canadian dollars, plus HST. No card is charged during early access.
-      </p>
+      <PageHeader title="Plan & profile" sub="Your bidding plan, bid credit, and the profile homeowners and general contractors see." />
+      <BillingPanel />
 
       <div className={styles.section}>
         <h2 className={styles.sectionTitle}>Profile</h2>
@@ -848,17 +858,40 @@ function PlanProfile() {
               />
             )}
           </div>
+          {notice && (
+            <Notice tone={notice.tone} className={styles.formNotice}>
+              {notice.text}
+            </Notice>
+          )}
           <div className={styles.formActions}>
             <Button type="submit" loading={busy === "profile"}>
               Save profile
             </Button>
             <span className={styles.formNote}>
-              Verification badges ({(user.badges || []).length ? user.badges.join(", ") : "none yet"}) are added by HomeLink after
-              we check your documents.
+              Verification badges are added by HomeLink after we check your documents.
             </span>
           </div>
         </form>
       </div>
+
+      <div className={styles.section}>
+        <h2 className={styles.sectionTitle}>Verification</h2>
+        <div className={styles.formCard}>
+          {(user.badges || []).length ? (
+            <BadgeList badges={user.badges} />
+          ) : (
+            <p className={styles.formNote}>No badges yet.</p>
+          )}
+          <p className={styles.formNote} style={{ marginTop: 12 }}>
+            To get verified, reply to your HomeLink welcome email with your certificate of insurance, WSIB clearance and any trade licence.
+            {user.insurance_expires_on && ` Insurance on file until ${user.insurance_expires_on}.`}
+            {user.wsib_expires_on && ` WSIB clearance on file until ${user.wsib_expires_on}.`} Badges come off automatically
+            when a document on file lapses.
+          </p>
+        </div>
+      </div>
+
+      <NotificationSettings />
     </>
   );
 }
