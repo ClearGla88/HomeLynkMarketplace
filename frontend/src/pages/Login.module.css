@@ -1,0 +1,153 @@
+.page {
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse 50% 60% at 85% 10%, rgba(255, 59, 20, 0.16), transparent 70%),
+    var(--ink);
+  color: #fff;
+}
+
+.inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 460px);
+  gap: clamp(40px, 6vw, 96px);
+  align-items: start;
+  padding-top: calc(var(--nav-h) + clamp(40px, 7vw, 96px));
+  padding-bottom: clamp(56px, 8vw, 110px);
+}
+
+.copy h1 {
+  max-width: 8em;
+}
+
+.lead {
+  margin-top: 26px;
+  max-width: 48ch;
+  font-size: 1.0625rem;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.small {
+  margin-top: 16px;
+  font-size: 0.875rem;
+  color: var(--muted-dark);
+}
+
+.side {
+  display: grid;
+  gap: 18px;
+}
+
+.card {
+  color: var(--text);
+}
+
+.modes {
+  margin-bottom: 22px;
+}
+
+.role {
+  margin-bottom: 18px;
+}
+
+.roleLabel {
+  margin-bottom: 8px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #3b3a36;
+}
+
+.fields {
+  display: grid;
+  gap: 16px;
+}
+
+.error {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: #b3200a;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.submit {
+  margin-top: 22px;
+}
+
+.demo {
+  padding: 20px;
+  border: 1px solid var(--line-dark);
+  border-radius: var(--radius);
+  background: var(--ink-2);
+}
+
+.demoTitle {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.demoGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.demoButton {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-dark-2);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: #fff;
+  text-align: left;
+  transition:
+    border-color 0.15s var(--ease),
+    background-color 0.15s var(--ease);
+}
+
+.demoButton:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: rgba(255, 59, 20, 0.08);
+}
+
+.demoRole {
+  font-size: 0.8125rem;
+  font-weight: 800;
+}
+
+.demoName {
+  font-size: 0.72rem;
+  color: var(--muted-dark);
+}
+
+.demoNote {
+  margin-top: 12px;
+  font-size: 0.75rem;
+  color: var(--muted-dark);
+}
+
+.demoNote code {
+  font-family: var(--font-mono);
+  color: #fff;
+}
+
+@media (max-width: 900px) {
+  .inner {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 460px) {
+  .demoGrid {
+    grid-template-columns: 1fr;
+  }
+}

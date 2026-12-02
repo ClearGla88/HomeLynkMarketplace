@@ -1,0 +1,27 @@
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #fff;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.dark {
+  color: var(--ink);
+}
+
+.mark {
+  flex-shrink: 0;
+}
+
+.dark .mark path:nth-child(2) {
+  stroke: var(--ink);
+}
+
+.word {
+  font-family: var(--font-display);
+  font-size: 1.32rem;
+  letter-spacing: -0.035em;
+  line-height: 1;
+}

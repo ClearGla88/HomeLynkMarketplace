@@ -1,0 +1,49 @@
+.card {
+  position: relative;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+}
+
+.padded {
+  padding: clamp(20px, 2.4vw, 30px);
+}
+
+.light {
+  background: var(--white);
+  color: var(--text);
+}
+
+.paper {
+  background: var(--paper);
+  color: var(--text);
+}
+
+.dark {
+  background: var(--ink-2);
+  border-color: var(--line-dark);
+  color: #fff;
+}
+
+.shadow {
+  box-shadow: var(--shadow-card);
+}
+
+.dark.shadow {
+  box-shadow: var(--shadow-dark);
+}
+
+.accent-top {
+  border-top: 3px solid var(--accent);
+  border-top-left-radius: var(--radius-sm);
+  border-top-right-radius: var(--radius-sm);
+}
+
+.accent-left {
+  border-left: 3px solid var(--accent);
+  border-top-left-radius: var(--radius-xs);
+  border-bottom-left-radius: var(--radius-xs);
+}
+
+.accent-border {
+  border: 2px solid var(--accent);
+}
