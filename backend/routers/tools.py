@@ -1,0 +1,31 @@
+"""Calculators: renovation estimate, loan payment and project-management fee."""
+
+from __future__ import annotations
+
+from fastapi import APIRouter
+
+import pricing
+from schemas import EstimateIn, EstimateOut, FinancingIn, FinancingOut, PMFeeIn, PMFeeOut
+
+router = APIRouter(prefix="/api", tags=["tools"])
+
+
+@router.get("/estimate/options")
+def estimate_options() -> dict:
+    """Project types, finish levels, add-ons, regions and defaults for the budget planner."""
+    return pricing.options()
+
+
+@router.post("/estimate", response_model=EstimateOut)
+def estimate(body: EstimateIn) -> dict:
+    return pricing.estimate(**body.model_dump())
+
+
+@router.post("/financing/calc", response_model=FinancingOut)
+def financing_calc(body: FinancingIn) -> dict:
+    return pricing.financing(body.amount, body.rate, body.years)
+
+
+@router.post("/pm/fee", response_model=PMFeeOut)
+def pm_fee(body: PMFeeIn) -> dict:
+    return pricing.pm_fee(body.cost)

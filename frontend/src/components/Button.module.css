@@ -1,0 +1,126 @@
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-body);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.005em;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.18s var(--ease),
+    border-color 0.18s var(--ease),
+    color 0.18s var(--ease),
+    transform 0.18s var(--ease),
+    box-shadow 0.18s var(--ease);
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.sm {
+  padding: 8px 14px;
+  font-size: 0.8125rem;
+}
+
+.md {
+  padding: 14px 22px;
+  font-size: 0.9375rem;
+}
+
+.lg {
+  padding: 17px 28px;
+  font-size: 1rem;
+}
+
+.block {
+  display: flex;
+  width: 100%;
+}
+
+.arrow {
+  transition: transform 0.18s var(--ease);
+  flex-shrink: 0;
+}
+
+.btn:hover:not(:disabled) .arrow {
+  transform: translateX(3px);
+}
+
+.primary {
+  background: var(--accent);
+  color: #fff;
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  box-shadow: 0 10px 24px -12px rgba(255, 59, 20, 0.7);
+}
+
+.dark {
+  background: var(--ink);
+  color: #fff;
+}
+
+.dark:hover:not(:disabled) {
+  background: #262626;
+}
+
+.outline-light {
+  background: transparent;
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
+.outline-light:hover:not(:disabled) {
+  border-color: #fff;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.outline-dark {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
+.outline-dark:hover:not(:disabled) {
+  background: var(--ink);
+  color: #fff;
+}
+
+.outline-accent {
+  background: transparent;
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.outline-accent:hover:not(:disabled) {
+  background: var(--accent);
+  color: #fff;
+}
+
+.ghost {
+  background: transparent;
+  color: inherit;
+  border-color: var(--line-2);
+}
+
+.ghost:hover:not(:disabled) {
+  border-color: var(--ink);
+}
+
+.loading {
+  pointer-events: none;
+}
+
+.spin {
+  width: 15px;
+  height: 15px;
+}

@@ -1,0 +1,273 @@
+.card {
+  position: relative;
+  padding: clamp(22px, 2.6vw, 30px);
+  border-radius: var(--radius);
+  border-top: 4px solid var(--accent);
+  background: var(--ink);
+  color: #fff;
+  box-shadow: var(--shadow-dark);
+  transition: opacity 0.2s var(--ease);
+}
+
+.updating {
+  opacity: 0.86;
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted-dark);
+}
+
+.range {
+  margin-top: 10px;
+  font-family: var(--font-display);
+  font-size: clamp(1.9rem, 3vw, 2.45rem);
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+}
+
+.dash {
+  color: var(--accent);
+  padding-inline: 2px;
+}
+
+.sub {
+  margin-top: 6px;
+  font-size: 0.8125rem;
+  color: var(--muted-dark);
+}
+
+/* Budget bar */
+.bar {
+  margin-top: 26px;
+  padding-bottom: 6px;
+}
+
+.track {
+  position: relative;
+  height: 6px;
+  border-radius: 999px;
+  background: #2b2b2b;
+}
+
+.fill {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.marker {
+  position: absolute;
+  top: -7px;
+  width: 2px;
+  height: 20px;
+  margin-left: -1px;
+  background: #fff;
+  border-radius: 2px;
+}
+
+.markerLabel {
+  position: absolute;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.ticks {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 26px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--muted-dark-2);
+}
+
+/* Status alert */
+.alert {
+  margin-top: 18px;
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+}
+
+.alertTitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.alertShort {
+  background: rgba(255, 59, 20, 0.14);
+  border: 1px solid rgba(255, 59, 20, 0.35);
+  color: #ffc6b8;
+}
+
+.alertShort .alertTitle {
+  color: #ff7a5c;
+}
+
+.alertOk {
+  background: rgba(255, 196, 92, 0.1);
+  border: 1px solid rgba(255, 196, 92, 0.3);
+  color: #f3dcb0;
+}
+
+.alertGood {
+  background: rgba(46, 190, 110, 0.1);
+  border: 1px solid rgba(46, 190, 110, 0.32);
+  color: #bfe8cf;
+}
+
+/* Breakdown */
+.rows {
+  margin-top: 18px;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line-dark);
+  font-size: 0.8125rem;
+}
+
+.row dt {
+  color: var(--muted-dark);
+}
+
+.row dd {
+  margin: 0;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.total {
+  border-bottom: 0;
+}
+
+.total dt {
+  color: #fff;
+  font-weight: 700;
+}
+
+/* Financing */
+.finance {
+  margin-top: 10px;
+  padding: 18px;
+  border: 1px solid var(--line-dark);
+  border-radius: var(--radius-sm);
+  background: var(--ink-2);
+}
+
+.monthly {
+  margin-top: 8px;
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.monthly span {
+  font-size: 1.1rem;
+}
+
+.financeNote {
+  margin-top: 8px;
+  font-size: 0.78rem;
+  color: var(--muted-dark);
+}
+
+.financeLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.financeLink:hover {
+  text-decoration: underline;
+}
+
+.cta {
+  margin-top: 20px;
+}
+
+.fine {
+  margin-top: 10px;
+  font-size: 0.75rem;
+  text-align: center;
+  color: var(--muted-dark);
+}
+
+.pm {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line-dark);
+  font-size: 0.78rem;
+  line-height: 1.55;
+  color: var(--muted-dark);
+}
+
+.pm svg {
+  margin-top: 2px;
+  color: var(--accent);
+}
+
+.pmLink {
+  color: #fff;
+  font-weight: 700;
+}
+
+.error {
+  margin-top: 14px;
+  font-size: 0.875rem;
+  color: #ff8a6e;
+}
+
+.skeleton {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.skeleton span {
+  height: 16px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #1d1d1d, #2a2a2a, #1d1d1d);
+  background-size: 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+}
+
+.skeleton span:first-child {
+  height: 38px;
+  width: 85%;
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}

@@ -1,0 +1,51 @@
+.footer {
+  background: var(--ink);
+  color: #fff;
+  border-top: 1px solid #1d1d1d;
+}
+
+.inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px 48px;
+  padding-block: 40px 44px;
+}
+
+.brand {
+  display: grid;
+  gap: 6px;
+}
+
+.brand > a {
+  margin-bottom: 10px;
+}
+
+.copy {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.small {
+  font-size: 0.78rem;
+  color: var(--muted-dark-2);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 26px;
+}
+
+.link {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.85);
+  text-decoration: none;
+}
+
+.link:hover {
+  color: var(--accent);
+}

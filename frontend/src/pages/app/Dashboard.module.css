@@ -1,0 +1,901 @@
+/* Shared styles for the logged-in dashboards */
+
+.pageHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 24px;
+  margin-bottom: 26px;
+}
+
+.pageEyebrow {
+  margin-bottom: 10px;
+}
+
+.pageTitle {
+  font-family: var(--font-display);
+  font-size: clamp(1.9rem, 3.4vw, 2.6rem);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.pageSub {
+  margin-top: 8px;
+  max-width: 64ch;
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+
+.pageAction {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Notices */
+
+.notice {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 10px;
+  margin-bottom: 18px;
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.notice svg {
+  margin-top: 1px;
+}
+
+.notice-success {
+  border: 1px solid var(--success-line);
+  background: var(--success-soft);
+  color: #0f5f34;
+}
+
+.notice-error {
+  border: 1px solid var(--accent-line);
+  background: var(--accent-soft);
+  color: #a31d07;
+}
+
+.notice-info {
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--muted);
+}
+
+.notice button {
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+/* Empty / loading */
+
+.empty {
+  padding: 48px 24px;
+  border: 1.5px dashed var(--line-2);
+  border-radius: var(--radius);
+  background: #fff;
+  text-align: center;
+}
+
+.emptyTitle {
+  font-weight: 800;
+}
+
+.emptyBody {
+  margin: 6px auto 0;
+  max-width: 48ch;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.emptyAction {
+  margin-top: 18px;
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 28px 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.loading :global(.spinner) {
+  color: var(--accent);
+}
+
+/* Status pills */
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.status-accent {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.status-success {
+  border-color: var(--success-line);
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.status-muted {
+  border-color: var(--line);
+  background: var(--paper);
+  color: var(--muted);
+}
+
+.status-dark {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+
+/* Badges */
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.badge {
+  padding: 2px 8px;
+  border: 1px solid var(--accent-line);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+/* Dots */
+
+.dots {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid var(--accent);
+}
+
+.dotOn {
+  background: var(--accent);
+}
+
+/* Generic list + card */
+
+.list {
+  display: grid;
+  gap: 16px;
+}
+
+.card {
+  padding: clamp(18px, 2.4vw, 26px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #fff;
+}
+
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 18px;
+}
+
+.cardTitle {
+  font-size: 1.0625rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.meta {
+  margin-top: 4px;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.meta strong {
+  color: var(--text);
+}
+
+.desc {
+  margin-top: 10px;
+  max-width: 76ch;
+  font-size: 0.875rem;
+  color: #3b3a36;
+}
+
+.cardFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.textButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.textButton:hover {
+  color: var(--accent);
+}
+
+.textButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Homeowner: waiting + contractors */
+
+.waiting {
+  margin-top: 16px;
+  padding: 22px;
+  border: 1.5px dashed var(--line-2);
+  border-radius: var(--radius);
+  font-size: 0.875rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.chosenBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.contractors {
+  list-style: none;
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.contractor {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #fff;
+  transition:
+    border-color 0.2s var(--ease),
+    background-color 0.2s var(--ease);
+}
+
+.contractorChosen {
+  border-color: var(--accent);
+  background: #fff8f6;
+}
+
+.avatar {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--ink);
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.contractorName {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9375rem;
+  font-weight: 800;
+}
+
+.contractorMeta {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 8px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.contact span,
+.contact a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+}
+
+.contact svg {
+  color: var(--accent);
+}
+
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  margin-top: 26px;
+  padding: 22px 24px;
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius-xs) var(--radius) var(--radius) var(--radius-xs);
+  background: var(--ink);
+  color: #fff;
+}
+
+.bannerTitle {
+  font-weight: 800;
+}
+
+.bannerBody {
+  margin-top: 2px;
+  font-size: 0.875rem;
+  color: var(--muted-dark);
+}
+
+/* Forms */
+
+.formCard {
+  max-width: 760px;
+  padding: clamp(20px, 2.8vw, 32px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #fff;
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.formActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.formNote {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+/* Contractor: bid board */
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.toolbarField {
+  width: min(260px, 100%);
+}
+
+.job {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 16px 28px;
+}
+
+.tradeChip {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 3px 10px;
+  border: 1px solid var(--accent-line);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.jobSide {
+  display: grid;
+  justify-items: end;
+  align-content: start;
+  gap: 8px;
+  text-align: right;
+}
+
+.amount {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.timeline {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.jobActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-top: 16px;
+}
+
+.fee {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.fee strong {
+  color: var(--text);
+}
+
+.bidForm {
+  display: grid;
+  grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+  gap: 14px;
+  margin-top: 16px;
+  padding: 18px;
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+
+.bidForm .formActions {
+  grid-column: 1 / -1;
+  margin-top: 0;
+}
+
+.myBid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  font-size: 0.8125rem;
+}
+
+/* Bids table (my bids / package bids) */
+
+.rows {
+  display: grid;
+  margin-top: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 0.7fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-top: 1px solid var(--line);
+  background: #fff;
+}
+
+.row:first-child {
+  border-top: 0;
+}
+
+.rowTitle {
+  font-weight: 800;
+  font-size: 0.875rem;
+}
+
+.rowMeta {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.rowAmount {
+  font-weight: 800;
+  font-size: 0.9375rem;
+}
+
+.rowActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* Plan */
+
+.planGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.plan {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 22px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  background: #fff;
+}
+
+.planActive {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(255, 59, 20, 0.1);
+}
+
+.planName {
+  font-weight: 800;
+}
+
+.planPrice {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  letter-spacing: -0.03em;
+}
+
+.planBody {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.planAction {
+  margin-top: auto;
+  padding-top: 10px;
+}
+
+.section {
+  margin-top: 34px;
+}
+
+.sectionTitle {
+  margin-bottom: 14px;
+  font-size: 1.0625rem;
+  font-weight: 800;
+}
+
+/* Supplier: showcase */
+
+.showcase {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(300px, 0.75fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.typeChips {
+  margin-bottom: 20px;
+}
+
+.products {
+  list-style: none;
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.product {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.productThumb {
+  width: 64px;
+  height: 52px;
+  border-radius: 6px;
+  object-fit: cover;
+  background: var(--paper);
+}
+
+.productName {
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+
+.productMeta {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.productActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.showing,
+.paused {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.showing::before,
+.paused::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.showing {
+  color: var(--accent);
+}
+
+.showing::before {
+  background: var(--accent);
+}
+
+.paused {
+  color: var(--muted);
+}
+
+.paused::before {
+  background: var(--line-2);
+}
+
+.uploadPreview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.uploadPreview img {
+  width: 44px;
+  height: 44px;
+  border-radius: 6px;
+  object-fit: cover;
+  border: 1px solid var(--line);
+}
+
+.preview {
+  position: sticky;
+  top: 70px;
+}
+
+.previewCard {
+  padding: 20px;
+  border-top: 4px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: #fff;
+  box-shadow: var(--shadow-dark);
+}
+
+.previewHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.previewEyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted-dark);
+}
+
+.previewList {
+  list-style: none;
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.previewItem {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 10px;
+  border: 1px solid var(--line-dark);
+  border-radius: var(--radius);
+  background: var(--ink-3);
+}
+
+.previewDraft {
+  border-style: dashed;
+  border-color: rgba(255, 59, 20, 0.6);
+}
+
+.previewThumb {
+  width: 70px;
+  height: 54px;
+  border-radius: 6px;
+  object-fit: cover;
+  background: #2a2a2a;
+}
+
+.previewName {
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.previewSupplier {
+  font-size: 0.7rem;
+  color: var(--muted-dark);
+}
+
+.previewOffer {
+  margin-top: 2px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.previewEmpty {
+  margin-top: 14px;
+  font-size: 0.8125rem;
+  color: var(--muted-dark);
+}
+
+.previewCaption {
+  margin-top: 12px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  background: #fff;
+}
+
+.table th,
+.table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.table th {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: var(--paper);
+}
+
+.table td.num,
+.table th.num {
+  text-align: right;
+}
+
+.tableWrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+@media (max-width: 980px) {
+  .showcase {
+    grid-template-columns: 1fr;
+  }
+
+  .preview {
+    position: static;
+  }
+}
+
+@media (max-width: 720px) {
+  .job {
+    grid-template-columns: 1fr;
+  }
+
+  .jobSide {
+    justify-items: start;
+    text-align: left;
+  }
+
+  .formGrid,
+  .planGrid,
+  .bidForm {
+    grid-template-columns: 1fr;
+  }
+
+  .row {
+    grid-template-columns: 1fr;
+  }
+
+  .rowActions {
+    justify-content: flex-start;
+  }
+
+  .contractor {
+    grid-template-columns: 40px minmax(0, 1fr);
+  }
+
+  .contractor > :last-child {
+    grid-column: 1 / -1;
+  }
+
+  .product {
+    grid-template-columns: 52px minmax(0, 1fr);
+  }
+
+  .productActions {
+    grid-column: 1 / -1;
+  }
+}

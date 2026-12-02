@@ -1,0 +1,60 @@
+.list {
+  list-style: none;
+  display: grid;
+  gap: 18px;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.icon {
+  margin-top: 2px;
+  color: var(--accent);
+}
+
+.title {
+  font-weight: 700;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.plain {
+  font-weight: 500;
+}
+
+.body {
+  margin-top: 4px;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  opacity: 0.72;
+}
+
+.divided {
+  gap: 0;
+}
+
+.divided .item {
+  padding-block: 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.divided .item:first-child {
+  padding-top: 0;
+}
+
+:global(.section--dark) .divided .item,
+.divided:where([data-tone="dark"]) .item {
+  border-bottom-color: var(--line-dark);
+}
+
+.compact {
+  gap: 10px;
+}
+
+.compact .title {
+  font-size: 0.875rem;
+}

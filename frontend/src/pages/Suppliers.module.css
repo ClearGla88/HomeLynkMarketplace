@@ -1,0 +1,219 @@
+.placements {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.placement {
+  padding: 28px 26px 30px;
+}
+
+.placementIcon {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.placementTag {
+  margin-top: 22px;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted-2);
+}
+
+.placementTitle {
+  margin-top: 6px;
+  font-size: 1.0625rem;
+  font-weight: 800;
+}
+
+.placementBody {
+  margin-top: 8px;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+/* Right next to their estimate */
+
+.next {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(40px, 6vw, 88px);
+  align-items: center;
+}
+
+.nextLead {
+  margin-top: 18px;
+}
+
+.nextCta {
+  margin-top: 30px;
+}
+
+.mock {
+  padding: 24px;
+  border-top: 4px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: #fff;
+  box-shadow: 0 40px 90px -40px rgba(10, 10, 10, 0.7);
+}
+
+.mockEyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted-dark);
+}
+
+.mockRange {
+  margin-top: 8px;
+  font-family: var(--font-display);
+  font-size: clamp(1.7rem, 2.6vw, 2.1rem);
+  letter-spacing: -0.035em;
+}
+
+.mockBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.mockLabel {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted-dark);
+}
+
+.mockList {
+  list-style: none;
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.mockItem {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  padding: 10px;
+  border: 1px solid var(--line-dark);
+  border-radius: var(--radius);
+  background: var(--ink-3);
+}
+
+.mockThumb {
+  height: 60px;
+  border-radius: 6px;
+}
+
+.mockName {
+  font-size: 0.875rem;
+  font-weight: 800;
+}
+
+.mockOffer {
+  margin-top: 2px;
+  font-size: 0.75rem;
+  color: var(--muted-dark);
+}
+
+.mockLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.mockFoot {
+  margin-top: 14px;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-align: right;
+  text-transform: uppercase;
+  color: var(--muted-dark-2);
+}
+
+/* Rules */
+
+.rules {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.rule {
+  padding-top: 18px;
+  border-top: 3px solid var(--accent);
+}
+
+.ruleTitle {
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.ruleBody {
+  margin-top: 8px;
+  font-size: 0.875rem;
+  color: var(--muted-dark);
+}
+
+.partnersHeader {
+  margin-bottom: 28px;
+}
+
+/* Partner form */
+
+.partner {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: clamp(40px, 6vw, 88px);
+  align-items: start;
+}
+
+.partnerCopy {
+  display: grid;
+  gap: 16px;
+}
+
+.partnerCopy h2 {
+  margin-bottom: 6px;
+}
+
+@media (max-width: 980px) {
+  .placements,
+  .next,
+  .partner {
+    grid-template-columns: 1fr;
+  }
+
+  .rules {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .rules {
+    grid-template-columns: 1fr;
+  }
+}
