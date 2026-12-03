@@ -46,6 +46,7 @@ BOOTSTRAP_EMAIL_ENV = "HOMELYNK_BOOTSTRAP_ADMIN_EMAIL"
 BOOTSTRAP_NAME_ENV = "HOMELYNK_BOOTSTRAP_ADMIN_NAME"
 DEFAULT_BOOTSTRAP_NAME = "HomeLink admin"
 NAME_MAX = 120  # users.name column
+STAFF_ROLES = ("pm", "admin")  # accounts only staff can create; see schemas.StaffRole
 
 
 @dataclass
@@ -55,6 +56,7 @@ class Invite:
     previous_role: str | None  # None when the account was just created
     link: str
     notification_ids: list[int]
+    password_cleared: bool = False  # a public account's old password was turned off
 
     @property
     def created(self) -> bool:
@@ -138,6 +140,11 @@ def _invite_command(args: argparse.Namespace) -> int:
         print(f"Created admin {email} ({name}). The account has no usable password until they choose one.")
     elif invite.previous_role == "admin":
         print(f"{email} is already an admin. Signed them out everywhere; their password is unchanged.")
+    elif invite.password_cleared:
+        print(
+            f"Made {email} an admin (was {invite.previous_role}). Signed them out everywhere and "
+            "turned off their old password; they choose a new one with the emailed link."
+        )
     else:
         print(
             f"Made {email} an admin (was {invite.previous_role}). Signed them out everywhere; "
@@ -248,6 +255,7 @@ def invite_admin(db: Session, email: str, name: str, *, via: str) -> Invite:
 
     user = db.scalar(select(User).where(User.email == email))
     previous_role = None
+    password_cleared = False
     if user is None:
         user = _new_admin(email, name)
         db.add(user)
@@ -257,8 +265,17 @@ def invite_admin(db: Session, email: str, name: str, *, via: str) -> Invite:
         user.role = "admin"
         user.is_active = True
         user.session_version += 1  # signs out every existing session
-    queued, url = _queue_invite(db, user, promoted=previous_role is not None)
-    audit.record(db, None, "staff.invited", "user", user.id, role="admin", email=email, via=via, previous_role=previous_role)
+        if previous_role not in STAFF_ROLES:
+            # Sign-up doesn't prove anyone owns an email address, so a public account with this
+            # address may belong to someone else. Its password must not carry admin rights: the
+            # owner of the inbox sets a new one through the emailed link.
+            user.password_hash = _unusable_password_hash()
+            password_cleared = True
+    queued, url = _queue_invite(db, user, promoted=previous_role is not None, password_cleared=password_cleared)
+    audit.record(
+        db, None, "staff.invited", "user", user.id,
+        role="admin", email=email, via=via, previous_role=previous_role, password_cleared=password_cleared,
+    )
     db.flush()
     return Invite(
         user_id=user.id,
@@ -266,6 +283,7 @@ def invite_admin(db: Session, email: str, name: str, *, via: str) -> Invite:
         previous_role=previous_role,
         link=url,
         notification_ids=[n.id for n in queued],
+        password_cleared=password_cleared,
     )
 
 
@@ -307,9 +325,14 @@ def _active_admin_exists(db: Session) -> bool:
     return db.scalar(select(User.id).where(User.role == "admin", User.is_active.is_(True)).limit(1)) is not None
 
 
+def _unusable_password_hash() -> str:
+    from security import hash_password
+
+    return hash_password(secrets.token_urlsafe(32))
+
+
 def _new_admin(email: str, name: str) -> User:
     from models import User
-    from security import hash_password
 
     return User(
         email=email,
@@ -317,7 +340,7 @@ def _new_admin(email: str, name: str) -> User:
         role="admin",
         company="HomeLink",
         # A random password nobody ever sees. The admin chooses their own through the link.
-        password_hash=hash_password(secrets.token_urlsafe(32)),
+        password_hash=_unusable_password_hash(),
         specialties=[],
         service_area=[],
         badges=[],
@@ -327,12 +350,20 @@ def _new_admin(email: str, name: str) -> User:
     )
 
 
-def _queue_invite(db: Session, user: User, *, promoted: bool) -> tuple[list[Notification], str]:
+def _queue_invite(
+    db: Session, user: User, *, promoted: bool, password_cleared: bool = False
+) -> tuple[list[Notification], str]:
     from notifications import link, notify_user
     from security import create_reset_token
 
     path = f"/reset-password?token={create_reset_token(user, ttl=INVITE_TTL)}"
-    if promoted:
+    if password_cleared:
+        body = (
+            "Your HomeLink account now has admin access. To keep it safe, you've been signed out "
+            "everywhere and your old password no longer works. Use the link below to choose a new "
+            "password; it works once, within 72 hours. If you weren't expecting this, contact HomeLink."
+        )
+    elif promoted:
         body = (
             "Your HomeLink account now has admin access, and you've been signed out everywhere. "
             "Use the link below to choose a new password; it works once, within 72 hours. "

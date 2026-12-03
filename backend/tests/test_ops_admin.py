@@ -114,7 +114,9 @@ def test_print_link_shows_the_link_with_a_warning(client, capsys):
     assert "Anyone with this link can set this admin's password until it's used or 72 hours pass" in out
 
 
-def test_invite_admin_promotes_an_existing_account_and_keeps_its_password(client, capsys):
+def test_invite_admin_promotes_a_public_account_and_turns_off_its_password(client, capsys):
+    # Sign-up doesn't prove anyone owns an address, so whoever registered it first must not
+    # keep a working password on an account that is now an admin.
     email = _email("promote")
     _signup(client, email)
     old_session = token_for(client, email, "correct horse 42")
@@ -125,17 +127,36 @@ def test_invite_admin_promotes_an_existing_account_and_keeps_its_password(client
         version, password_hash = user.session_version, user.password_hash
 
     assert manage.main(["invite-admin", email, "Some Other Name"]) == 0
-    assert f"Made {email} an admin (was homeowner)" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert f"Made {email} an admin (was homeowner)" in out and "turned off their old password" in out
 
     user = _user(email)
     assert (user.role, user.is_active, user.name) == ("admin", True, "Pat Existing")
     assert user.session_version == version + 1
-    assert user.password_hash == password_hash
+    assert user.password_hash != password_hash
     assert client.get("/api/auth/me", headers=old_session).status_code == 401  # signed out
-    me = client.get("/api/auth/me", headers=token_for(client, email, "correct horse 42"))
-    assert me.json()["role"] == "admin"
+    login = client.post("/api/auth/token", json={"email": email, "password": "correct horse 42"})
+    assert login.status_code == 401  # the old password no longer works
     [mail] = _mail(email)
-    assert LINK.search(mail.body) and "current password keeps working" in mail.body
+    assert "old password no longer works" in mail.body
+    token = LINK.search(mail.body).group(1)
+    reset = client.post("/api/auth/password/reset", json={"token": token, "password": "a brand new admin password"})
+    assert reset.status_code == 200 and reset.json()["user"]["role"] == "admin"
+    token_for(client, email, "a brand new admin password")
+
+
+def test_invite_admin_keeps_the_password_of_a_staff_account(client, capsys):
+    email = _email("staff")
+    assert manage.main(["invite-admin", email, "Pat Staff"]) == 0
+    [first] = _mail(email)
+    token = LINK.search(first.body).group(1)
+    assert client.post("/api/auth/password/reset", json={"token": token, "password": "staff password 1234"}).status_code == 200
+    capsys.readouterr()
+
+    assert manage.main(["invite-admin", email, "Pat Staff"]) == 0  # a second invite, e.g. a lost link
+    assert "already an admin" in capsys.readouterr().out
+    token_for(client, email, "staff password 1234")  # still works
+    assert "current password keeps working" in _mail(email)[-1].body
 
 
 def test_invite_admin_rejects_an_invalid_email(client, capsys):

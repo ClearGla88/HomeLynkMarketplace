@@ -27,6 +27,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, TextIO
 
+from ops import checks
+
 if TYPE_CHECKING:
     import httpx
 
@@ -38,16 +40,10 @@ PRODUCT_ID = "homelynk_pro_bidder"
 PRODUCT_NAME = "Pro Bidder"
 PRODUCT_DESCRIPTION = "HomeLink plan for sub-trades: no bid fee on packages up to $25,000 and lower fees above that."
 APP_TAG = "homelynk"  # metadata[app] on everything this command creates
-WEBHOOK_PATH = "/api/billing/stripe/webhook"
-# Every event billing.handle_stripe_event acts on (tests fail if the two drift apart).
-WEBHOOK_EVENTS = (
-    "checkout.session.completed",
-    "checkout.session.async_payment_succeeded",
-    "checkout.session.async_payment_failed",
-    "checkout.session.expired",
-    "customer.subscription.updated",
-    "customer.subscription.deleted",
-)
+# One list for the setup command and the launch check: every event billing.handle_stripe_event
+# acts on (tests fail if they drift apart).
+WEBHOOK_PATH = checks.WEBHOOK_PATH
+WEBHOOK_EVENTS = checks.STRIPE_EVENTS
 HST = {
     "display_name": "HST",
     "percentage": 13,
