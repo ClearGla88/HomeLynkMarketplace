@@ -1,0 +1,42 @@
+# Keep the build context small and free of secrets. The image copies only
+# frontend/ (sources) and backend/ (code), and installs and builds its own deps.
+
+# Version control and editors
+.git
+**/.DS_Store
+**/Thumbs.db
+.idea
+.vscode
+
+# Secrets and local configuration
+**/.env
+**/.env.*
+
+# Dependencies and build output
+**/node_modules
+frontend/dist
+frontend/.vite
+**/__pycache__
+**/*.py[cod]
+**/.pytest_cache
+.venv
+venv
+
+# Local data: databases and uploaded files
+**/*.db
+**/*.db-journal
+**/*.sqlite3
+backend/uploads
+backend/data
+
+# Not needed at runtime
+backend/tests
+docs
+
+# Scratch files
+**/*.log
+**/*.tmp
+**/*.swp
+**/*.bak
+tmp
+scratch

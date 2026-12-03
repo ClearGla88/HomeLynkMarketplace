@@ -1,0 +1,50 @@
+# A local, production-like run: the same image Render builds, with PostgreSQL 16.
+#
+#   cp .env.example .env                       # then set HOMELYNK_SECRET_KEY in .env
+#   docker compose up --build                  # open http://localhost:8000
+#   docker compose exec app python manage.py invite-admin you@example.com "Your Name" --print-link
+#   docker compose down                        # add -v to also delete the database and uploads
+#
+# Use http://localhost:8000, not 127.0.0.1:8000: the API refuses sign-ins and other
+# changes sent from any origin but HOMELYNK_PUBLIC_URL's. For the demo accounts, put
+# HOMELYNK_SEED=1 in .env and run VITE_SHOW_DEMO=true docker compose up --build.
+name: homelynk
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: homelynk
+      POSTGRES_PASSWORD: homelynk # local only; Render creates its own credentials
+      POSTGRES_DB: homelynk
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U homelynk -d homelynk"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  app:
+    build:
+      context: .
+      args:
+        VITE_SHOW_DEMO: ${VITE_SHOW_DEMO:-false}
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      HOMELYNK_DATABASE_URL: postgresql://homelynk:homelynk@db:5432/homelynk
+      HOMELYNK_SECRET_KEY: ${HOMELYNK_SECRET_KEY:?Set HOMELYNK_SECRET_KEY in .env}
+      HOMELYNK_PUBLIC_URL: http://localhost:8000
+    ports:
+      - "8000:8000"
+    volumes:
+      - uploads:/app/data/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:
+  uploads:

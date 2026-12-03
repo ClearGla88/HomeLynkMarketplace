@@ -52,7 +52,10 @@ class Settings:
         # Sample data (with demo logins) loads into an empty database. On by default only for
         # SQLite, so a production Postgres database never gets accounts with a published password.
         self.seed = _flag("HOMELYNK_SEED", self.database_url.startswith("sqlite"))
-        self.public_url = (_env("HOMELYNK_PUBLIC_URL") or "http://localhost:5173").rstrip("/")
+        # Render sets RENDER_EXTERNAL_URL (https://<service>.onrender.com) on every web service.
+        self.public_url = (
+            _env("HOMELYNK_PUBLIC_URL") or _env("RENDER_EXTERNAL_URL") or "http://localhost:5173"
+        ).rstrip("/")
         self.cors_origins = [
             o.strip()
             for o in _env(
@@ -109,6 +112,13 @@ class Settings:
         self.s3_prefix = _env("HOMELYNK_S3_PREFIX", "uploads/")
         self.s3_public_base_url = _env("HOMELYNK_S3_PUBLIC_BASE_URL").rstrip("/")
 
+        # Deploy: the built React app (frontend/dist) to serve from this same origin.
+        # Unset means API only, which is the development setup: Vite serves the pages.
+        frontend_dist = _env("HOMELYNK_FRONTEND_DIST")
+        self.frontend_dist: Path | None = Path(frontend_dist) if frontend_dist else None
+        self.on_render = bool(_env("RENDER"))  # Render sets RENDER=true in every service
+        self.git_commit = _env("RENDER_GIT_COMMIT")[:7]  # shown by /api/health; empty elsewhere
+
     @property
     def is_sqlite(self) -> bool:
         return self.database_url.startswith("sqlite")
@@ -133,6 +143,27 @@ class Settings:
             found.append("HOMELYNK_STORAGE_BACKEND=s3 needs HOMELYNK_S3_BUCKET and HOMELYNK_S3_PUBLIC_BASE_URL.")
         if not self.cookie_secure and self.public_url.startswith("https://"):
             found.append("HOMELYNK_COOKIE_SECURE is off on an https site.")
+        if self.seed and not self.is_sqlite:
+            found.append(
+                "HOMELYNK_SEED is on with a non-SQLite database: if it is empty, demo accounts with the "
+                "published password homelynk-demo will be created. Set HOMELYNK_SEED=0 for a real site."
+            )
+        if self.storage_backend == "local" and self.on_render:
+            found.append(
+                "HOMELYNK_STORAGE_BACKEND=local on Render: uploads are lost when the service restarts or "
+                "redeploys, unless HOMELYNK_UPLOAD_DIR is on a persistent disk. Use S3."
+            )
+        return found
+
+    def startup_errors(self) -> list[str]:
+        """Problems serious enough that the app must not start. Empty when it's safe to run."""
+        found = []
+        if self.using_dev_secret and not self.is_sqlite:
+            found.append(
+                "HOMELYNK_SECRET_KEY is not set, and the development key must never sign sessions for a "
+                "real database: anyone could forge a login. Set HOMELYNK_SECRET_KEY to a long random "
+                "value (python manage.py generate-secret prints one) and start again."
+            )
         return found
 
 

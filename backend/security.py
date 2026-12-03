@@ -101,10 +101,10 @@ def create_access_token(user: User) -> str:
     )
 
 
-def create_reset_token(user: User) -> str:
+def create_reset_token(user: User, *, ttl: timedelta = timedelta(hours=1)) -> str:
     return _encode(
         {"sub": str(user.id), "purpose": "reset", "pwh": password_fingerprint(user)},
-        timedelta(hours=1),
+        ttl,
     )
 
 

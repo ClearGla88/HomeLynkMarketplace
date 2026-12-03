@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import re
 from datetime import date, datetime
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import (
     AfterValidator,
@@ -757,3 +757,40 @@ class AuditOut(BaseModel):
     target_id: int | None
     details: dict
     created_at: datetime
+
+
+# ------------------------------------------------------------------ launch checks
+
+
+class CheckInfo(BaseModel):
+    """One launch check (ops/checks.py) and whether its live service is set up."""
+
+    name: str
+    label: str
+    description: str
+    needs_target: bool
+    configured: bool
+    backend: str
+    default_target: str | None
+
+
+class CheckList(BaseModel):
+    checks: list[CheckInfo]
+    warnings: list[str]
+    public_url: str
+
+
+class CheckRun(BaseModel):
+    """Where email and sms send their test. Leave it out to use your own address or phone."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    to: Annotated[str, StringConstraints(strip_whitespace=True, max_length=254)] | None = None
+
+
+class CheckResult(BaseModel):
+    name: str
+    status: Literal["pass", "fail", "skipped"]
+    detail: str
+    data: dict[str, Any]
+    ran_at: datetime

@@ -1,4 +1,4 @@
-"""Admin console: verification, moderation, leads, payments and the outbox.
+"""Admin console: verification, moderation, leads, payments, the outbox and launch checks.
 
 Every change an admin makes is written to the audit log.
 """
@@ -11,6 +11,7 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from fastapi.responses import Response
+from pydantic import EmailStr, TypeAdapter, ValidationError
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload, selectinload
@@ -19,8 +20,10 @@ import audit
 import billing
 from database import get_db
 from models import AuditLog, Lead, Notification, Payment, Project, User
-from notifications import dispatch, dispatch_queued, notify_user, schedule
+from notifications import _normalize_phone, dispatch, dispatch_queued, notify_user, schedule
+from ops.checks import CHECKS, configured, run_check
 from pricing import TRADES
+from ratelimit import limit_by_user
 from schemas import (
     AdminPackageOut,
     AdminPaymentOut,
@@ -28,6 +31,9 @@ from schemas import (
     AdminUserOut,
     AdminUserUpdate,
     AuditOut,
+    CheckList,
+    CheckResult,
+    CheckRun,
     CreditAdjustIn,
     LeadKind,
     LeadOut,
@@ -37,6 +43,7 @@ from schemas import (
 )
 from security import hash_password, require_role
 from serializers import admin_user_out
+from settings import settings
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 admin_only = require_role("admin")
@@ -452,3 +459,84 @@ def list_audit(
         }
         for e in entries
     ]
+
+
+# ---------------------------------------------------------------------- launch checks
+
+_EMAIL = TypeAdapter(EmailStr)
+
+
+def _mobile(phone: str | None) -> str | None:
+    """A Canadian or US number in +1 form, the kind HomeLink texts, or None."""
+    number = _normalize_phone(phone) if phone else None
+    return number if number and number.startswith("+1") and len(number) == 12 else None
+
+
+def _default_target(name: str, admin: User) -> str | None:
+    if name == "email":
+        return admin.email
+    if name == "sms":
+        return _mobile(admin.phone)
+    return None
+
+
+def _mask(target: str) -> str:
+    """Enough of an address to recognise it in the audit log, not enough to use it."""
+    if "@" in target:
+        local, _, domain = target.partition("@")
+        return f"{local[:1]}***@{domain}"
+    return f"{target[:2]}***{target[-4:]}"
+
+
+@router.get("/checks", response_model=CheckList)
+def list_checks(admin: User = Depends(admin_only)) -> dict:
+    checks = []
+    for check in CHECKS:
+        ready, backend = configured(check["name"])
+        checks.append(
+            {**check, "configured": ready, "backend": backend, "default_target": _default_target(check["name"], admin)}
+        )
+    return {"checks": checks, "warnings": settings.warnings(), "public_url": settings.public_url}
+
+
+@router.post(
+    "/checks/{name}", response_model=CheckResult, dependencies=[limit_by_user("launch-checks", 20, 3600)]
+)
+def run_launch_check(
+    name: str,
+    body: CheckRun | None = None,
+    admin: User = Depends(admin_only),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Run one check against the live service, now. Email and sms send a real message."""
+    check = next((c for c in CHECKS if c["name"] == name), None)
+    if check is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "There's no launch check with that name.")
+
+    target = None
+    if check["needs_target"]:
+        target = (body.to if body else None) or _default_target(name, admin)
+        if name == "email":
+            if not target:
+                raise HTTPException(422, "Enter an email address to send the test email to.")
+            try:
+                _EMAIL.validate_python(target)
+            except ValidationError:
+                raise HTTPException(422, "Enter a valid email address.") from None
+        elif name == "sms":
+            if not target:
+                raise HTTPException(422, "There's no mobile number on your account. Enter one to send the test text to.")
+            target = _mobile(target)
+            if target is None:
+                raise HTTPException(422, "Enter a Canadian or US mobile number, like 705-555-0123.")
+
+    ran_at = datetime.now(timezone.utc)
+    try:
+        result = run_check(name, to=target)
+    except Exception as exc:  # noqa: BLE001 - run_check promises not to raise; keep the audit trail if it ever does
+        result = {"name": name, "status": "fail", "detail": f"The check stopped with an error: {type(exc).__name__}.", "data": {}}
+    audit.record(
+        db, admin, "check.run", "check", None, check=name, status=result["status"], to=_mask(target) if target else None
+    )
+    db.commit()
+    return {**result, "ran_at": ran_at}
