@@ -64,7 +64,13 @@ def main(argv: list[str] | None = None) -> int:
     admin.add_argument("name")
     commands.add_parser("send-queued", help="send notifications still in the outbox")
     commands.add_parser("seed", help="load sample data into an empty database")
+    from ops import register_all
+
+    register_all(commands)  # more commands from backend/ops/
     args = parser.parse_args(argv)
+    handler = getattr(args, "handler", None)
+    if handler is not None:
+        return int(handler(args) or 0)
 
     if args.command == "migrate":
         from database import migrate
