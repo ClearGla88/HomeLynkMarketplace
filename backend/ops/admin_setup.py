@@ -168,7 +168,7 @@ def _invite_command(args: argparse.Namespace) -> int:
     print()
     print("Next steps:")
     print(f"  1. Open the link in the email and choose a password. That signs you in; later, log in at {settings.public_url}/login.")
-    print("  2. In the admin console, run the launch checks to confirm email, texts, payments and uploads work.")
+    print("  2. Run the launch checks (admin console, or `python manage.py check all`) to confirm email, texts, payments and uploads.")
     print("The link works once and expires in 72 hours. Run this command again for a new one.")
     return 0 if status == "sent" else 1
 
