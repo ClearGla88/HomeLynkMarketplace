@@ -15,6 +15,8 @@ RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
 # Demo-account buttons stay hidden unless you build with --build-arg VITE_SHOW_DEMO=true.
 # VITE_API_URL is left unset on purpose: the pages call the API on their own origin.
+# VITE_BASE_PATH must stay unset too (no ARG for it): this image serves the app at "/",
+# and the backend serves /assets/ from there. Only the GitHub Pages build uses a sub-path.
 ARG VITE_SHOW_DEMO=false
 RUN npm run build
 
@@ -23,12 +25,13 @@ FROM python:3.13-slim-bookworm
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PIP_ROOT_USER_ACTION=ignore \
     HOMELYNK_FRONTEND_DIST=/app/frontend/dist \
     HOMELYNK_UPLOAD_DIR=/app/data/uploads
 
 # The app runs as an unprivileged user that can write only to /app/data.
-RUN groupadd --system --gid 10001 homelynk \
-    && useradd --system --uid 10001 --gid homelynk --no-create-home --home-dir /nonexistent \
+RUN groupadd --gid 10001 homelynk \
+    && useradd --uid 10001 --gid homelynk --no-create-home --home-dir /nonexistent \
         --shell /usr/sbin/nologin homelynk
 
 WORKDIR /app/backend

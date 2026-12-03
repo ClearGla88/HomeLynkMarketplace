@@ -1,0 +1,108 @@
+# Render Blueprint for HomeLink: one Docker web service (the API and the built
+# React app on one origin) and one PostgreSQL database.
+# Setup guide: docs/deploy/render.md. Spec: https://render.com/docs/blueprint-spec
+#
+# Values marked sync: false are prompted for when you create the Blueprint, and
+# never stored in this file. Leave any you don't have yet blank and fill them in
+# later under the service's Environment tab.
+
+services:
+  - type: web
+    name: homelynk
+    runtime: docker
+    # starter (new plan ID 0.5c-512mb): 0.5 CPU, 512 MB, always on, from $7/month.
+    # Free instances sleep when idle and can't send email over SMTP.
+    plan: starter
+    # Render has no Canadian region; Ohio (US East) is the closest to Ontario.
+    region: ohio
+    branch: main
+    autoDeployTrigger: commit # deploy every commit to main
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      # ---- Core ----
+      - key: HOMELYNK_SECRET_KEY
+        generateValue: true # random, made once; changing it signs everyone out
+      - key: HOMELYNK_DATABASE_URL
+        fromDatabase:
+          name: homelynk-db
+          property: connectionString # the internal URL: private network only
+      - key: HOMELYNK_AUTO_MIGRATE
+        value: "1"
+      - key: HOMELYNK_SEED
+        value: "0" # never create the demo accounts here
+      - key: FORWARDED_ALLOW_IPS
+        value: "*" # Render's proxy is the only way in; see the guide's note on client IPs
+      # HOMELYNK_PUBLIC_URL defaults to RENDER_EXTERNAL_URL (https://<name>.onrender.com).
+      # Set it when you add a custom domain.
+
+      # ---- Email and texts (console writes them to the log until you switch) ----
+      - key: HOMELYNK_EMAIL_BACKEND
+        value: console
+      - key: HOMELYNK_EMAIL_FROM
+        sync: false
+      - key: HOMELYNK_MAILING_ADDRESS
+        sync: false
+      - key: HOMELYNK_TEAM_EMAIL
+        sync: false
+      - key: HOMELYNK_SMTP_HOST
+        sync: false
+      - key: HOMELYNK_SMTP_USER
+        sync: false
+      - key: HOMELYNK_SMTP_PASSWORD
+        sync: false
+      - key: HOMELYNK_SMS_BACKEND
+        value: console
+      - key: HOMELYNK_TWILIO_ACCOUNT_SID
+        sync: false
+      - key: HOMELYNK_TWILIO_AUTH_TOKEN
+        sync: false
+      - key: HOMELYNK_TWILIO_FROM
+        sync: false
+
+      # ---- Payments (demo charges nobody until you switch to stripe) ----
+      - key: HOMELYNK_PAYMENTS_PROVIDER
+        value: demo
+      - key: HOMELYNK_STRIPE_SECRET_KEY
+        sync: false
+      - key: HOMELYNK_STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: HOMELYNK_STRIPE_PRICE_PRO_MONTHLY
+        sync: false
+      - key: HOMELYNK_STRIPE_PRICE_PRO_YEARLY
+        sync: false
+      - key: HOMELYNK_STRIPE_TAX_RATE_ID
+        sync: false
+
+      # ---- Uploads (local disk is wiped on every deploy: switch to s3 before launch) ----
+      - key: HOMELYNK_STORAGE_BACKEND
+        value: local
+      - key: HOMELYNK_S3_BUCKET
+        sync: false
+      - key: HOMELYNK_S3_REGION
+        sync: false
+      - key: HOMELYNK_S3_PUBLIC_BASE_URL
+        sync: false
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+
+      # ---- First admin. Optional: creates the first admin on startup and emails a
+      # set-password link; does nothing once an admin exists. ----
+      - key: HOMELYNK_BOOTSTRAP_ADMIN_EMAIL
+        sync: false
+      - key: HOMELYNK_BOOTSTRAP_ADMIN_NAME
+        sync: false
+
+databases:
+  - name: homelynk-db
+    # basic-256mb (new plan ID 0.1c-256mb): 256 MB RAM, about $6/month plus storage.
+    plan: basic-256mb
+    region: ohio # must match the web service for the private network
+    postgresMajorVersion: "16" # the version the test suite passed on
+    diskSizeGB: 1 # $0.30/GB a month; plenty to start (photos go to S3). Grows later without downtime, never shrinks
+    databaseName: homelynk
+    user: homelynk
+    ipAllowList: [] # no outside connections: only services in this workspace and region

@@ -254,6 +254,7 @@ def clean_env(monkeypatch):
         "HOMELYNK_SEED",
         "HOMELYNK_STORAGE_BACKEND",
         "HOMELYNK_FRONTEND_DIST",
+        "HOMELYNK_EMAIL_FROM",
         "RENDER",
         "RENDER_EXTERNAL_URL",
         "RENDER_GIT_COMMIT",
@@ -315,6 +316,13 @@ def test_deploy_settings(clean_env, tmp_path):
     configured = Settings()
     assert configured.frontend_dist == tmp_path
     assert configured.git_commit == "0123456"
+
+
+def test_blank_sender_from_a_dashboard_keeps_the_default(clean_env):
+    clean_env.setenv("HOMELYNK_EMAIL_FROM", "")  # a sync: false variable left empty on Render
+    assert Settings().email_from == "HomeLink <no-reply@homelynk.example>"
+    clean_env.setenv("HOMELYNK_EMAIL_FROM", "HomeLink <hello@homelynk.ca>")
+    assert Settings().email_from == "HomeLink <hello@homelynk.ca>"
 
 
 def test_warnings_for_demo_seed_and_local_uploads_on_render(clean_env):

@@ -79,7 +79,8 @@ class Settings:
 
         # Email: "console" logs messages instead of sending them.
         self.email_backend = _env("HOMELYNK_EMAIL_BACKEND", "console").lower()
-        self.email_from = _env("HOMELYNK_EMAIL_FROM", "HomeLink <no-reply@homelynk.example>")
+        # A blank value (a host dashboard field left empty) also means the default.
+        self.email_from = _env("HOMELYNK_EMAIL_FROM") or "HomeLink <no-reply@homelynk.example>"
         self.smtp_host = _env("HOMELYNK_SMTP_HOST")
         self.smtp_port = _int("HOMELYNK_SMTP_PORT", 587)
         self.smtp_user = _env("HOMELYNK_SMTP_USER")
