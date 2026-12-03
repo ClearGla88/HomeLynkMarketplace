@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101719">
+<title>Website Design &amp; Development | ClearGlass Inc.</title>
+<meta name="description" content="ClearGlass Inc. designs and builds fast, accessible websites with clear inquiry paths, maintainable front ends, and documented release procedures.">
+<link rel="canonical" href="https://www.clearglassinc.com/web-design.html">
+<style>
+:root{color-scheme:dark;--bg:#101719;--panel:#192427;--text:#f3f5ee;--muted:#bdcbc8;--mint:#c0f6ce;--line:#455457;--mono:ui-monospace,Consolas,monospace;--gap:clamp(1.25rem,5vw,5rem)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:1rem/1.55 system-ui,sans-serif}
+.wrap{width:min(78rem,100%);margin:auto;padding-inline:var(--gap)}
+a{color:inherit;text-underline-offset:.3em}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--mint);outline-offset:5px}
+.skip{position:absolute;left:1rem;top:-8rem;padding:1rem;background:var(--bg);z-index:5}
+.skip:focus{top:1rem}
+header,.band,footer{border-bottom:1px solid var(--line)}
+header .wrap,nav,.actions,footer .wrap{display:flex;align-items:center;gap:1.25rem;flex-wrap:wrap}
+header .wrap,footer .wrap{justify-content:space-between;padding-block:1rem}
+.brand{font-size:1.25rem;font-weight:680;letter-spacing:-.06em;text-decoration:none}
+.brand b{color:var(--mint)}
+nav a,footer a,button{display:inline-flex;align-items:center;min-height:44px}
+nav a{text-decoration:none;color:var(--muted)}
+nav a:hover,footer a:hover{color:var(--mint);text-decoration:underline}
+.hero,.split,.pair{display:grid;align-items:center;gap:var(--gap)}
+.hero{padding-block:clamp(3.5rem,8vw,7rem)}
+.eyebrow,dt,.art figcaption{font:600 .76rem/1.6 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mint)}
+h1,h2,h3,p,figure{margin:0}
+h1,h2,h3{line-height:1.05;letter-spacing:-.05em;text-wrap:balance}
+h1{font-size:clamp(3rem,6.6vw,6.15rem);font-weight:520;margin:.3em 0}
+h1 em{font:italic 1.03em Georgia,serif;color:var(--mint)}
+h2{font-size:clamp(2rem,4.4vw,3.7rem);font-weight:520;margin:.24em 0 .45em}
+h3{font-size:1.32rem;font-weight:580;margin-bottom:.5em}
+p,dd{color:var(--muted);max-width:56ch}
+.lead{font-size:clamp(1.07rem,1.7vw,1.26rem)}
+.actions{margin-top:1.75rem}
+.cta{display:inline-flex;align-items:center;justify-content:space-between;gap:1.3rem;padding:.8rem 1.15rem;background:var(--mint);border:1px solid var(--mint);border-radius:4px;color:#10261a;text-decoration:none;font-weight:650;transition:background .18s}
+.cta:hover{background:#e4ffeb}
+.art{position:relative;isolation:isolate;overflow:hidden;aspect-ratio:1.14;border:1px solid var(--line);border-radius:12px;background-color:#172124;background-image:linear-gradient(#adcfc50b 1px,transparent 1px),linear-gradient(90deg,#adcfc50b 1px,transparent 1px),radial-gradient(ellipse at 55% 46%,#435d54,transparent 65%);background-size:24px 24px,24px 24px,auto}
+.art figcaption{position:absolute;bottom:0;padding:1rem;color:var(--text);letter-spacing:.04em}
+.plate{position:absolute;left:25%;width:50%;height:51%;transform:rotate(-31deg) skew(23deg,8deg) scaleY(.73);border:1.5px solid #c2f2d7;border-radius:10%;box-shadow:inset 0 -4px 0 #779f91,0 15px 22px #08100e55;background:linear-gradient(125deg,#d5ffde88,#548b7955 55%,#b4f4d488)}
+.base{top:37%;background:#304d45}
+.middle{top:25%;background:linear-gradient(130deg,#abd5bb99,#3f6f6499)}
+.top{top:13%;backdrop-filter:blur(2px)}
+.top:after{content:"";position:absolute;inset:18%;border:1px solid #ddffea;border-radius:8%;background:repeating-linear-gradient(90deg,transparent 0 17%,#ddffea60 17% 18%)}
+.band{padding-block:clamp(3rem,6vw,5rem)}
+.pair{align-items:start}
+.pair article+article{border-top:1px solid var(--line);padding-top:2rem}
+.grid{display:grid;gap:1px;background:var(--line);border:1px solid var(--line);margin-top:2rem}
+.grid article{padding:clamp(1.25rem,3vw,2.5rem);background:var(--panel)}
+details{border-top:1px solid var(--line);padding:.35rem 0}
+summary{padding:.8rem .4rem;cursor:pointer;font-size:1.1rem;font-weight:600}
+details p{padding:0 .5rem 1.1rem}
+dl{margin:0}dt{margin-top:1.1rem}dd{margin:.2rem 0 0}
+.proof{border-left:2px solid var(--mint);padding-left:1.4rem}
+.proof li{margin:.65rem 0;color:var(--muted)}
+.close{background:linear-gradient(110deg,#213731,#172123)}
+button{background:transparent;border:1px solid var(--line);border-radius:4px;color:var(--text);padding:0 .8rem;font:inherit;cursor:pointer}
+[hidden]{display:none!important}
+.solid .plate{background:#42665a;backdrop-filter:none;box-shadow:none}
+@media(min-width:46rem){.hero{grid-template-columns:1.12fr 1fr}.pair,.split{grid-template-columns:1fr 1fr}.pair article+article{border-top:0;border-left:1px solid var(--line);padding:0 0 0 var(--gap)}.grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:35rem){nav{width:100%;justify-content:space-between;gap:.5rem}header .wrap{gap:0}.art{aspect-ratio:1.5}.band{padding-block:2.8rem}}
+@media(prefers-reduced-transparency:reduce){.plate{background:#42665a;backdrop-filter:none;box-shadow:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap"><a class="brand" href="https://www.clearglassinc.com/">ClearGlass<b> Inc.</b></a>
+<nav aria-label="Page navigation"><a href="#capabilities">Capabilities</a><a href="#process">Process</a><a href="#brief">Project inquiry</a></nav></div></header>
+<main id="main">
+<section class="wrap hero" aria-labelledby="title"><div><p class="eyebrow">Website design &amp; development</p>
+<h1 id="title">A clear path from interest to <em>inquiry.</em></h1>
+<p class="lead">ClearGlass Inc. designs and builds websites for businesses whose buyers need more than a first impression. We make your offer easy to evaluate, your site fast to use, and your next release straightforward to ship.</p>
+<div class="actions"><a class="cta" href="#brief">Discuss your website <span aria-hidden="true">↗</span></a><a href="#capabilities">Explore capabilities</a></div></div>
+<figure class="art"><i class="plate base" aria-hidden="true"></i><i class="plate middle" aria-hidden="true"></i><i class="plate top" aria-hidden="true"></i><figcaption>Architecture / Interface / Delivery</figcaption></figure></section>
+<div class="band"><div class="wrap pair">
+<article aria-labelledby="problem"><p class="eyebrow">The problem</p><h2 id="problem">The buyer loses the thread.</h2><p>A referral lands on your homepage. On a phone, the service menu takes two taps to find. The service page describes your company, but never says what the buyer receives. By the time they reach “Contact,” they still have to work out what to ask.</p></article>
+<article aria-labelledby="approach"><p class="eyebrow">Our approach</p><h2 id="approach">Design around the decision.</h2><p>We start with one real buying journey. We map the questions a visitor brings, put the evidence beside the offer, and make the next step explicit. That map becomes the basis for the content, interface, and acceptance tests.</p></article></div></div>
+<section class="band" id="capabilities"><div class="wrap"><p class="eyebrow">Capabilities</p><h2>What goes into the build</h2><div class="grid">
+<article><h3>Website architecture</h3><p>A page map groups services around buyer needs. Descriptive URLs, titles, headings, and internal links help visitors and search engines find the right page.</p></article>
+<article><h3>Responsive front ends</h3><p>Reusable layouts adapt to the content, from a narrow handset to a wide display. Navigation, forms, and reading order work with touch and keyboard.</p></article>
+<article><h3>Conversion-focused UX</h3><p>Each service page answers three questions. Who is this for? What do I receive? How do I start? We carry those answers through to the inquiry step.</p></article>
+<article><h3>Performance engineering</h3><p>We set a page-weight budget, size media for its display, and check loading and layout shifts on the pages buyers use most.</p></article>
+<article><h3>Security-minded delivery</h3><p>We map where inquiry data goes, keep credentials out of browser code, and review third-party scripts before they become dependencies.</p></article>
+<article><h3>Maintainable systems</h3><p>Shared styles, version-controlled components, and documented publish steps let your team change an offer without rebuilding the page around it.</p></article>
+</div></div></section>
+<section class="band" id="process"><div class="wrap split"><div><p class="eyebrow">Process</p><h2>Five stages.<br>One accountable build.</h2><p>Each stage ends with something you can inspect. Select a stage to see what moves the project forward.</p></div><div>
+<details open><summary>01 · Discovery</summary><p>Agree on the audience, primary business action, technical constraints, and how success will be measured. Review the written brief and page map.</p></details>
+<details><summary>02 · Design</summary><p>Walk through a mobile-first prototype with representative content. Approve the navigation and inquiry journey before development.</p></details>
+<details><summary>03 · Build</summary><p>Review working pages on a staging URL. Check layouts, keyboard access, titles, links, and page weight against the brief.</p></details>
+<details><summary>04 · Launch</summary><p>Confirm the inquiry destination, redirects, publishing owner, and rollback steps. Release the approved version and verify the public journey.</p></details>
+<details><summary>05 · Optimization</summary><p>Where measurement is agreed, compare qualified inquiries with visits to the service page. Use the baseline to choose the next change.</p></details></div></div></section>
+<section class="band"><div class="wrap split"><div><p class="eyebrow">Technical stack</p><h2>A small stack your team can own.</h2></div><dl>
+<dt>Interface · HTML and CSS</dt><dd>Semantic pages, shared design tokens, and responsive layouts keep the core experience available as soon as the document loads.</dd>
+<dt>Interaction · JavaScript</dt><dd>Native browser controls handle simple tasks. Small scripts add interaction where the visitor gains a useful choice.</dd>
+<dt>Delivery · Git and GitHub Pages</dt><dd>Versioned releases make changes reviewable. A static publishing step can run through GitHub Actions when the project needs automated checks.</dd></dl></div></section>
+<section class="band"><div class="wrap split"><div><p class="eyebrow">Handoff</p><h2>Evidence you can inspect.</h2><p>Agree on the checks at discovery. At handoff, use the results to decide whether the site is ready to release.</p></div><ul class="proof"><li>A page map linking every priority service to an inquiry path.</li><li>A review record covering mobile layout, keyboard navigation, and the agreed performance budget.</li><li>A release guide naming the publishing owner, verification steps, and rollback procedure.</li></ul></div></section>
+<section class="band close" id="brief"><div class="wrap"><p class="eyebrow">Project inquiry</p><h2>Where does your website lose a buyer?</h2><p>Send your current URL, the action a visitor should take, and the obstacle you see today. If you’re starting fresh, describe the first service you want to sell.</p><div class="actions"><a class="cta" href="https://www.clearglassinc.com/#contact">Contact ClearGlass Inc. <span aria-hidden="true">↗</span></a></div></div></section>
+</main><footer><div class="wrap"><a class="brand" href="https://www.clearglassinc.com/">ClearGlass<b> Inc.</b></a><button type="button" id="effects" aria-pressed="false" hidden>Solid glass surfaces</button><a href="#main">Back to top ↑</a></div></footer>
+<script>
+const effects = document.getElementById('effects');
+effects.hidden = matchMedia('(prefers-reduced-transparency: reduce)').matches;
+effects.addEventListener('click', () => {
+  const enabled = document.documentElement.classList.toggle('solid');
+  effects.setAttribute('aria-pressed', String(enabled));
+});
+</script></body></html>
