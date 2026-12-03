@@ -1,0 +1,37 @@
+# Send Docker only what the image needs: backend/ and frontend/. Everything else in
+# the repository (.git, docs, the GitHub Pages files and uploads at the root) stays
+# out of the build context, so it can never end up in the image.
+*
+!backend
+!frontend
+
+# Then leave out what those two folders hold that the image must not get.
+
+# Secrets and local configuration
+**/.env
+**/.env.*
+
+# Dependencies and build output (the image installs and builds its own)
+**/node_modules
+frontend/dist
+frontend/.vite
+**/__pycache__
+**/*.py[cod]
+**/.pytest_cache
+
+# Local data: databases and uploaded files
+**/*.db
+**/*.db-journal
+**/*.sqlite3
+backend/uploads
+backend/data
+
+# Not needed at runtime
+backend/tests
+
+# Scratch files and editor clutter
+**/*.log
+**/*.tmp
+**/*.swp
+**/*.bak
+**/.DS_Store

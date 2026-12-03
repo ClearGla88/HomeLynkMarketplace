@@ -16,7 +16,9 @@ DATABASE_URL = settings.database_url
 
 engine = create_engine(
     DATABASE_URL,
-    connect_args={"check_same_thread": False} if settings.is_sqlite else {},
+    # Postgres: give up on an unreachable server after 5 s, so /api/health and the first
+    # request fail fast instead of hanging on the operating system's TCP timeout.
+    connect_args={"check_same_thread": False} if settings.is_sqlite else {"connect_timeout": 5},
     pool_pre_ping=not settings.is_sqlite,
 )
 

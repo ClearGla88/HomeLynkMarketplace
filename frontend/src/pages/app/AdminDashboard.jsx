@@ -10,6 +10,7 @@ import cx from "../../lib/cx.js";
 import { cents, money, moneyRange, number, plural, shortDate, timeAgo } from "../../lib/format.js";
 import { useApi } from "../../lib/hooks.js";
 import { BADGE_LABEL, PROJECT_TYPE_LABEL } from "../../lib/options.js";
+import AdminChecks from "./AdminChecks.jsx";
 import { PaymentStatus } from "./Billing.jsx";
 import styles from "./Dashboard.module.css";
 import { BadgeList, EmptyState, Loading, Notice, PageHeader, StatusPill } from "./parts.jsx";
@@ -880,6 +881,7 @@ export default function AdminDashboard() {
     { to: "/app/admin/payments", label: "Payments" },
     { to: "/app/admin/messages", label: "Outbox", count: s?.failed_notifications },
     { to: "/app/admin/audit", label: "Audit log" },
+    { to: "/app/admin/checks", label: "Launch checks" },
   ];
 
   return (
@@ -892,6 +894,7 @@ export default function AdminDashboard() {
         <Route path="payments" element={<Payments />} />
         <Route path="messages" element={<Messages onChanged={summary.reload} />} />
         <Route path="audit" element={<Audit />} />
+        <Route path="checks" element={<AdminChecks />} />
         <Route path="*" element={<Navigate to="/app/admin" replace />} />
       </Routes>
     </AppShell>

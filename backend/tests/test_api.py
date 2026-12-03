@@ -24,7 +24,9 @@ def _signup(client, role, **extra):
 
 
 def test_health(client):
-    assert client.get("/api/health").json() == {"status": "ok"}
+    body = client.get("/api/health").json()
+    assert body["status"] == "ok"
+    assert body["database"] == "ok"
 
 
 def test_signup_login_and_me(client):

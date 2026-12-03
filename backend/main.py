@@ -11,18 +11,21 @@ import logging
 from contextlib import asynccontextmanager
 from urllib.parse import urlsplit
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import text
 
 import models  # noqa: F401  (registers tables on Base.metadata)
-from database import SessionLocal, migrate
+from database import SessionLocal, engine, migrate
 from notifications import dispatch_queued
+from ops.admin_setup import bootstrap_admin_from_env
 from routers import admin, auth, billing, bids, leads, notifications, products, projects, tools, uploads
 from security import SAFE_METHODS
 from seed import seed_if_empty
 from settings import settings
+from spa import mount_frontend
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("homelynk")
@@ -40,6 +43,9 @@ ORIGIN_CHECK_EXEMPT = {"/api/billing/stripe/webhook"}
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    errors = settings.startup_errors()  # checked before anything touches the database
+    if errors:
+        raise RuntimeError(" ".join(errors))
     for warning in settings.warnings():
         log.warning(warning)
     if settings.auto_migrate:
@@ -48,6 +54,13 @@ async def lifespan(_app: FastAPI):
         with SessionLocal() as db:
             if seed_if_empty(db):
                 log.info("Seeded sample data. Demo password: homelynk-demo")
+    try:
+        bootstrapped = bootstrap_admin_from_env()
+    except Exception:  # a bad bootstrap setting must not take the whole site down
+        log.exception("Couldn't set up the admin from HOMELYNK_BOOTSTRAP_ADMIN_EMAIL.")
+    else:
+        if bootstrapped is not None:
+            log.info("%s", bootstrapped)
     sent = dispatch_queued()  # anything left in the outbox by a restart
     if sent:
         log.info("Sent %s queued notifications left over from the last run.", sent)
@@ -101,5 +114,22 @@ app.mount("/uploads", StaticFiles(directory=settings.upload_dir), name="uploads"
 
 
 @app.get("/api/health", tags=["meta"])
-def health() -> dict:
-    return {"status": "ok"}
+def health(response: Response) -> dict:
+    """For uptime checks and Render's healthCheckPath: 200 when the database answers, else 503."""
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+    except Exception as exc:  # any driver, network or connection-pool error
+        reason = next(iter(str(exc).splitlines()), "") or type(exc).__name__
+        log.warning("Health check: database unreachable: %s", reason)
+        response.status_code = 503
+        return {"status": "error", "database": "unreachable"}
+    body = {"status": "ok", "database": "ok"}
+    if settings.git_commit:
+        body["commit"] = settings.git_commit
+    return body
+
+
+# Production: serve the built React app for every page request no API route above matches.
+if settings.frontend_dist is not None:
+    mount_frontend(app, settings.frontend_dist)

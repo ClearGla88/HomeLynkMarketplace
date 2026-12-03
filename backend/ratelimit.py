@@ -5,11 +5,13 @@ If you run several processes or servers, put a shared limit in front as well (yo
 reverse proxy, load balancer or CDN), or each process enforces its own copy.
 
 Behind a reverse proxy, start uvicorn with ``--proxy-headers --forwarded-allow-ips``
-so ``request.client.host`` is the visitor's address, not the proxy's.
+so ``request.client.host`` is the visitor's address, not the proxy's. On Render,
+see ``client_ip`` below: the limits use Cloudflare's CF-Connecting-IP instead.
 """
 
 from __future__ import annotations
 
+import ipaddress
 import math
 import threading
 import time
@@ -81,7 +83,22 @@ class RateLimiter:
 limiter = RateLimiter()
 
 
+# Every public request to a Render web service passes through Cloudflare, which sets
+# CF-Connecting-IP to the address it saw and overwrites any value the caller sent.
+# X-Forwarded-For can't be trusted there: Render appends to whatever the caller sent,
+# so its left-most entry, which uvicorn --proxy-headers reports as request.client.host,
+# is the caller's choice. https://render.com/articles/host-pocketbase-on-render
+RENDER_CLIENT_IP_HEADER = "cf-connecting-ip"
+
+
 def client_ip(request: Request) -> str:
+    """The visitor's address for per-IP limits."""
+    if settings.on_render:
+        value = request.headers.get(RENDER_CLIENT_IP_HEADER, "").strip()
+        try:
+            return str(ipaddress.ip_address(value))
+        except ValueError:
+            pass  # not through Cloudflare (a private-network call): fall back
     return request.client.host if request.client else "unknown"
 
 
