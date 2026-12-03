@@ -20,6 +20,7 @@ const ContractorDashboard = lazy(() => import("./pages/app/ContractorDashboard.j
 const SupplierDashboard = lazy(() => import("./pages/app/SupplierDashboard.jsx"));
 const PmDashboard = lazy(() => import("./pages/app/PmDashboard.jsx"));
 const AdminDashboard = lazy(() => import("./pages/app/AdminDashboard.jsx"));
+const ROUTER_BASENAME = import.meta.env.BASE_URL === "/" ? "/" : import.meta.env.BASE_URL.replace(/\/$/, "");
 
 function AppHome() {
   const { user, status } = useAuth();
@@ -37,7 +38,7 @@ function Loading() {
 
 export default function App() {
   return (
-    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <BrowserRouter basename={ROUTER_BASENAME} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <AuthProvider>
         <ScrollToHash />
         <Suspense fallback={<Loading />}>
