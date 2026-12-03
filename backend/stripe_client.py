@@ -90,9 +90,10 @@ class StripeClient:
             raise StripeError(f"Couldn't reach Stripe: {exc}") from exc
         return self._handle(response)
 
-    def get(self, path: str) -> dict:
+    def get(self, path: str, params: dict[str, Any] | None = None) -> dict:
+        """GET with optional query parameters, encoded like form bodies: lookup_keys[0]=..."""
         try:
-            response = self._client.get(path)
+            response = self._client.get(path, params=encode_form(params) if params else None)
         except httpx.HTTPError as exc:
             raise StripeError(f"Couldn't reach Stripe: {exc}") from exc
         return self._handle(response)
