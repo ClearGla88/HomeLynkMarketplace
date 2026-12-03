@@ -239,9 +239,9 @@ The backend reads environment variables; it doesn't load `.env` files itself. Se
 
 | Variable | Default | Notes |
 |---|---|---|
-| `HOMELYNK_SECRET_KEY` | development key (logged warning) | **Set this before deploying.** Signs sessions and reset and unsubscribe links. Changing it signs everyone out and breaks old unsubscribe links. |
+| `HOMELYNK_SECRET_KEY` | development key, SQLite only | **Set this before deploying.** Signs sessions and reset and unsubscribe links. With a PostgreSQL database the app refuses to start without it. `python manage.py generate-secret` prints one. Changing it signs everyone out and breaks old unsubscribe links. |
 | `HOMELYNK_DATABASE_URL` | `sqlite:///backend/homelynk.db` | Postgres: `postgresql://user:password@host:5432/homelynk` (`postgres://` URLs from hosting dashboards work too) |
-| `HOMELYNK_PUBLIC_URL` | `http://localhost:5173` | The site's address. Used in email links, checkout return pages and the secure-cookie default. |
+| `HOMELYNK_PUBLIC_URL` | `RENDER_EXTERNAL_URL` on Render, else `http://localhost:5173` | The site's address, with no trailing slash. Used in email links, checkout return pages, the Stripe webhook address and the secure-cookie default. |
 | `HOMELYNK_CORS_ORIGINS` | `http://localhost:5173,…:4173` | Comma-separated. The public URL's origin is always allowed. |
 | `HOMELYNK_AUTO_MIGRATE` | `1` | Apply migrations on startup. With several servers, set `0` and run `python manage.py migrate` in your deploy step instead. |
 | `HOMELYNK_SEED` | `1` on SQLite, `0` otherwise | Sample data and demo logins on an empty database |
@@ -293,9 +293,42 @@ The backend reads environment variables; it doesn't load `.env` files itself. Se
 |---|---|---|
 | `VITE_API_URL` | same origin | API base URL when the API is on another host (see [Hosting and cookies](#hosting-and-cookies)) |
 | `VITE_API_PROXY` | `http://127.0.0.1:8000` | Dev server proxy target |
-| `VITE_SHOW_DEMO` | shown | `false` hides the demo-account buttons. Do this in production. |
+| `VITE_SHOW_DEMO` | shown | `false` hides the demo-account buttons. Do this in production. The Docker image builds with `false`. |
+| `VITE_BASE_PATH` | `/` | Serve the frontend from a sub-path, such as `/HomeLynkMarketplace/` for a GitHub Pages copy. Leave it unset for Docker and Render. |
+
+**Deploy**
+
+| Variable | Default | Notes |
+|---|---|---|
+| `HOMELYNK_FRONTEND_DIST` | unset | Folder holding the built frontend. When set, the backend serves the site and the API from one address. The Docker image sets it. |
+| `HOMELYNK_BOOTSTRAP_ADMIN_EMAIL`, `HOMELYNK_BOOTSTRAP_ADMIN_NAME` | unset | When there is no active admin, startup creates this one and emails a set-password link. It never changes an existing account and does nothing once an admin exists. |
+| `FORWARDED_ALLOW_IPS` | `127.0.0.1` | Read by uvicorn: which proxies may report the client's address. `render.yaml` sets `*`. |
 
 ## Going live
+
+### On Render (recommended)
+
+`render.yaml` is a Render Blueprint. It creates one Docker web service (Starter, $7 a month) and a PostgreSQL 16 database (basic-256mb, about $6 a month plus storage) in Ohio, Render's closest region to Ontario. Render has no Canadian region, so the data is stored in the United States; the privacy policy has to say so. In the Render Dashboard choose **New > Blueprint**, then this repository and `main`. [docs/deploy/render.md](docs/deploy/render.md) walks through every step, variable and cost, with sources.
+
+The site and the API share one address (`https://<name>.onrender.com`), which the session cookie needs. Per-IP rate limits on Render count Cloudflare's `CF-Connecting-IP` header, because a caller can prepend addresses to `X-Forwarded-For`.
+
+### One service with Docker
+
+The `Dockerfile` builds the frontend (demo buttons hidden) and serves it and the API from one address on port 8000, or `$PORT` if set. `/api/health` checks the database and answers `503` when it can't reach it.
+
+```bash
+docker build -t homelynk .
+```
+
+```bash
+docker run -p 8000:8000 -e HOMELYNK_DATABASE_URL=postgresql://user:password@host:5432/homelynk -e HOMELYNK_SECRET_KEY=change-me homelynk
+```
+
+Locally with PostgreSQL 16 through docker compose (http://localhost:8000). Copy `.env.example` to `.env` and set `HOMELYNK_SECRET_KEY` first:
+
+```bash
+docker compose up --build
+```
 
 ### Database: PostgreSQL
 
@@ -306,25 +339,36 @@ The backend reads environment variables; it doesn't load `.env` files itself. Se
 cd backend && python manage.py migrate
 ```
 
-3. Create your first admin. It asks for a password of 12 characters or more:
-
-```bash
-cd backend && python manage.py create-admin you@example.com "Your Name"
-```
-
+3. Create your first admin (next section).
 4. Add more staff from **Admin → Users & verification → Add a staff account**. Public sign-up can only create homeowner, contractor and supplier accounts.
 
 To change the schema later: edit `models.py`, run `alembic revision --autogenerate -m "what changed"` in `backend/`, review the file it writes, and commit it. A first-release SQLite database is detected and upgraded in place.
 
+### First admin
+
+```bash
+cd backend && python manage.py invite-admin you@example.com "Your Name"
+```
+
+This creates the admin and emails a link to choose a password. The link works once, within 72 hours; nobody else types or sees the password. Run the command again for a fresh link. If email isn't set up yet, add `--print-link` to print the link instead (anyone with it can set the password until it's used). On Render, run it from the service's **Shell** tab.
+
+If the address already has a homeowner, contractor or supplier account, the command makes it an admin, signs it out everywhere and turns off its old password. Sign-up doesn't prove anyone owns an email address, so a password set by whoever registered first must not open an admin account. The emailed link sets a new password.
+
+No shell on your host? Set `HOMELYNK_BOOTSTRAP_ADMIN_EMAIL` (and optionally `HOMELYNK_BOOTSTRAP_ADMIN_NAME`) and restart. If there is no active admin, startup creates one and emails the link. Set up SMTP first: with the console email backend the link only appears in the server log.
+
+`python manage.py generate-secret` prints a value for `HOMELYNK_SECRET_KEY`. Changing it later signs everyone out.
+
 ### Hosting and cookies
 
-Serve the frontend and the API from the **same site**: for example `https://homelynk.ca` with the API under `/api`, or `https://app.homelynk.ca` and `https://api.homelynk.ca`. The session cookie is `SameSite=Lax`, which browsers don't send on cross-site requests. If the API must live on an unrelated domain, set `HOMELYNK_COOKIE_SAMESITE=none` and `HOMELYNK_COOKIE_SECURE=1`, add the frontend's origin to `HOMELYNK_CORS_ORIGINS`, and build the frontend with `VITE_API_URL`. Some browsers block third-party cookies regardless, so same-site is strongly preferred.
+Serve the frontend and the API from the **same site**: for example `https://homelynk.ca` with the API under `/api`, or `https://app.homelynk.ca` and `https://api.homelynk.ca`. The Docker image and Render do this already. The session cookie is `SameSite=Lax`, which browsers don't send on cross-site requests. If the API must live on an unrelated domain, set `HOMELYNK_COOKIE_SAMESITE=none` and `HOMELYNK_COOKIE_SECURE=1`, add the frontend's origin to `HOMELYNK_CORS_ORIGINS`, and build the frontend with `VITE_API_URL`. Some browsers block third-party cookies regardless, so same-site is strongly preferred.
 
-Behind a proxy or load balancer, start uvicorn with `--proxy-headers --forwarded-allow-ips` set to your proxy's address, so rate limits see the real client IP.
+GitHub Pages can't run the app: it serves static files only, so sign-in, bids and payments have nowhere to go. A Pages site from this repository with "Deploy from a branch" also publishes every file in the branch, source code included, even though the repository is private. Turn it off under **Settings → Pages**, or set the source to **GitHub Actions** and publish only a page that links to the real site.
+
+Behind any other proxy or load balancer, start uvicorn with `--proxy-headers --forwarded-allow-ips` set to your proxy's address, so rate limits see the real client IP.
 
 ### Email (SMTP)
 
-1. Pick a provider and verify your sending domain there (SPF, DKIM, DMARC).
+1. Pick a provider and verify your sending domain there (SPF, DKIM, DMARC). Render blocks outgoing port 25 on every plan; use 587 or 465.
 2. Set `HOMELYNK_EMAIL_BACKEND=smtp`, the `HOMELYNK_SMTP_*` values, `HOMELYNK_EMAIL_FROM` and `HOMELYNK_MAILING_ADDRESS`.
 3. Every email carries a one-click unsubscribe link and `List-Unsubscribe` headers. Password resets and payment receipts are sent even to people who unsubscribed.
 
@@ -340,13 +384,23 @@ Set `HOMELYNK_SMS_BACKEND=twilio` and the three `HOMELYNK_TWILIO_*` values. Text
 
 ### Payments (Stripe)
 
-1. In Stripe, create a product **Pro Bidder** with two recurring prices in CAD: $79 a month and $790 a year. Put their IDs in `HOMELYNK_STRIPE_PRICE_PRO_MONTHLY` and `HOMELYNK_STRIPE_PRICE_PRO_YEARLY`.
-2. Optional: create a 13% HST tax rate and set `HOMELYNK_STRIPE_TAX_RATE_ID`. Get tax advice on what you charge.
-3. Add a webhook endpoint at `https://<your site>/api/billing/stripe/webhook` for these events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `customer.subscription.updated`, `customer.subscription.deleted`. Put its signing secret in `HOMELYNK_STRIPE_WEBHOOK_SECRET`.
-4. Turn on the customer portal in Stripe's billing settings (it backs the "Stripe billing portal" link on the plan page).
-5. Set `HOMELYNK_PAYMENTS_PROVIDER=stripe` and `HOMELYNK_STRIPE_SECRET_KEY`.
+With `HOMELYNK_STRIPE_SECRET_KEY` set (start with an `sk_test_` key):
 
-To test locally, forward webhooks with the Stripe CLI:
+```bash
+cd backend && python manage.py stripe-setup --public-url https://your-site.example --tax-rate
+```
+
+It shows which Stripe account the key belongs to and asks before changing anything. Then it creates only what's missing:
+- the Pro Bidder product;
+- the $79 a month and $790 a year CAD prices;
+- the webhook endpoint for the six events HomeLink handles;
+- with `--tax-rate`, a 13% Ontario HST rate. Get tax advice on what you charge.
+
+It's safe to run again. It never changes an existing price; if one differs, it stops and says how. Live keys need `--live`, and `--dry-run` only reads. `--public-url` must be exactly the site's address, the same value as `HOMELYNK_PUBLIC_URL`.
+
+It prints the environment variables to set. Copy the webhook signing secret right away: Stripe shows it only when the endpoint is created. One step is left to do by hand: open the customer portal settings in the Stripe Dashboard (https://dashboard.stripe.com/test/settings/billing/portal, and later the same page in live mode) and click **Save**. Then set `HOMELYNK_PAYMENTS_PROVIDER=stripe` and run `python manage.py check stripe`.
+
+For local testing, `--public-url http://localhost:8000` skips the webhook. Forward events with the Stripe CLI and use the signing secret it prints:
 
 ```bash
 stripe listen --forward-to localhost:8000/api/billing/stripe/webhook
@@ -357,6 +411,33 @@ How money moves: top-ups of $50, $100 or $250 become bid credit. Each bid's fee 
 ### Uploads (S3)
 
 Create a bucket, make its objects readable through a CDN or public bucket URL, and set `HOMELYNK_STORAGE_BACKEND=s3`, `HOMELYNK_S3_BUCKET`, `HOMELYNK_S3_PUBLIC_BASE_URL` (plus `HOMELYNK_S3_ENDPOINT_URL` for non-AWS stores) and the AWS credentials. Images already on local disk aren't moved; copy `backend/uploads/` into the bucket under the same prefix when you switch.
+
+### Launch checks
+
+Run these on the deployed server after you connect each service, and again whenever you change a key. Each check uses the real service.
+
+| Check | What it does |
+|---|---|
+| `email` | Sends one real email ("HomeLink test email") through SMTP, via the outbox. |
+| `sms` | Sends one real text through Twilio: "HomeLink: test text from the launch checks." |
+| `stripe` | Read-only. Checks the key's mode (test or live), the account, both Pro Bidder prices, a webhook endpoint at `HOMELYNK_PUBLIC_URL` + `/api/billing/stripe/webhook` sending all six events, the `whsec_` signing secret and the tax rate. Nothing is created or charged. |
+| `s3` | Uploads a tiny file under `HOMELYNK_S3_PREFIX` + `launch-checks/`, reads it back from `HOMELYNK_S3_PUBLIC_BASE_URL`, then deletes it. |
+
+Each check reports **pass**, **fail** with the reason, or **skipped** when the service is still on its development stand-in. Secrets never appear in the output.
+
+In the admin console, **Admin → Launch checks** has a **Run check** button for each service. The test email and text go to your own address and phone unless you type another. Every run is written to the audit log (`check.run`, address masked), and each admin can run 20 checks an hour.
+
+From the command line (in `backend/`), which exits 1 if any check fails:
+
+```bash
+python manage.py check all --email-to you@example.com --sms-to 705-555-0123
+```
+
+Then make a Stripe test purchase (test keys only):
+1. As a contractor, top up $50 and start Pro Bidder monthly with the test card 4242 4242 4242 4242 (any future expiry, any CVC).
+2. Confirm the credit appears and the plan shows Pro, then cancel Pro Bidder.
+3. Check **Admin → Payments**.
+4. In the Stripe Dashboard, confirm the webhook's recent deliveries succeeded. The check can't test the signing secret itself.
 
 ### What was and wasn't tested for this release
 
