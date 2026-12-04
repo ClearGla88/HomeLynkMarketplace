@@ -49,7 +49,7 @@ export default function Nav({ cta }) {
           {LINKS.map((link) => {
             const active = activeFor(link, location);
             return (
-              <Link
+              <Link viewTransition
                 key={link.label}
                 to={link.to}
                 className={cx(styles.link, active && styles.active)}
@@ -59,10 +59,10 @@ export default function Nav({ cta }) {
               </Link>
             );
           })}
-          <Link to={account.to} className={cx(styles.link, location.pathname === account.to && styles.active)}>
+          <Link viewTransition to={account.to} className={cx(styles.link, location.pathname === account.to && styles.active)}>
             {account.label}
           </Link>
-          <Link to={cta.to} className={styles.cta}>
+          <Link viewTransition to={cta.to} className={styles.cta}>
             {cta.label}
           </Link>
         </nav>
@@ -81,15 +81,15 @@ export default function Nav({ cta }) {
       <div id="mobile-menu" className={cx(styles.drawer, open && styles.drawerOpen)} hidden={!open}>
         <nav aria-label="Mobile" className={styles.drawerLinks}>
           {LINKS.map((link) => (
-            <Link key={link.label} to={link.to} className={cx(styles.drawerLink, activeFor(link, location) && styles.active)}>
+            <Link viewTransition key={link.label} to={link.to} className={cx(styles.drawerLink, activeFor(link, location) && styles.active)}>
               {link.label}
             </Link>
           ))}
-          <Link to={account.to} className={styles.drawerLink}>
+          <Link viewTransition to={account.to} className={styles.drawerLink}>
             {account.label}
           </Link>
         </nav>
-        <Link to={cta.to} className={styles.drawerCta}>
+        <Link viewTransition to={cta.to} className={styles.drawerCta}>
           {cta.label}
         </Link>
       </div>

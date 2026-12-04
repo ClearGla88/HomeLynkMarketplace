@@ -29,7 +29,7 @@ export default function Button({
   );
   if (to) {
     return (
-      <Link to={to} className={classes} {...rest}>
+      <Link to={to} viewTransition data-magnetic="" className={classes} {...rest}>
         {content}
       </Link>
     );

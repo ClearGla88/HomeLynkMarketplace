@@ -1,0 +1,38 @@
+
+/* Never hide content while waiting for JavaScript. Native reveal is decorative. */
+@keyframes hl-reveal { from { opacity: .78; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    [data-native-reveal] { animation: hl-reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 65%; }
+    [data-native-reveal]:focus-within { animation: none; }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hl-entered { animation: hl-reveal .42s ease-out both; }
+  [data-motion-glass] { position: relative; isolation: isolate; }
+  [data-motion-glass]::after {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.075), transparent 65%);
+    opacity: 0; transition: opacity .25s ease;
+  }
+  [data-motion-glass]:hover::after { opacity: 1; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 160ms; }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  [data-motion-photo] picture { transition: transform .35s ease; }
+  [data-motion-photo]:not([data-slot$="-hero"]):hover picture { transform: scale(1.035) rotate(.3deg); }
+  [data-magnetic] { translate: var(--hl-x, 0px) var(--hl-y, 0px); transition: translate .16s ease-out; }
+  [data-magnetic]:focus-visible { translate: none; }
+  .hl-cursor { position: fixed; inset: 0 auto auto 0; width: 18px; height: 18px; border: 1px solid currentColor;
+    color: #ff704d; border-radius: 50%; pointer-events: none; z-index: 9999; opacity: 0; }
+}
+html.hl-lenis { scroll-behavior: auto !important; }
+@media (prefers-reduced-motion: reduce) {
+  [data-native-reveal], .hl-entered { animation: none !important; }
+  [data-magnetic] { translate: none !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  .hl-cursor { display: none !important; }
+}
+
+@view-transition { navigation: auto; }
+@media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }

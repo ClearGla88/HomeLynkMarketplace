@@ -24,7 +24,7 @@ export default function Footer() {
         </div>
         <nav aria-label="Footer" className={styles.links}>
           {LINKS.map(([label, to]) => (
-            <Link key={to} to={to} className={styles.link}>
+            <Link viewTransition key={to} to={to} className={styles.link}>
               {label}
             </Link>
           ))}
