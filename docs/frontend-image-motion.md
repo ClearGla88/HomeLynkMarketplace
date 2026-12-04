@@ -24,8 +24,16 @@ Commit generated manifest + matching hashed images as one atomic change, and the
 - Lighthouse mobile/desktop 3 cold runs each, median >=90; LCP <2.5 s, CLS <0.1; assess real INP at p75 <200 ms (Lighthouse TBT is a proxy, not INP). WebPageTest mobile slow 4G, 3 runs; inspect waterfalls and filmstrip.
 - Real devices: iOS Safari, Android Chrome, desktop Firefox/Chrome; 320/390/768/1024/1440 widths; DPR 1/2/3. Keyboard tab, skip link, focus, screen reader, reduced motion toggled live, touch, no JS, browser API unsupported, network failure. Verify no clipped content or contrast regressions. Check pinned feature remains within parent and no CLS; disable if failing.
 - Check bundle gzip sizes from script; no advanced chunk in initial bundle. Target optional <=65 KiB gzip, measure rather than assume. Check main-thread and GPU frame budget ~16.7ms at 60Hz. Lenis optional, default native scrolling; no WebGL.
-- SEO: existing SPA has empty root; noscript summary is only a partial fallback, not full prerender. Full public-route static/SSR HTML (correct route metadata, canonical, sitemap, no private routes), no-JS link navigation and form fallback are separate release gates. No claim of complete SEO parity. Never include authenticated content in static snapshots.
+- SEO: existing SPA has empty root; noscript summary is only a partial fallback, not full prerender. An opt-in static prerender tool is supplied below for six public routes; it needs execution and hosting verification. Canonical URLs, sitemap, no-JS form submission, and backend route-aware delivery remain release gates. No claim of complete SEO parity. Never include authenticated content in static snapshots.
 - Validate generated GitHub Pages output separately from Vite source; preserve deployment setup. No production publish, merge, billing, backend, or secrets changes in this PR.
 
 ## Estimated costs
 GSAP core ~25–30 KiB gzip, ScrollTrigger ~15–20, Lenis ~5–10; actual optional bundle size printed by build. Sharp/esbuild are build-only. Existing CSS art functions as placeholder; tiny embedded JPEG for non-hero images. Native CSS and IntersectionObserver baseline use no extra runtime dependency. Page view transitions are enabled for shared buttons/nav/footer via React Router data router; sample selection uses document.startViewTransition with synchronous state commit. Other direct links do not opt in. No custom cursor replacement, only supplemental pointer decoration. Native reveal and advanced stagger operate on distinct elements.
+
+## Optional static-host prerender
+After npm run build (with the same VITE_BASE_PATH for both builds):
+```sh
+npx vite build --ssr src/prerender.jsx --outDir .prerender --emptyOutDir
+node tools/prerender.mjs
+```
+Produces dist/index.html and route-specific index.html files with anonymous public copy and metadata. React createRoot replaces the static markup; interactive forms are not exposed as uncontrolled HTML forms. Static hosting must serve the correct route files (test direct URLs with/without trailing slash); FastAPI SPA fallback must be separately adapted if it does not serve them. Do not deploy until test passes. This is not a hydration or SSR server migration.
