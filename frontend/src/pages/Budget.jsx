@@ -80,7 +80,7 @@ function SupplierCard({ product, slot }) {
       <Card className={styles.supplier}>
         <div className={styles.supplierHead}>
           {product.logo_url ? (
-            <img src={assetUrl(product.logo_url)} alt="" className={styles.supplierLogo} />
+            <img src={assetUrl(product.logo_url)} alt="" loading="lazy" decoding="async" width="48" height="48" className={styles.supplierLogo} />
           ) : (
             <span className={styles.supplierMark}>{product.supplier.initials}</span>
           )}
