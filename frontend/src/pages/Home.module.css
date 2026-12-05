@@ -2,15 +2,12 @@
 
 .match {
   padding: 18px;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--r-xl);
-  background: rgba(12, 16, 28, 0.74);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  backdrop-filter: blur(18px) saturate(140%);
-  box-shadow:
-    var(--glass-highlight),
-    var(--shadow-dark),
-    0 0 60px -30px rgba(34, 211, 238, 0.45);
+  border: 1px solid #2d2d2d;
+  border-radius: var(--radius-lg);
+  background: rgba(17, 17, 17, 0.92);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--shadow-dark);
 }
 
 .matchHead {
@@ -27,14 +24,14 @@
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--cyan);
+  color: var(--muted-dark);
 }
 
 .matchTitle {
   margin-top: 4px;
   font-size: 0.9375rem;
-  font-weight: 700;
-  color: var(--fg-1);
+  font-weight: 800;
+  color: #fff;
 }
 
 .matchCount {
@@ -61,7 +58,6 @@
 
 .dotOn {
   background: var(--accent);
-  box-shadow: 0 0 8px rgba(255, 77, 31, 0.8);
 }
 
 .matchList {
@@ -76,18 +72,17 @@
   align-items: center;
   gap: 12px;
   padding: 11px 12px;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--r-md);
-  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid #2d2d2d;
+  border-radius: var(--radius);
+  background: #161616;
   transition:
     border-color 0.2s var(--ease),
     background-color 0.2s var(--ease);
 }
 
 .matchRowOn {
-  border-color: rgba(255, 106, 61, 0.7);
-  background: linear-gradient(90deg, rgba(255, 77, 31, 0.16), rgba(255, 45, 120, 0.05));
-  box-shadow: 0 0 22px -8px rgba(255, 77, 31, 0.7);
+  border-color: rgba(255, 59, 20, 0.75);
+  background: linear-gradient(90deg, rgba(255, 59, 20, 0.16), rgba(255, 59, 20, 0.06));
 }
 
 .avatar {
@@ -95,13 +90,13 @@
   height: 38px;
   display: grid;
   place-items: center;
-  border: 1px solid var(--glass-border-strong);
-  border-radius: var(--r-xs);
-  background: rgba(5, 7, 13, 0.7);
+  border: 1px solid #3a3a3a;
+  border-radius: 6px;
+  background: #0d0d0d;
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  font-weight: 600;
-  color: var(--cyan);
+  font-weight: 700;
+  color: #fff;
 }
 
 .matchInfo {
@@ -110,8 +105,8 @@
 
 .matchName {
   font-size: 0.8125rem;
-  font-weight: 700;
-  color: var(--fg-1);
+  font-weight: 800;
+  color: #fff;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -130,66 +125,52 @@
 
 .tag {
   padding: 1px 7px;
-  border: 1px solid rgba(255, 106, 61, 0.5);
-  border-radius: var(--r-pill);
+  border: 1px solid rgba(255, 59, 20, 0.5);
+  border-radius: 999px;
   font-family: var(--font-mono);
   font-size: 0.58rem;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--brand-text);
+  color: #ff8b70;
 }
 
 .choose {
   padding: 7px 12px;
-  border: 1px solid var(--accent-line);
-  border-radius: var(--r-sm);
-  background: var(--accent-soft);
-  color: var(--brand-text);
+  border: 1.5px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: #ff8b70;
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 800;
   transition:
     background-color 0.15s var(--ease),
     color 0.15s var(--ease);
 }
 
 .choose:hover {
-  background: rgba(255, 77, 31, 0.18);
-  border-color: var(--brand);
+  background: rgba(255, 59, 20, 0.15);
 }
 
 .chosen,
 .chosen:hover {
-  background: var(--grad-brand);
-  border-color: transparent;
-  color: var(--on-brand);
-  box-shadow: 0 0 16px -4px rgba(255, 77, 31, 0.8);
+  background: var(--accent);
+  color: #fff;
 }
 
 .matchFoot {
   display: flex;
   justify-content: space-between;
   margin-top: 14px;
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  color: var(--fg-3);
+  font-size: 0.7rem;
+  color: var(--muted-dark-2);
 }
 
 /* ---------- Stats row ---------- */
 
 .stats {
-  position: relative;
-  border-top: 1px solid rgba(255, 106, 61, 0.55);
-  background: rgba(8, 11, 20, 0.8);
-  box-shadow: 0 -1px 22px -8px rgba(255, 77, 31, 0.6);
-}
-
-@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  .stats {
-    background: rgba(8, 11, 20, 0.6);
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
-  }
+  border-top: 2px solid var(--accent);
+  background: rgba(14, 14, 14, 0.92);
 }
 
 .statsGrid {
@@ -200,14 +181,11 @@
 }
 
 .statFigure {
-  font-family: var(--font-mono);
-  font-weight: 600;
+  font-family: var(--font-display);
   font-size: clamp(1.7rem, 2.6vw, 2.2rem);
-  font-variant-numeric: tabular-nums;
   line-height: 1;
-  letter-spacing: -0.04em;
-  color: var(--brand-text);
-  text-shadow: 0 0 22px rgba(255, 77, 31, 0.5);
+  letter-spacing: -0.03em;
+  color: var(--accent);
 }
 
 .statLabel {
@@ -235,19 +213,15 @@
 .featureFrame {
   position: absolute;
   inset: 22px -22px -22px 22px;
-  border: 1px solid rgba(34, 211, 238, 0.5);
-  border-radius: var(--r-lg);
-  box-shadow:
-    0 0 30px -12px rgba(34, 211, 238, 0.6),
-    inset 0 0 30px -18px rgba(34, 211, 238, 0.6);
+  border: 1.5px solid var(--accent);
+  border-radius: var(--radius-sm);
 }
 
 .featurePhoto {
   position: relative;
   aspect-ratio: 5 / 6;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--r-lg);
-  box-shadow: var(--shadow-dark);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-card);
 }
 
 .featureTag {
@@ -255,10 +229,9 @@
   left: 16px;
   bottom: 16px;
   padding: 6px 10px;
-  border: 1px solid rgba(34, 211, 238, 0.4);
-  border-radius: var(--r-xs);
-  background: rgba(5, 7, 13, 0.82);
-  color: var(--cyan);
+  border-radius: var(--radius-xs);
+  background: var(--ink);
+  color: #fff;
   font-family: var(--font-mono);
   font-size: 0.64rem;
   font-weight: 600;
@@ -291,13 +264,10 @@
   gap: 18px;
   margin-top: 30px;
   padding: 18px 20px;
-  border: 1px solid var(--glass-border);
-  border-left: 2px solid var(--brand);
-  border-radius: var(--r-xs) var(--r-md) var(--r-md) var(--r-xs);
-  background: var(--glass-2);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-  box-shadow: var(--glass-highlight);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-xs) var(--radius) var(--radius) var(--radius-xs);
+  background: #fff;
   text-decoration: none;
   transition:
     box-shadow 0.2s var(--ease),
@@ -305,16 +275,12 @@
 }
 
 .note:hover {
-  border-color: rgba(34, 211, 238, 0.45);
-  border-left-color: var(--brand);
-  box-shadow:
-    var(--glass-shadow),
-    0 0 26px -10px rgba(34, 211, 238, 0.6);
+  box-shadow: var(--shadow-card);
   transform: translateY(-1px);
 }
 
 .noteTitle {
-  font-weight: 700;
+  font-weight: 800;
   font-size: 0.9375rem;
 }
 
@@ -341,35 +307,11 @@
   position: relative;
   display: block;
   aspect-ratio: 4 / 5;
-  border-radius: var(--r-lg);
+  border-radius: var(--radius);
   overflow: hidden;
-  color: var(--fg-1);
+  color: #fff;
   text-decoration: none;
   isolation: isolate;
-  transition: transform var(--dur-2) var(--ease);
-}
-
-.category::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: inherit;
-  pointer-events: none;
-  transition:
-    border-color var(--dur-2) var(--ease),
-    box-shadow var(--dur-2) var(--ease);
-}
-
-.category:hover {
-  transform: translateY(-2px);
-}
-
-.category:hover::after {
-  border-color: rgba(34, 211, 238, 0.6);
-  box-shadow:
-    inset 0 0 40px -16px rgba(34, 211, 238, 0.7),
-    0 0 0 1px rgba(34, 211, 238, 0.2);
 }
 
 .categoryPhoto {
@@ -387,7 +329,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(180deg, rgba(5, 7, 13, 0) 25%, rgba(5, 7, 13, 0.62) 55%, rgba(5, 7, 13, 0.95) 100%);
+  background: linear-gradient(180deg, rgba(10, 10, 10, 0) 40%, rgba(10, 10, 10, 0.82) 100%);
 }
 
 .categoryText {
@@ -401,15 +343,14 @@
 
 .categoryTitle {
   font-family: var(--font-display);
-  font-weight: var(--display-weight);
-  font-size: 1.12rem;
+  font-size: 1.3rem;
   letter-spacing: -0.02em;
   line-height: 1.1;
 }
 
 .categorySub {
   font-size: 0.78rem;
-  color: var(--fg-2);
+  color: rgba(255, 255, 255, 0.8);
 }
 
 .next {
@@ -447,27 +388,19 @@
 
 .proPhoto {
   aspect-ratio: 16 / 11;
-  border: 1px solid var(--glass-border);
-  border-bottom: 0;
-  border-radius: var(--r-lg) var(--r-lg) 0 0;
+  border-radius: var(--radius) var(--radius) 0 0;
 }
 
 .quote {
   margin: 0;
-  position: relative;
   padding: 26px 26px 28px;
-  border: 1px solid var(--glass-border);
-  border-left: 2px solid var(--brand);
-  background: var(--glass-2);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-  box-shadow: -8px 0 24px -16px rgba(255, 77, 31, 0.9);
-  border-radius: 0 0 var(--r-lg) var(--r-lg);
+  border-left: 3px solid var(--accent);
+  background: var(--ink-3);
+  border-radius: 0 0 var(--radius) var(--radius);
 }
 
 .quoteText {
   font-family: var(--font-display);
-  font-weight: 500;
   font-size: clamp(1.1rem, 1.6vw, 1.32rem);
   line-height: 1.25;
   letter-spacing: -0.02em;
@@ -502,19 +435,15 @@
   height: 44px;
   display: grid;
   place-items: center;
-  border: 1px solid rgba(34, 211, 238, 0.55);
+  border: 1.5px solid var(--accent);
   border-radius: 50%;
-  background: rgba(34, 211, 238, 0.07);
-  color: var(--cyan);
-  box-shadow:
-    0 0 20px -6px rgba(34, 211, 238, 0.7),
-    inset 0 0 12px -4px rgba(34, 211, 238, 0.6);
+  color: var(--accent);
 }
 
 .badgeTitle {
   margin-top: 22px;
   font-size: 0.9375rem;
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .badgeBody {

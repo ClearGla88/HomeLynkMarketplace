@@ -2,34 +2,26 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  color: var(--fg-1);
+  color: #fff;
   text-decoration: none;
   flex-shrink: 0;
-  border-radius: var(--r-xs);
 }
 
-/* Former "on light" variant: the whole theme is dark now, so both tones match. */
 .dark {
-  color: var(--fg-1);
+  color: var(--ink);
 }
 
 .mark {
   flex-shrink: 0;
-  filter: drop-shadow(0 0 7px rgba(255, 77, 31, 0.6));
 }
 
-.mark path:nth-child(2) {
-  stroke: var(--fg-1);
-}
-
-.mark rect {
-  fill: var(--bg-0);
+.dark .mark path:nth-child(2) {
+  stroke: var(--ink);
 }
 
 .word {
   font-family: var(--font-display);
-  font-weight: var(--display-weight);
-  font-size: 1.12rem;
-  letter-spacing: -0.03em;
+  font-size: 1.32rem;
+  letter-spacing: -0.035em;
   line-height: 1;
 }

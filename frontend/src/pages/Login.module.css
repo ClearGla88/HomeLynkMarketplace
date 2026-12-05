@@ -1,7 +1,9 @@
 .page {
   min-height: 100vh;
-  background: radial-gradient(ellipse 50% 60% at 85% 10%, rgba(255, 45, 120, 0.12), transparent 70%);
-  color: var(--fg-1);
+  background:
+    radial-gradient(ellipse 50% 60% at 85% 10%, rgba(255, 59, 20, 0.16), transparent 70%),
+    var(--ink);
+  color: #fff;
 }
 
 .inner {
@@ -21,7 +23,7 @@
   margin-top: 26px;
   max-width: 48ch;
   font-size: 1.0625rem;
-  color: var(--fg-2);
+  color: rgba(255, 255, 255, 0.82);
 }
 
 .small {
@@ -36,7 +38,7 @@
 }
 
 .card {
-  color: var(--fg-1);
+  color: var(--text);
 }
 
 .modes {
@@ -49,12 +51,11 @@
 
 .roleLabel {
   margin-bottom: 8px;
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--fg-2);
+  color: #3b3a36;
 }
 
 .fields {
@@ -65,10 +66,9 @@
 .error {
   margin-top: 16px;
   padding: 12px 14px;
-  border: 1px solid var(--danger-line);
-  border-radius: var(--r-sm);
-  background: var(--danger-soft);
-  color: var(--danger);
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: #b3200a;
   font-size: 0.875rem;
   font-weight: 600;
 }
@@ -78,13 +78,10 @@
 }
 
 .demo {
-  position: relative;
   padding: 20px;
-  border: 1px dashed rgba(34, 211, 238, 0.35);
-  border-radius: var(--r-lg);
-  background: rgba(8, 11, 20, 0.7);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--line-dark);
+  border-radius: var(--radius);
+  background: var(--ink-2);
 }
 
 .demoTitle {
@@ -93,7 +90,7 @@
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--cyan);
+  color: var(--accent);
 }
 
 .demoGrid {
@@ -108,33 +105,23 @@
   gap: 2px;
   padding: 10px 12px;
   border: 1px solid var(--line-dark-2);
-  border-radius: var(--r-sm);
-  background: var(--glass-1);
-  color: var(--fg-1);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: #fff;
   text-align: left;
   transition:
-    border-color var(--dur-1) var(--ease),
-    background-color var(--dur-1) var(--ease),
-    box-shadow var(--dur-2) var(--ease),
-    transform var(--dur-1) var(--ease);
+    border-color 0.15s var(--ease),
+    background-color 0.15s var(--ease);
 }
 
 .demoButton:hover:not(:disabled) {
-  border-color: rgba(34, 211, 238, 0.6);
-  background: rgba(34, 211, 238, 0.06);
-  box-shadow: 0 0 20px -8px rgba(34, 211, 238, 0.8);
-  transform: translateY(-1px);
-}
-
-.demoButton:disabled {
-  border-style: dashed;
-  color: var(--fg-3);
-  cursor: not-allowed;
+  border-color: var(--accent);
+  background: rgba(255, 59, 20, 0.08);
 }
 
 .demoRole {
   font-size: 0.8125rem;
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .demoName {
@@ -150,7 +137,7 @@
 
 .demoNote code {
   font-family: var(--font-mono);
-  color: var(--cyan);
+  color: #fff;
 }
 
 .forgot {
@@ -162,7 +149,7 @@
 .doneTitle {
   margin-bottom: 8px;
   font-size: 1.125rem;
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .doneBody {
@@ -206,9 +193,7 @@
 
 .summary dd {
   margin: 0;
-  font-family: var(--font-mono);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+  font-weight: 800;
   text-align: right;
 }
 

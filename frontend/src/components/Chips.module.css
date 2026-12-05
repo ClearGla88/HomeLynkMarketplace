@@ -7,12 +7,9 @@
 
 .label {
   margin-right: 4px;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--fg-2);
+  color: var(--muted);
 }
 
 .chip {
@@ -20,12 +17,12 @@
   align-items: center;
   gap: 8px;
   padding: 8px 16px;
-  border-radius: var(--r-pill);
-  border: 1px solid var(--glass-border-strong);
-  background: var(--glass-1);
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  background: var(--white);
   font-size: 0.8125rem;
   font-weight: 600;
-  color: var(--fg-1);
+  color: var(--text);
   white-space: nowrap;
 }
 
@@ -41,27 +38,20 @@
 
 .button {
   transition:
-    border-color var(--dur-1) var(--ease),
-    background-color var(--dur-1) var(--ease),
-    color var(--dur-1) var(--ease),
-    box-shadow var(--dur-2) var(--ease),
-    transform var(--dur-1) var(--ease);
+    border-color 0.15s var(--ease),
+    background-color 0.15s var(--ease),
+    color 0.15s var(--ease);
 }
 
 .button:hover {
-  border-color: rgba(34, 211, 238, 0.6);
-  box-shadow: 0 0 18px -8px rgba(34, 211, 238, 0.7);
-  transform: translateY(-1px);
+  border-color: var(--ink);
 }
 
 .active,
 .active:hover {
-  border-color: var(--brand);
+  border-color: var(--accent);
   background: var(--accent-soft);
-  color: var(--brand-text);
-  box-shadow:
-    0 0 0 1px rgba(255, 77, 31, 0.35),
-    0 0 18px -6px rgba(255, 77, 31, 0.7);
+  color: var(--accent);
 }
 
 .count {
@@ -70,21 +60,19 @@
   padding: 0 6px;
   display: inline-grid;
   place-items: center;
-  border-radius: var(--r-pill);
-  background: var(--brand);
-  color: var(--on-brand);
-  font-family: var(--font-mono);
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
   font-size: 0.7rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+  font-weight: 700;
 }
 
 .dark .chip {
   background: transparent;
   border-color: var(--line-dark-2);
-  color: var(--fg-1);
+  color: #fff;
 }
 
 .dark .label {
-  color: var(--fg-2);
+  color: var(--muted-dark);
 }

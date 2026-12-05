@@ -1,163 +1,53 @@
-/* HomeLink design tokens and base styles: "Glass Grid" theme
- *
- * Dark everywhere: translucent glass panels over a deep-space background with a faint
- * grid and slow aurora glows. Brand orange stays the primary colour; cyan carries data,
- * links, focus and "live" states.
- *
- * Contrast rules (checked with a WCAG script; see the team report):
- * - --brand (#ff4d1f) is for fills, gradients, borders, the logo and text 24px+.
- *   Small orange text uses --brand-text (also exposed as --accent-text).
- * - Labels on --grad-brand / --brand / --cyan fills use --on-brand (dark). White fails there.
- * - --fg-3 is the lowest text colour allowed on any surface, including glass over a glow.
- */
+/* HomeLink design tokens and base styles */
 
 :root {
-  color-scheme: dark;
+  --ink: #0a0a0a;
+  --ink-2: #131313;
+  --ink-3: #1a1a1a;
+  --ink-4: #232323;
+  --line-dark: #2a2a2a;
+  --line-dark-2: #363636;
 
-  /* ---------------------------------------------------------- space */
-  --bg-0: #05070d; /* page */
-  --bg-1: #0a0e18; /* sunken / solid low surface */
-  --bg-2: #0f1422; /* solid panel, glass fallback */
-  --bg-3: #161c2d; /* inputs, wells, raised solid */
+  --paper: #f3f2ee;
+  --paper-2: #ebe9e3;
+  --white: #ffffff;
+  --line: #e3e1da;
+  --line-2: #d6d3cb;
 
-  /* ---------------------------------------------------------- glass
-   * Solid values here are the fallback (no backdrop-filter support, or
-   * prefers-reduced-transparency). Translucent values are set in @supports below.
-   * Recipe: background: var(--glass-2); border: 1px solid var(--glass-border);
-   *         box-shadow: var(--glass-shadow); backdrop-filter: var(--glass-blur);  */
-  --glass-1: #0b0f1a;
-  --glass-2: #0f1422;
-  --glass-3: #141a29;
-  --glass-blur: none;
-  --glass-border: rgba(255, 255, 255, 0.12);
-  --glass-border-strong: rgba(255, 255, 255, 0.2);
-  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 24px 48px -24px rgba(0, 0, 0, 0.75);
+  --text: #0a0a0a;
+  --muted: #5e5c56;
+  --muted-2: #85827b;
+  --muted-dark: #a6a39c;
+  --muted-dark-2: #77746e;
 
-  /* ---------------------------------------------------------- text */
-  --fg-1: #eef2fb; /* primary */
-  --fg-2: #aab4c8; /* secondary */
-  --fg-3: #8b96ad; /* tertiary, smallest captions */
-  --on-brand: #0b0d14; /* label on brand / cyan / status fills */
+  --accent: #ff3b14;
+  --accent-hover: #e52f0a;
+  --accent-soft: #fff0eb;
+  --accent-line: #ffc9bb;
+  --accent-tint: rgba(255, 59, 20, 0.12);
+  --accent-tint-2: rgba(255, 59, 20, 0.22);
 
-  /* ---------------------------------------------------------- brand + neon */
-  --brand: #ff4d1f;
-  --brand-hi: #ff6a3d;
-  --brand-text: #ff7a4d;
-  --pink: #ff2d78;
-  --violet: #8b5cf6;
-  --violet-text: #a78bfa;
-  --cyan: #22d3ee;
-  --cyan-soft: rgba(34, 211, 238, 0.1);
-  --cyan-line: rgba(34, 211, 238, 0.45);
+  --success: #17834a;
+  --success-soft: #e4f4ea;
+  --success-line: #b9e2c9;
 
-  --success: #34d399;
-  --success-soft: rgba(52, 211, 153, 0.1);
-  --success-line: rgba(52, 211, 153, 0.42);
-  --warning: #fbbf24;
-  --warning-soft: rgba(251, 191, 36, 0.1);
-  --warning-line: rgba(251, 191, 36, 0.42);
-  --danger: #ff5d73;
-  --danger-soft: rgba(255, 93, 115, 0.1);
-  --danger-line: rgba(255, 93, 115, 0.45);
-
-  --grad-brand: linear-gradient(120deg, #ff6a2b 0%, #ff4d1f 45%, #ff2d78 100%);
-  --grad-aurora: linear-gradient(100deg, #ff6a2b 0%, #ff3d7f 48%, #a78bfa 100%);
-  --grad-edge: linear-gradient(135deg, rgba(255, 106, 43, 0.95), rgba(255, 45, 120, 0.7) 50%, rgba(139, 92, 246, 0.9));
-  --grad-cyan: linear-gradient(90deg, #22d3ee, #8b5cf6);
-
-  --glow-brand: 0 0 0 1px rgba(255, 106, 61, 0.35), 0 10px 30px -10px rgba(255, 77, 31, 0.7);
-  --glow-cyan: 0 0 0 1px rgba(34, 211, 238, 0.4), 0 0 24px -6px rgba(34, 211, 238, 0.6);
-  --focus-ring: 0 0 0 5px rgba(34, 211, 238, 0.18), 0 0 22px rgba(34, 211, 238, 0.4);
-
-  /* ---------------------------------------------------------- type */
-  --font-display: "Unbounded", "Arial Black", "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Archivo Black", "Arial Black", "Helvetica Neue", Arial, sans-serif;
   --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --display-weight: 600;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* ---------------------------------------------------------- layout */
   --container: 1240px;
   --gutter: clamp(16px, 4vw, 40px);
   --section-y: clamp(72px, 9vw, 128px);
   --nav-h: 76px;
 
-  --r-xs: 6px;
-  --r-sm: 10px;
-  --r-md: 14px;
-  --r-lg: 18px;
-  --r-xl: 22px;
-  --r-pill: 999px;
+  --radius-xs: 3px;
+  --radius-sm: 4px;
+  --radius: 8px;
+  --radius-lg: 12px;
 
-  /* ---------------------------------------------------------- motion */
+  --shadow-card: 0 24px 60px -28px rgba(10, 10, 10, 0.32), 0 2px 6px rgba(10, 10, 10, 0.04);
+  --shadow-dark: 0 30px 80px -30px rgba(0, 0, 0, 0.8);
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --dur-1: 140ms;
-  --dur-2: 240ms;
-  --dur-3: 480ms;
-
-  /* ---------------------------------------------------------- legacy names
-   * Remapped so every module that still uses them shifts to the dark theme.
-   *   --ink, --ink-2..4      dark page / panel colours (unchanged meaning, deeper blue-black)
-   *   --paper, --paper-2     were light page fills       -> low glass fills
-   *   --white                was a white card/section    -> mid glass fill
-   *   --line, --line-2       were light hairlines        -> glass borders
-   *   --line-dark(-2)        hairlines on dark           -> glass borders
-   *   --text                 was near-black body text    -> --fg-1
-   *   --muted, --muted-dark  secondary text              -> --fg-2
-   *   --muted-2, --muted-dark-2                          -> --fg-3
-   *   --accent               brand orange (fills)        -> --brand; text uses --accent-text
-   *   --accent-soft/-line/-tint  light orange tints      -> translucent orange
-   *   --success*             green on light              -> neon green on dark
-   *   --radius*              3/4/8/12px                  -> 6/10/14/20px
-   */
-  --ink: var(--bg-0);
-  --ink-2: var(--bg-1);
-  --ink-3: var(--bg-2);
-  --ink-4: var(--bg-3);
-  --line-dark: rgba(255, 255, 255, 0.1);
-  --line-dark-2: rgba(255, 255, 255, 0.16);
-  --paper: var(--glass-1);
-  --paper-2: var(--glass-2);
-  --white: var(--glass-2);
-  --line: var(--glass-border);
-  --line-2: var(--glass-border-strong);
-  --text: var(--fg-1);
-  --muted: var(--fg-2);
-  --muted-2: var(--fg-3);
-  --muted-dark: var(--fg-2);
-  --muted-dark-2: var(--fg-3);
-  --accent: var(--brand);
-  --accent-text: var(--brand-text);
-  --accent-hover: var(--brand-hi);
-  --accent-soft: rgba(255, 77, 31, 0.1);
-  --accent-line: rgba(255, 106, 61, 0.45);
-  --accent-tint: rgba(255, 77, 31, 0.12);
-  --accent-tint-2: rgba(255, 77, 31, 0.22);
-  --radius-xs: var(--r-xs);
-  --radius-sm: var(--r-sm);
-  --radius: var(--r-md);
-  --radius-lg: 20px;
-  --shadow-card: var(--glass-shadow);
-  --shadow-dark: 0 30px 80px -30px rgba(0, 0, 0, 0.9);
-}
-
-@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  :root {
-    --glass-1: rgba(255, 255, 255, 0.04);
-    --glass-2: rgba(255, 255, 255, 0.06);
-    --glass-3: rgba(255, 255, 255, 0.08);
-    --glass-blur: blur(18px) saturate(140%);
-  }
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  :root {
-    --glass-1: #0b0f1a;
-    --glass-2: #0f1422;
-    --glass-3: #141a29;
-    --glass-blur: none;
-  }
 }
 
 *,
@@ -169,7 +59,6 @@
 html {
   -webkit-text-size-adjust: 100%;
   scroll-padding-top: calc(var(--nav-h) + 12px);
-  scrollbar-color: rgba(255, 255, 255, 0.2) var(--bg-0);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -184,71 +73,12 @@ body {
   font-family: var(--font-body);
   font-size: 16px;
   line-height: 1.6;
-  color: var(--fg-1);
-  background: var(--bg-0);
+  color: var(--text);
+  background: var(--ink);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
   overflow-x: hidden;
-}
-
-/* ---------------------------------------------------------- background layer
- * body::before = faint grid, faded out towards the edges with a radial mask.
- * body::after  = three aurora glows (orange, pink-violet, cyan) drifting on the
- *                compositor (transform/opacity only). Both sit behind all content. */
-
-body::before,
-body::after {
-  content: "";
-  position: fixed;
-  pointer-events: none;
-}
-
-body::before {
-  inset: 0;
-  z-index: -1;
-  background-image:
-    linear-gradient(to right, rgba(160, 176, 210, 0.075) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(160, 176, 210, 0.075) 1px, transparent 1px);
-  background-size: 44px 44px;
-  background-position: center top;
-  -webkit-mask-image: radial-gradient(ellipse 75% 65% at 50% 30%, #000 25%, transparent 80%);
-  mask-image: radial-gradient(ellipse 75% 65% at 50% 30%, #000 25%, transparent 80%);
-}
-
-body::after {
-  inset: -15%;
-  z-index: -2;
-  background:
-    radial-gradient(38vmax 30vmax at 24% 22%, rgba(255, 77, 31, 0.12), transparent 70%),
-    radial-gradient(34vmax 28vmax at 80% 30%, rgba(192, 60, 200, 0.11), transparent 70%),
-    radial-gradient(36vmax 30vmax at 55% 82%, rgba(34, 211, 238, 0.08), transparent 70%);
-  will-change: transform;
-  animation:
-    gg-drift 36s ease-in-out infinite,
-    gg-breathe 18s ease-in-out infinite alternate;
-}
-
-@keyframes gg-drift {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
-  }
-  33% {
-    transform: translate3d(3%, -2%, 0) rotate(5deg) scale(1.06);
-  }
-  66% {
-    transform: translate3d(-2%, 3%, 0) rotate(-4deg) scale(1.03);
-  }
-}
-
-@keyframes gg-breathe {
-  from {
-    opacity: 0.8;
-  }
-  to {
-    opacity: 1;
-  }
 }
 
 img,
@@ -293,14 +123,13 @@ ol {
 }
 
 :focus-visible {
-  outline: 2px solid var(--cyan);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
-  box-shadow: var(--focus-ring);
 }
 
 ::selection {
-  background: var(--cyan);
-  color: var(--on-brand);
+  background: var(--accent);
+  color: #fff;
 }
 
 /* ---------------------------------------------------------------- layout */
@@ -317,23 +146,19 @@ ol {
   padding-block: var(--section-y);
 }
 
-/* The old light sections become transparent bands over the background layer;
- * "white" gets a faint glass wash and "dark" a deeper band, so sections still alternate. */
 .section--paper {
-  background: transparent;
-  color: var(--fg-1);
+  background: var(--paper);
+  color: var(--text);
 }
 
 .section--white {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.028), rgba(255, 255, 255, 0.008));
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-  color: var(--fg-1);
+  background: var(--white);
+  color: var(--text);
 }
 
 .section--dark {
-  background: rgba(2, 3, 8, 0.6);
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-  color: var(--fg-1);
+  background: var(--ink);
+  color: var(--white);
 }
 
 .section--tight {
@@ -341,7 +166,7 @@ ol {
 }
 
 .section--rule {
-  border-top: 1px solid var(--glass-border);
+  border-top: 1px solid var(--line);
 }
 
 /* ------------------------------------------------------------ typography */
@@ -350,91 +175,61 @@ ol {
 .h-section,
 .h-sub {
   font-family: var(--font-display);
-  font-weight: var(--display-weight);
+  font-weight: 400;
   text-wrap: balance;
 }
 
 .h-hero {
-  font-size: clamp(2.25rem, 1.25rem + 3.6vw, 3.9rem);
-  line-height: 1.06;
-  letter-spacing: -0.03em;
+  font-size: clamp(2.7rem, 6.3vw, 5.6rem);
+  line-height: 0.96;
+  letter-spacing: -0.035em;
 }
 
 .h-section {
-  font-size: clamp(2.125rem, 1.45rem + 1.9vw, 3rem);
-  line-height: 1.1;
+  font-size: clamp(2.05rem, 4.1vw, 3.3rem);
+  line-height: 1.02;
   letter-spacing: -0.03em;
 }
 
 .h-sub {
-  font-size: clamp(1.375rem, 1.05rem + 0.9vw, 1.75rem);
-  line-height: 1.18;
+  font-size: clamp(1.45rem, 2.4vw, 1.9rem);
+  line-height: 1.08;
   letter-spacing: -0.02em;
 }
 
 .lead {
   font-size: 1.0625rem;
   line-height: 1.65;
-  color: var(--fg-2);
+  color: var(--muted);
   max-width: 60ch;
 }
 
 .section--dark .lead {
-  color: var(--fg-2);
+  color: var(--muted-dark);
 }
 
-/* Accent phrases in headings: brand-to-violet gradient text with one shimmer pass on load. */
 .accent {
-  color: var(--brand-text);
-}
-
-@supports ((-webkit-background-clip: text) or (background-clip: text)) {
-  .accent {
-    background-image: var(--grad-aurora);
-    background-size: 200% 100%;
-    background-position: 0% 50%;
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    color: transparent;
-    animation: gg-shimmer 2.8s var(--ease-out) 0.3s 1 both;
-  }
-}
-
-@keyframes gg-shimmer {
-  from {
-    background-position: 100% 50%;
-  }
-  to {
-    background-position: 0% 50%;
-  }
+  color: var(--accent);
 }
 
 .muted {
-  color: var(--fg-2);
+  color: var(--muted);
 }
 
 .mono {
   font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
 }
 
 .link-accent {
-  color: var(--cyan);
+  color: var(--accent);
   font-weight: 600;
   text-decoration: underline;
-  text-decoration-color: rgba(34, 211, 238, 0.5);
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
-  transition:
-    text-decoration-color var(--dur-1) var(--ease),
-    text-shadow var(--dur-1) var(--ease);
 }
 
 .link-accent:hover {
-  text-decoration-color: var(--cyan);
   text-decoration-thickness: 2px;
-  text-shadow: 0 0 14px rgba(34, 211, 238, 0.55);
 }
 
 .visually-hidden {
@@ -455,10 +250,10 @@ ol {
   top: -60px;
   z-index: 100;
   padding: 10px 16px;
-  background: var(--grad-brand);
-  color: var(--on-brand);
+  background: var(--accent);
+  color: #fff;
   font-weight: 700;
-  border-radius: var(--r-sm);
+  border-radius: var(--radius-sm);
   text-decoration: none;
 }
 
@@ -476,37 +271,26 @@ ol {
   margin-top: 18px;
 }
 
-/* HUD status pill with a glowing dot */
 .pill {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 5px 11px;
-  border-radius: var(--r-pill);
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
   border: 1px solid var(--accent-line);
   background: var(--accent-soft);
-  color: var(--brand-text);
+  color: var(--accent);
   font-family: var(--font-mono);
   font-size: 0.68rem;
   font-weight: 600;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   white-space: nowrap;
 }
 
-.pill::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  flex: none;
-  border-radius: 50%;
-  background: currentColor;
-  box-shadow: 0 0 8px currentColor;
-}
-
 .pill--dark {
-  background: rgba(255, 77, 31, 0.08);
-  border-color: rgba(255, 106, 61, 0.5);
+  background: transparent;
+  border-color: rgba(255, 59, 20, 0.55);
 }
 
 .pill--success {
@@ -516,9 +300,9 @@ ol {
 }
 
 .pill--muted {
-  background: var(--glass-1);
-  border-color: var(--glass-border);
-  color: var(--fg-2);
+  background: var(--paper);
+  border-color: var(--line);
+  color: var(--muted);
 }
 
 .spinner {
@@ -537,18 +321,11 @@ ol {
   }
 }
 
-/* No decorative motion; the loading spinner keeps a slow turn because it is the only
- * feedback that something is happening. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    animation: none !important;
-    transition: none !important;
-    scroll-behavior: auto !important;
-  }
-
-  .spinner {
-    animation: spin 1.4s linear infinite !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }

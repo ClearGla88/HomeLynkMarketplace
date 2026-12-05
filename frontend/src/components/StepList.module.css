@@ -5,13 +5,11 @@
 
 .number {
   font-family: var(--font-mono);
-  font-weight: 600;
-  font-size: 1.75rem;
-  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  font-size: 1.9rem;
   line-height: 1;
   letter-spacing: -0.04em;
-  color: var(--brand-text);
-  text-shadow: 0 0 18px rgba(255, 77, 31, 0.5);
+  color: var(--accent);
 }
 
 .title {
@@ -25,7 +23,7 @@
   margin-top: 6px;
   font-size: 0.9375rem;
   line-height: 1.6;
-  color: var(--fg-2);
+  color: var(--muted);
 }
 
 /* stack: number left of the text */
@@ -44,34 +42,17 @@
   padding-top: 2px;
 }
 
-/* columns: number above, items side by side, each on a HUD rail */
+/* columns: number above, items side by side */
 .columns {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 32px clamp(20px, 3vw, 40px);
 }
 
-.columns .item {
-  position: relative;
-  padding-top: 20px;
-  border-top: 1px solid var(--glass-border);
-}
-
-.columns .item::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: -1px;
-  width: 44px;
-  height: 1px;
-  background: var(--brand);
-  box-shadow: 0 0 10px rgba(255, 77, 31, 0.9);
-}
-
 .columns .number {
   display: block;
   margin-bottom: 18px;
-  font-size: 2rem;
+  font-size: 2.2rem;
 }
 
 .columns .title {

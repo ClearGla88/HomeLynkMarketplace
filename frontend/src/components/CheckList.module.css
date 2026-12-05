@@ -13,8 +13,7 @@
 
 .icon {
   margin-top: 2px;
-  color: var(--cyan);
-  filter: drop-shadow(0 0 6px rgba(34, 211, 238, 0.55));
+  color: var(--accent);
 }
 
 .title {
@@ -31,7 +30,7 @@
   margin-top: 4px;
   font-size: 0.875rem;
   line-height: 1.55;
-  color: var(--fg-2);
+  opacity: 0.72;
 }
 
 .divided {
@@ -40,7 +39,7 @@
 
 .divided .item {
   padding-block: 18px;
-  border-bottom: 1px solid var(--glass-border);
+  border-bottom: 1px solid var(--line);
 }
 
 .divided .item:first-child {
