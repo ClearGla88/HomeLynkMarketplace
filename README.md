@@ -61,7 +61,7 @@ cd backend
 pip install -r requirements-dev.txt && pytest
 ```
 
-79 tests cover the pricing math (the defaults reproduce the figures in the design), auth, matching and contact privacy, bids and awards, the fair-price check, products, uploads and lead forms, plus: cookie sessions and CSRF, cross-site request blocking, password reset, rate limits, email and SMS sending (SMTP and Twilio against fakes), unsubscribe links, bid credit and the 402 when it runs out, demo and Stripe checkout (signed webhooks, idempotency, subscription cancel), S3 uploads (against `moto`), the admin console, and upgrading a first-release database.
+206 tests cover the pricing math (the defaults reproduce the figures in the design), auth, matching and contact privacy, bids and awards, the fair-price check, products, uploads and lead forms, plus: cookie sessions and CSRF, cross-site request blocking, password reset, rate limits, email and SMS sending (SMTP and Twilio against fakes), unsubscribe links, bid credit and the 402 when it runs out, demo and Stripe checkout (signed webhooks, idempotency, subscription cancel), S3 uploads (against `moto`), the admin console, the launch commands (`invite-admin`, `stripe-setup`, `check`), deploy settings and client IPs on Render, and upgrading a first-release database.
 
 To run them against Postgres instead of SQLite, point them at an empty test database. They drop and recreate every table in it.
 
@@ -79,7 +79,8 @@ backend/
   settings.py          Every HOMELYNK_* setting in one place, with startup warnings for risky combinations
   database.py          Engine, session, declarative base, migrate()
   alembic.ini          Alembic config; migrations/versions/ holds the schema history
-  manage.py            migrate | create-admin | send-queued | seed
+  manage.py            migrate | invite-admin | create-admin | generate-secret | stripe-setup | check | send-queued | seed
+  ops/                 The launch commands behind manage.py: admin invites, Stripe setup, launch checks
   models.py            User, Project, Match, Bid, Product, Lead, Payment, CreditEntry, Notification, AuditLog
   schemas.py           Pydantic request/response models and validation
   security.py          PBKDF2 password hashing, session/reset/unsubscribe tokens, cookies, CSRF, auth dependencies
@@ -301,7 +302,8 @@ The backend reads environment variables; it doesn't load `.env` files itself. Se
 | Variable | Default | Notes |
 |---|---|---|
 | `HOMELYNK_FRONTEND_DIST` | unset | Folder holding the built frontend. When set, the backend serves the site and the API from one address. The Docker image sets it. |
-| `HOMELYNK_BOOTSTRAP_ADMIN_EMAIL`, `HOMELYNK_BOOTSTRAP_ADMIN_NAME` | unset | When there is no active admin, startup creates this one and emails a set-password link. It never changes an existing account and does nothing once an admin exists. |
+| `HOMELYNK_BOOTSTRAP_ADMIN_EMAIL`, `HOMELYNK_BOOTSTRAP_ADMIN_NAME` | unset | When there is no active admin, startup creates this one and emails a set-password link. With console email it creates the account without a link (see [First admin](#first-admin)). It never changes an existing account and does nothing once an admin exists. |
+| `HOMELYNK_CONSOLE_HIDE_LINKS` | on for Render, off elsewhere | With console email, replace the tokens in reset, invite and unsubscribe links with `[hidden]` in the log, so nobody who reads the log can use them. |
 | `FORWARDED_ALLOW_IPS` | `127.0.0.1` | Read by uvicorn: which proxies may report the client's address. `render.yaml` sets `*`. |
 
 ## Going live
@@ -354,7 +356,7 @@ This creates the admin and emails a link to choose a password. The link works on
 
 If the address already has a homeowner, contractor or supplier account, the command makes it an admin, signs it out everywhere and turns off its old password. Sign-up doesn't prove anyone owns an email address, so a password set by whoever registered first must not open an admin account. The emailed link sets a new password.
 
-No shell on your host? Set `HOMELYNK_BOOTSTRAP_ADMIN_EMAIL` (and optionally `HOMELYNK_BOOTSTRAP_ADMIN_NAME`) and restart. If there is no active admin, startup creates one and emails the link. Set up SMTP first: with the console email backend the link only appears in the server log.
+No shell on your host? Set `HOMELYNK_BOOTSTRAP_ADMIN_EMAIL` (and optionally `HOMELYNK_BOOTSTRAP_ADMIN_NAME`) and restart. If there is no active admin, startup creates one and emails the link. With the console email backend it creates the account but makes no link, because the link would only go to the server log, where anyone who can read the log could use it. Then set up SMTP and use **Forgot password**, or run `invite-admin` with `--print-link` from a shell.
 
 `python manage.py generate-secret` prints a value for `HOMELYNK_SECRET_KEY`. Changing it later signs everyone out.
 
@@ -362,7 +364,7 @@ No shell on your host? Set `HOMELYNK_BOOTSTRAP_ADMIN_EMAIL` (and optionally `HOM
 
 Serve the frontend and the API from the **same site**: for example `https://homelynk.ca` with the API under `/api`, or `https://app.homelynk.ca` and `https://api.homelynk.ca`. The Docker image and Render do this already. The session cookie is `SameSite=Lax`, which browsers don't send on cross-site requests. If the API must live on an unrelated domain, set `HOMELYNK_COOKIE_SAMESITE=none` and `HOMELYNK_COOKIE_SECURE=1`, add the frontend's origin to `HOMELYNK_CORS_ORIGINS`, and build the frontend with `VITE_API_URL`. Some browsers block third-party cookies regardless, so same-site is strongly preferred.
 
-GitHub Pages can't run the app: it serves static files only, so sign-in, bids and payments have nowhere to go. A Pages site from this repository with "Deploy from a branch" also publishes every file in the branch, source code included, even though the repository is private. Turn it off under **Settings → Pages**, or set the source to **GitHub Actions** and publish only a page that links to the real site.
+GitHub Pages can't run the app: it serves static files only, so sign-in, bids and payments have nowhere to go. With "Deploy from a branch", Pages also publishes every file in the branch as a web page, source code included, even when the repository is private. Turn it off under **Settings → Pages**, or set the source to **GitHub Actions** and publish only a page that links to the real site.
 
 Behind any other proxy or load balancer, start uvicorn with `--proxy-headers --forwarded-allow-ips` set to your proxy's address, so rate limits see the real client IP.
 
@@ -370,7 +372,7 @@ Behind any other proxy or load balancer, start uvicorn with `--proxy-headers --f
 
 1. Pick a provider and verify your sending domain there (SPF, DKIM, DMARC). Render blocks outgoing port 25 on every plan; use 587 or 465.
 2. Set `HOMELYNK_EMAIL_BACKEND=smtp`, the `HOMELYNK_SMTP_*` values, `HOMELYNK_EMAIL_FROM` and `HOMELYNK_MAILING_ADDRESS`.
-3. Every email carries a one-click unsubscribe link and `List-Unsubscribe` headers. Password resets and payment receipts are sent even to people who unsubscribed.
+3. Optional emails (project, bid and message updates) carry a one-click unsubscribe link and `List-Unsubscribe` headers. Required emails (password resets, admin invites and payment receipts) carry no unsubscribe link and are sent even to people who unsubscribed. Lead-form confirmations carry none either. Whether those need one under CASL is an open question for counsel ([decisions memo](docs/launch/decisions.md), item 5).
 
 Emails and texts go into an outbox table first and are sent right after the request finishes. A message that fails stays there with its error: retry it from **Admin → Outbox**, or run this on a schedule as a safety net:
 
@@ -448,13 +450,15 @@ Then make a Stripe test purchase (test keys only):
 
 These are placeholders or need a human decision. They are marked `[verify]` in the code.
 
+The [launch decisions memo](docs/launch/decisions.md) covers each one with sources, a recommendation and the code changes it needs, plus a launch checklist. Draft [bid credit terms](docs/legal/bid-credit-terms.md) and a draft [privacy policy](docs/legal/privacy-policy.md) are ready for review by an Ontario lawyer. They are drafts, not legal advice, and some of their promises need code changes first (listed at the end of the memo).
+
 1. **Cost tables** in `backend/pricing.py`. The per-square-foot ranges, add-on amounts and trade floor rates are planning placeholders chosen so the defaults reproduce the design's figures ($57,000–$83,000 for a 900 sq ft mid-range basement, $348/month, $464/month, $34,000–$66,000 kitchen). Replace them with sourced, dated cost data.
 2. **Project-management fee.** The brief said "10% of the first $20,000, 5% after [verify]". The design shows 15% and 10%, and its $7,000 example only works at those rates. The build uses 15% / 10% (`PM_FIRST_RATE`, `PM_REST_RATE`).
 3. **Bid fees.** The design shows $10 / $25 / $49 / $99 by contract value and Pro Bidder at $79/month; the brief said "about $29 up to $99". The build follows the design (`PAY_PER_BID_TIERS`).
 4. **Sample businesses.** Seed names come from the design (Competitive Renovations, North Shore Basements, Allandale Carpentry and others). If any are real companies, get permission before showing them with sample stats, or rename them.
 5. **Legal and regulatory copy.** ESA and TSSA licensing, the 10% holdback under Ontario's Construction Act, WSIB clearance liability for sub-trades, and the CASL-style consent checkboxes should be reviewed by counsel.
-6. **Bid credit and subscription terms.** Decide and publish whether unused bid credit can be refunded and whether it expires (the build never expires it), whether Pro Bidder renews automatically (it does, through Stripe, until cancelled), and how HST applies. Pro Bidder at $790 a year is "two months free" against $79 a month; confirm that price.
-7. **Privacy policy.** HomeLink now stores email and text delivery records, payment records (no card numbers; Stripe holds those) and an audit log. Describe them, and how long you keep them, in a privacy policy that meets PIPEDA.
+6. **Bid credit and subscription terms.** Decide and publish whether unused bid credit can be refunded and whether it expires (the build never expires it), whether Pro Bidder renews automatically (it does, through Stripe, until cancelled), and how HST applies. Pro Bidder at $790 a year is "two months free" against $79 a month; confirm that price. Drafted in [docs/legal/bid-credit-terms.md](docs/legal/bid-credit-terms.md); memo items 9 to 14.
+7. **Privacy policy.** HomeLink now stores email and text delivery records, payment records (no card numbers; Stripe holds those) and an audit log. Describe them, and how long you keep them, in a privacy policy that meets PIPEDA. Drafted in [docs/legal/privacy-policy.md](docs/legal/privacy-policy.md); memo items 15 to 20.
 
 ## Not built yet
 
