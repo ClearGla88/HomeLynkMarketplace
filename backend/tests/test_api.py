@@ -95,10 +95,13 @@ def test_budget_planner_is_members_only(client):
 
 
 def test_estimate_endpoint(client, member):
-    r = client.post("/api/estimate", headers=member, json={"project_type": "basement", "sqft": 900, "finish": "mid", "region": "barrie", "budget": 40000})
+    payload = {"project_type": "basement", "sqft": 900, "finish": "mid", "region": "barrie", "budget": 40000}
+    r = client.post("/api/estimate", json=payload, headers=member)
     assert r.status_code == 200, r.text
     body = r.json()
     assert (body["low"], body["high"], round(body["monthly"])) == (57000, 83000, 348)
+    assert body["contingency_pct"] == 15
+    assert body["pm_minimum_project"] == 5_000
     assert body["breakdown"][-1]["label"] == "HST (13%)"
 
 
@@ -115,6 +118,8 @@ def test_estimate_options(client, member):
     body = client.get("/api/estimate/options", headers=member).json()
     assert body["defaults"]["project_type"] == "basement"
     assert len(body["project_types"]) == 8
+    assert body["defaults"]["contingency_pct"] == 15
+    assert all(t["unit"] == "sq ft" for t in body["project_types"] if t["key"] in ("kitchen", "bathroom"))
 
 
 def test_financing_and_pm_fee_endpoints(client):
@@ -133,7 +138,7 @@ def test_bid_fee_quote(client):
 # ----------------------------------------------------------------------- leads
 
 
-def test_leads(client, riley, sam):
+def test_leads(client, riley, sam, lead_mailer):
     base = {"kind": "pm_consultation", "name": "Pat Lee", "email": "pat@homelynk.example", "details": {"budget": "$50k"}}
     assert client.post("/api/leads", json={**base, "consent": False}).status_code == 422
     ok = client.post("/api/leads", json={**base, "consent": True})
@@ -309,7 +314,7 @@ def test_low_package_is_held_and_hidden(client, jordan):
     assert fixed.json()["status"] == "open" and fixed.json()["price_check"] == "passed"
 
 
-def test_three_flags_hold_a_package_and_credit_fees(client, admin):
+def test_flag_holds_package_and_only_confirmed_review_credits_fees(client, admin):
     keystone = auth_headers(client, "keystone")
     created = client.post(
         "/api/projects",
@@ -326,22 +331,53 @@ def test_three_flags_hold_a_package_and_credit_fees(client, admin):
     ).json()
     assert created["status"] == "open"
 
-    subs = [auth_headers(client, h) for h in ("northline", "brightwire", "signal")]
-    northline_id = client.get("/api/auth/me", headers=subs[0]).json()["id"]
+    sub = auth_headers(client, "northline")
+    northline_id = client.get("/api/auth/me", headers=sub).json()["id"]
     topped = client.post(f"/api/admin/users/{northline_id}/credits", json={"amount": 50, "note": "Test credit"}, headers=admin)
     assert topped.status_code == 200, topped.text
-    bid = client.post("/api/bids", json={"project_id": created["id"], "amount": 3900}, headers=subs[0])
+    bid = client.post("/api/bids", json={"project_id": created["id"], "amount": 3900}, headers=sub)
     assert bid.status_code == 201 and bid.json()["fee"] == 10
-    assert client.get("/api/auth/me", headers=subs[0]).json()["credit_balance"] == 40
+    assert client.get("/api/auth/me", headers=sub).json()["credit_balance"] == 40
 
-    for headers in subs:
-        r = client.post(f"/api/projects/{created['id']}/flag", headers=headers)
-        assert r.status_code == 200
+    r = client.post(f"/api/projects/{created['id']}/flag", headers=sub)
+    assert r.status_code == 200
     assert r.json()["status"] == "held"
-    assert client.post(f"/api/projects/{created['id']}/flag", headers=subs[0]).status_code in (404, 409)
+    assert client.get("/api/auth/me", headers=sub).json()["credit_balance"] == 40
+    revised = client.patch(f"/api/projects/{created['id']}", json={"price_low": 4000, "price_high": 5000}, headers=keystone)
+    assert revised.json()["status"] == "held"
+    assert client.patch(f"/api/projects/{created['id']}", json={"status": "closed"}, headers=keystone).status_code == 409
+    assert client.delete(f"/api/projects/{created['id']}", headers=keystone).status_code == 409
+    confirmed = client.post(f"/api/admin/packages/{created['id']}/confirm-low-price", headers=admin)
+    assert confirmed.status_code == 200
+    assert client.post(f"/api/admin/packages/{created['id']}/confirm-low-price", headers=admin).status_code == 200
 
-    me = client.get("/api/auth/me", headers=subs[0]).json()
-    assert me["credit_balance"] == 50  # the $10 fee came back as credit
+    me = client.get("/api/auth/me", headers=sub).json()
+    assert me["credit_balance"] == 50  # The fee was credited once, after confirmation.
+
+
+def test_confirmed_price_issue_returns_withdrawn_bid_fees_once(client, admin):
+    owner = auth_headers(client, "keystone")
+    sub = auth_headers(client, "northline")
+    account = client.get("/api/auth/me", headers=sub).json()
+    initial = account["credit_balance"]
+    client.post(f"/api/admin/users/{account['id']}/credits", json={"amount": 50, "note": "Test credit"}, headers=admin)
+    project = client.post(
+        "/api/projects",
+        json={
+            "kind": "trade_package", "trade": "painting", "title": "Withdrawn bid review", "town": "Barrie",
+            "size_sqft": 900, "price_low": 3000, "price_high": 4500,
+        },
+        headers=owner,
+    ).json()
+    first = client.post("/api/bids", json={"project_id": project["id"], "amount": 3900}, headers=sub).json()
+    assert client.delete(f"/api/bids/{first['id']}", headers=sub).status_code == 204
+    second = client.post("/api/bids", json={"project_id": project["id"], "amount": 4000}, headers=sub).json()
+    assert client.post(f"/api/projects/{project['id']}/flag", headers=sub).status_code == 200
+    assert client.delete(f"/api/bids/{second['id']}", headers=sub).status_code == 204
+    assert client.get("/api/auth/me", headers=sub).json()["credit_balance"] == initial + 30
+    assert client.post(f"/api/admin/packages/{project['id']}/confirm-low-price", headers=admin).status_code == 200
+    assert client.post(f"/api/admin/packages/{project['id']}/confirm-low-price", headers=admin).status_code == 200
+    assert client.get("/api/auth/me", headers=sub).json()["credit_balance"] == initial + 50
 
 
 # ------------------------------------------------------------------- products
@@ -384,6 +420,34 @@ def test_product_click_and_impressions(client, alex):
     mine = client.get("/api/products", params={"scope": "mine", "project_type": "kitchen"}, headers=alex).json()
     quartz = next(p for p in mine if p["id"] == shown[0]["id"])
     assert quartz["impressions"] >= 1 and quartz["clicks"] >= 1
+
+
+def test_product_targets_multiple_project_types_and_can_be_retargeted(client, alex):
+    created = client.post(
+        "/api/products",
+        json={
+            "name": "Multi-room tile",
+            "category": "Tile",
+            "project_types": ["kitchen", "bathroom"],
+            "photo_url": "https://example.com/tile.jpg",
+        },
+        headers=alex,
+    )
+    assert created.status_code == 201, created.text
+    product = created.json()
+    assert set(product["project_types"]) == {"kitchen", "bathroom"}
+    for kind in ("kitchen", "bathroom"):
+        assert product["id"] in [p["id"] for p in client.get("/api/products", params={"project_type": kind}).json()]
+    updated = client.patch(
+        f"/api/products/{product['id']}",
+        json={"project_types": ["bathroom", "deck"]},
+        headers=alex,
+    )
+    assert updated.status_code == 200 and set(updated.json()["project_types"]) == {"bathroom", "deck"}
+    assert product["id"] not in [p["id"] for p in client.get("/api/products", params={"project_type": "kitchen"}).json()]
+    assert product["id"] in [p["id"] for p in client.get("/api/products", params={"project_type": "deck"}).json()]
+    assert client.patch(f"/api/products/{product['id']}", json={"project_types": []}, headers=alex).status_code == 422
+    client.delete(f"/api/products/{product['id']}", headers=alex)
 
 
 def test_products_mine_requires_supplier(client, sam):

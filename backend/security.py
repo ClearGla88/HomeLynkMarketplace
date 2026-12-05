@@ -113,6 +113,10 @@ def create_unsubscribe_token(user: User) -> str:
     return _encode({"sub": str(user.id), "purpose": "unsubscribe"}, None)
 
 
+def create_lead_unsubscribe_token(lead_id: int) -> str:
+    return _encode({"sub": str(lead_id), "purpose": "lead-unsubscribe"}, None)
+
+
 # --------------------------------------------------------------------------- cookies
 
 

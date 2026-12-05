@@ -11,6 +11,9 @@ const LINKS = [
   ["Sub-trade bids", "/sub-trade-bids"],
   ["Suppliers", "/suppliers"],
   ["Submit a project", "/app/homeowner/new"],
+  ["Contact", "/contact"],
+  ["Privacy policy", "/privacy"],
+  ["Terms", "/terms"],
   ["Log in", "/login"],
 ];
 
@@ -21,7 +24,7 @@ export default function Footer() {
         <div className={styles.brand}>
           <Logo />
           <p className={styles.copy}>© {new Date().getFullYear()} HomeLynk · Barrie, Ontario</p>
-          <p className={styles.small}>We only use your details to contact you about HomeLynk.</p>
+          <p className={styles.small}>Your project. Your choice.</p>
         </div>
         <nav aria-label="Footer" className={styles.links}>
           {LINKS.map(([label, to]) => (

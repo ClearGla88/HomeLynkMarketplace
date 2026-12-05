@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Iterator
+from contextlib import contextmanager
 
 from sqlalchemy import create_engine, event, inspect
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
@@ -46,6 +47,33 @@ def get_db() -> Iterator[Session]:
         db.close()
 
 
+@contextmanager
+def migration_connection(target):
+    with target.connect() as connection:
+        sqlite = connection.dialect.name == "sqlite"
+        foreign_keys_enabled = False
+        if sqlite:
+            foreign_keys_enabled = bool(connection.exec_driver_sql("PRAGMA foreign_keys").scalar())
+            if foreign_keys_enabled:
+                connection.exec_driver_sql("PRAGMA foreign_keys=OFF")
+                if connection.exec_driver_sql("PRAGMA foreign_keys").scalar():
+                    raise RuntimeError("Could not disable SQLite foreign keys for the schema migration.")
+            connection.commit()
+        try:
+            with connection.begin():
+                if sqlite:
+                    connection.exec_driver_sql("BEGIN")
+                yield connection
+                if sqlite:
+                    violation = connection.exec_driver_sql("PRAGMA foreign_key_check").first()
+                    if violation:
+                        raise RuntimeError(f"Schema migration would leave an invalid foreign key: {violation}")
+        finally:
+            if sqlite and foreign_keys_enabled:
+                connection.exec_driver_sql("PRAGMA foreign_keys=ON")
+                connection.commit()
+
+
 def migrate(target=None) -> None:
     """Bring the schema up to date with Alembic.
 
@@ -58,7 +86,7 @@ def migrate(target=None) -> None:
     config = Config(str(BASE_DIR / "alembic.ini"))
     config.set_main_option("script_location", str(BASE_DIR / "migrations"))
     config.attributes["configure_logger"] = False
-    with (target or engine).begin() as connection:
+    with migration_connection(target or engine) as connection:
         config.attributes["connection"] = connection
         tables = set(inspect(connection).get_table_names())
         if "users" in tables and "alembic_version" not in tables:

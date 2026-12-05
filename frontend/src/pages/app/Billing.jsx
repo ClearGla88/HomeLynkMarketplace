@@ -22,7 +22,7 @@ export function PaymentStatus({ status }) {
   return <StatusPill tone={tone}>{label}</StatusPill>;
 }
 
-const ENTRY_LABEL = { topup: "Top-up", bid_fee: "Bid fee", refund: "Refund", adjustment: "Adjustment" };
+const ENTRY_LABEL = { topup: "Top-up", bid_fee: "Bid fee", lead_fee: "Homeowner lead fee", refund: "Refund", adjustment: "Adjustment" };
 
 /** Bid credit, Pro Bidder subscription, and payment history for a contractor. */
 export default function BillingPanel() {

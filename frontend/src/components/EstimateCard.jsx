@@ -62,8 +62,11 @@ export default function EstimateCard({ estimate, loading, error, ctaTo, classNam
     years,
     contingency_pct: contingency,
     include_hst: hst,
+    subtotal_low: constructionLow,
+    subtotal_high: constructionHigh,
     pm_fee_low: feeLow,
     pm_fee_high: feeHigh,
+    pm_minimum_project: minimumProject,
   } = estimate;
 
   const extrasNote = [contingency > 0 && `${contingency}% contingency`, hst && "HST"].filter(Boolean).join(" and ");
@@ -77,6 +80,7 @@ export default function EstimateCard({ estimate, loading, error, ctaTo, classNam
         {money(high)}
       </p>
       <p className={styles.sub}>Installed{extrasNote ? `, with ${extrasNote}` : ""}</p>
+      <p className={styles.sub}>Illustrative planning figures; not yet verified against current local quotes.</p>
 
       <BudgetBar low={low} high={high} budget={budget} />
 
@@ -148,7 +152,12 @@ export default function EstimateCard({ estimate, loading, error, ctaTo, classNam
           <Link to="/project-managers" className={styles.pmLink}>
             Hire a HomeLynk project manager
           </Link>
-          . Estimated fee for this project: {money(feeLow)}–{money(feeHigh)} plus HST.
+          .{" "}
+          {constructionHigh < minimumProject
+            ? `Project management starts at ${money(minimumProject)} of construction cost.`
+            : constructionLow < minimumProject
+              ? `Project management starts at ${money(minimumProject)} of construction cost. Ask for a fee estimate if your project qualifies.`
+              : `Estimated fee for this project: ${money(feeLow)}–${money(feeHigh)} plus HST.`}
         </p>
       </div>
     </div>

@@ -4,6 +4,7 @@ import Button from "../components/Button.jsx";
 import Card from "../components/Card.jsx";
 import EyebrowLabel from "../components/EyebrowLabel.jsx";
 import FormField from "../components/FormField.jsx";
+import MarketingConsent from "../components/MarketingConsent.jsx";
 import Segmented from "../components/Segmented.jsx";
 import { ROLE_HOME, useAuth } from "../lib/auth.jsx";
 import cx from "../lib/cx.js";
@@ -81,6 +82,7 @@ export default function Login() {
               company: form.role === "homeowner" ? null : form.company?.trim() || null,
               town: form.town || null,
               trade: form.role === "contractor" ? form.trade || "general" : null,
+              marketing_opt_in: Boolean(form.marketing_opt_in),
             });
       goHome(user);
     } catch (error) {
@@ -122,6 +124,7 @@ export default function Login() {
             Homeowners track their projects and choose who they talk to. Contractors find work and manage bids. Suppliers
             manage the products homeowners see in the budget planner.
           </p>
+          <p className={styles.small}>Create a free account to use the budget planner.</p>
         </div>
 
         <div className={styles.side}>
@@ -196,8 +199,21 @@ export default function Login() {
                   placeholder={false}
                 />
               )}
+              {mode === "signup" && (
+                <MarketingConsent
+                  label="Yes, email me HomeLynk news, offers and updates. I can unsubscribe at any time."
+                  value={form.marketing_opt_in}
+                  onChange={set("marketing_opt_in")}
+                />
+              )}
             </div>
 
+            {mode === "signup" && (
+              <p className={styles.small}>
+                By creating an account, you agree to our <Link to="/terms" className="link-accent">terms</Link> and
+                acknowledge our <Link to="/privacy" className="link-accent">privacy policy</Link>.
+              </p>
+            )}
             {message && (
               <p className={styles.error} role="alert">
                 {message}

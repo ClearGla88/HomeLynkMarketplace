@@ -17,7 +17,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 import pricing
-from models import Bid, CreditEntry, Match, Product, Project, User
+from models import Bid, CreditEntry, Match, Product, ProductProjectType, Project, User
 from security import hash_password
 
 DEMO_PASSWORD = "homelynk-demo"
@@ -58,6 +58,15 @@ def seed(db: Session) -> None:
             "is_sample": True,
         }
         defaults.update(fields)
+        if defaults["role"] == "contractor":
+            expiry = (now + timedelta(days=365)).date()
+            for badge, field in (
+                ("insurance", "insurance_expires_on"),
+                ("wsib", "wsib_expires_on"),
+                ("licence", "licence_expires_on"),
+            ):
+                if badge in defaults["badges"]:
+                    defaults.setdefault(field, expiry)
         account = User(**defaults)
         db.add(account)
         return account
@@ -316,6 +325,7 @@ def seed(db: Session) -> None:
                 name="Quartz countertop package",
                 category="Countertops",
                 project_type="kitchen",
+                placements=[ProductProjectType(project_type="kitchen")],
                 offer="Free templating on orders over 40 sq ft",
                 status="showing",
                 impressions=0,
@@ -327,6 +337,7 @@ def seed(db: Session) -> None:
                 name="Shaker cabinet collection",
                 category="Cabinets",
                 project_type="kitchen",
+                placements=[ProductProjectType(project_type="kitchen")],
                 offer="Free in-home design visit",
                 status="showing",
                 impressions=0,

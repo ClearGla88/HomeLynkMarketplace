@@ -6,10 +6,10 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from database import get_db
-from models import Product, User
+from models import Product, ProductProjectType, User
 from schemas import ProductCreate, ProductOut, ProductUpdate, ProjectTypeKey
 from ratelimit import client_ip, limit_by_ip, limit_by_user, limiter
 from security import get_optional_user, require_role
@@ -38,7 +38,7 @@ def list_products(
     user: User | None = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ) -> list[dict]:
-    query = select(Product).options(joinedload(Product.supplier))
+    query = select(Product).options(joinedload(Product.supplier), selectinload(Product.placements))
     if scope == "mine":
         if user is None:
             raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Please log in to continue.")
@@ -46,13 +46,13 @@ def list_products(
             raise HTTPException(status.HTTP_403_FORBIDDEN, "Only supplier accounts have products.")
         query = query.where(Product.supplier_id == user.id)
         if project_type:
-            query = query.where(Product.project_type == project_type)
+            query = query.where(Product.placements.any(ProductProjectType.project_type == project_type))
         products = db.scalars(query.order_by(Product.created_at, Product.id)).all()
         return [product_out(p, include_stats=True) for p in products]
 
     query = query.where(Product.status == "showing")
     if project_type:
-        query = query.where(Product.project_type == project_type)
+        query = query.where(Product.placements.any(ProductProjectType.project_type == project_type))
     products = db.scalars(query.order_by(Product.created_at, Product.id).limit(limit)).all()
     # Count an impression at most 30 times an hour per visitor, so reloading can't inflate results.
     counted = not settings.rate_limits_enabled or limiter.hit("impressions", client_ip(request), 30, 3600)[0]
@@ -73,7 +73,16 @@ def create_product(body: ProductCreate, user: User = Depends(require_role("suppl
     count = db.scalar(select(func.count()).select_from(Product).where(Product.supplier_id == user.id)) or 0
     if count >= MAX_PRODUCTS_PER_SUPPLIER:
         raise HTTPException(status.HTTP_409_CONFLICT, "You've reached the product limit for your account.")
-    product = Product(supplier=user, status="showing", impressions=0, clicks=0, **body.model_dump())
+    data = body.model_dump()
+    project_types = data.pop("project_types")
+    product = Product(
+        supplier=user,
+        status="showing",
+        impressions=0,
+        clicks=0,
+        placements=[ProductProjectType(project_type=key) for key in project_types],
+        **data,
+    )
     db.add(product)
     db.commit()
     db.refresh(product)
@@ -88,7 +97,14 @@ def update_product(
     db: Session = Depends(get_db),
 ) -> dict:
     product = _own_product(db, product_id, user)
-    for field, value in body.model_dump(exclude_unset=True).items():
+    data = body.model_dump(exclude_unset=True)
+    project_types = data.pop("project_types", None)
+    if project_types is not None:
+        selected = list(dict.fromkeys(project_types))
+        existing = {placement.project_type: placement for placement in product.placements}
+        product.placements[:] = [existing[key] if key in existing else ProductProjectType(project_type=key) for key in selected]
+        product.project_type = selected[0]
+    for field, value in data.items():
         if value is None and field in ("name", "category", "status"):
             continue
         if field == "offer" and value is None:

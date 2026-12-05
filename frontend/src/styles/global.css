@@ -185,7 +185,7 @@ ol {
 .h-section,
 .h-sub {
   font-family: var(--font-display);
-  font-weight: 400;
+  font-weight: 800;
   text-wrap: balance;
 }
 
@@ -245,6 +245,10 @@ ol {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
+}
+
+.section--dark .link-accent {
+  color: var(--accent);
 }
 
 .link-accent:hover {

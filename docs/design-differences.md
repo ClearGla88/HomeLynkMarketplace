@@ -29,6 +29,7 @@ Contrast: white text on the `#E8521A` button is 3.7:1. That passes WCAG AA for l
 | Footer | "Photos via Unsplash" credit omitted | No Unsplash photos ship. Add it back when you add them. |
 | Paragraph copy | Written to fit, not transcribed | Unreadable at thumbnail size. |
 | Exact sizes and spacing | Estimated by eye | No measurements possible from thumbnails. Colours are exact: they come from Aric's spec (see below). |
+| Fonts | Archivo (width 125, weight 800), Public Sans (body), IBM Plex Mono (labels, step numbers) | Set to the requested fonts; the screenshot fonts couldn't be verified. |
 | Form labels | Small uppercase, per the brief | The screenshots look mixed-case. |
 
 ## Screenshot copy used where the brief differed
@@ -83,6 +84,8 @@ These are product decisions in the brief, so they win over the pre-launch screen
 
 | Change | Reason |
 |---|---|
+| Budget planner requires a HomeLynk account | The current brief makes the planner members-only. |
+| Pay-per-bid tiers are $10 / $25 / $49 / $95 | The current brief supersedes the older $99 screenshot. |
 | New-project message says contractors "show up here, and we'll email you" | Matches what the app does: the dashboard updates and an email goes out when a contractor is interested. |
 | "Where these numbers come from" lists HomeLynk planning ranges generated from the API | The screenshot cited outside cost guides I couldn't read or verify; inventing citations would be wrong. |
 | Added: login page, 404 page, PM dashboard, add-on checkboxes in the planner, sticky total bar on phones | Needed for a working app; not shown in the screenshots. |

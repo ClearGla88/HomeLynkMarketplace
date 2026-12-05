@@ -1,4 +1,4 @@
-# HomeLynk (HomeLynk)
+# HomeLynk
 
 A renovation marketplace for Barrie and Simcoe County, Ontario. Homeowners get matched with verified contractors and choose up to three to talk to. General contractors post trade packages and verified sub-trades bid on them. Suppliers place products next to homeowners' budget estimates.
 
@@ -33,7 +33,7 @@ npm install && npm run dev
 
 Vite proxies `/api` and `/uploads` to the backend, so start both. On first start the backend creates `backend/homelynk.db`, applies the database migrations and fills it with sample data. To start over, stop the backend and delete that file.
 
-Out of the box nothing leaves your machine: emails and texts are printed in the backend log, checkout runs on a HomeLynk test page that charges nothing, and uploads are saved in `backend/uploads/`. [Going live](#going-live) lists what to switch on.
+Out of the box nothing leaves your machine: emails and texts are printed in the backend log, checkout runs on a HomeLynk test page that charges nothing, and uploads are saved in `backend/uploads/`. Public inquiry forms require SMTP and a team email address; otherwise they show an unavailable message. [Going live](#going-live) lists what to switch on.
 
 ### Demo accounts
 
@@ -61,15 +61,13 @@ cd backend
 pip install -r requirements-dev.txt && pytest
 ```
 
-211 tests cover the pricing math (the defaults reproduce the figures in the design), auth, matching and contact privacy, bids and awards, the fair-price check, products, uploads and lead forms, plus: cookie sessions and CSRF, cross-site request blocking, password reset, rate limits, email and SMS sending (SMTP and Twilio against fakes), unsubscribe links, bid credit and the 402 when it runs out, demo and Stripe checkout (signed webhooks, idempotency, subscription cancel), S3 uploads (against `moto`), the admin console, the launch commands (`invite-admin`, `stripe-setup`, `check`), deploy settings and client IPs on Render, and upgrading a first-release database.
+The suite covers pricing (including the design's default figures), auth, matching and contact privacy, bids and awards, the fair-price check, products, uploads and lead forms, cookie sessions and CSRF, cross-site request blocking, password reset, rate limits, email and SMS delivery, unsubscribe links, bid credit, demo and Stripe checkout, S3 uploads, the admin console, launch commands, Render settings and client IPs, and database upgrades.
 
 To run them against Postgres instead of SQLite, point them at an empty test database. They drop and recreate every table in it.
 
 ```bash
 HOMELYNK_TEST_DATABASE_URL=postgresql://user:password@localhost:5432/homelynk_test pytest
 ```
-
-The suite passed on SQLite and on PostgreSQL 16 for this release.
 
 ## Project tree
 
@@ -117,15 +115,16 @@ docs/design-differences.md   Where the build differs from the design screenshots
 | Route | Page |
 |---|---|
 | `/` | Homeowners: hero with sample match, how it works, categories, for contractors (`/#contractors`), verification, early-access form (`/#get-matched`) |
-| `/budget` | Budget planner: live estimate, financing the gap, sponsored suppliers, hidden costs, where the numbers come from |
+| `/budget` | Member-only budget planner: live estimate, financing the gap, sponsored suppliers, hidden costs, where the numbers come from |
 | `/financing` | Payment calculator, four ways to finance, lender placements, "Talk to a financing partner" form |
 | `/project-managers` | Two ways to use HomeLynk, fee calculator, what's included, who it's for, consultation form |
 | `/sub-trade-bids` | Trades portal: how bidding works, pay per bid or Pro Bidder, fair-price check, trades, both sides, early-access form |
 | `/suppliers` | Placements, the sponsored estimate mock, advertising rules, categories, placement inquiry form |
 | `/login` | Log in, create an account, demo accounts, "Forgot password?" |
+| `/privacy`, `/terms`, `/contact` | Privacy policy, terms of use, and contact form |
 | `/forgot-password`, `/reset-password` | Email a reset link; choose a new password (signs out every other session) |
 | `/billing/checkout`, `/billing/return` | Demo checkout page (no card); where Stripe sends the browser back after paying |
-| `/app/homeowner` | My projects, choose contractors, post a project, settings (contact details, email and text preferences) |
+| `/app/homeowner` | My projects, find more matches as contractors join, choose contractors, post a project, settings (contact details, email and text preferences) |
 | `/app/contractor` | Find work (bid board), post a package, my packages, my bids, homeowner leads, plan and profile (bid credit, top-ups, Pro Bidder, credit and payment history, verification, notifications) |
 | `/app/supplier` | Showcase (add, pause, remove products with live preview), results, account and notifications |
 | `/app/pm` | Consultation requests |
@@ -172,6 +171,7 @@ All JSON. Interactive docs: `/docs`.
 | POST | `/api/auth/logout` | signed in | Clear the session cookie |
 | GET | `/api/auth/session` | anyone | `{user}`, or `{user: null}` when signed out (never a 401) |
 | GET | `/api/auth/csrf` | anyone | Issue or return the CSRF token |
+| GET | `/api/auth/marketing` | anyone | Mailing address shown beside optional marketing consent, if configured |
 | POST | `/api/auth/password/forgot` | anyone | Email a one-hour, single-use reset link (same answer whether or not the account exists) |
 | POST | `/api/auth/password/reset` | anyone with a link | Set a new password, sign out other sessions, sign in |
 | GET / PATCH | `/api/auth/me` | signed in | Read or update your profile and `notify_email` / `notify_sms` (service profile: contractors only) |
@@ -179,9 +179,10 @@ All JSON. Interactive docs: `/docs`.
 | POST | `/api/projects` | homeowner or contractor | Post a project (`kind: homeowner`) or trade package (`kind: trade_package`, runs the fair-price check) |
 | GET / PATCH / DELETE | `/api/projects/{id}` | owner (GET: also permitted contractors) | Read, edit, close/re-open, delete |
 | GET / POST | `/api/projects/{id}/match` | homeowner owner | Interested and chosen contractors; invite more (invited contractors get an email and, if they opted in, a text) |
-| POST | `/api/projects/{id}/match/interest` | invited contractor | Show interest (free; the homeowner is emailed) |
-| POST / DELETE | `/api/projects/{id}/match/{contractor_id}/choose` | homeowner owner | Choose (max 3) or un-choose a contractor (the contractor is sent the homeowner's contact details) |
-| POST | `/api/projects/{id}/flag` | contractor | Flag a package; three flags hold it and refund bid fees to bid credit |
+| POST | `/api/projects/{id}/match/interest` | invited contractor | Show interest for free; include `expected_fee` to accept the displayed lead fee if selected |
+| POST / DELETE | `/api/projects/{id}/match/{contractor_id}/choose` | homeowner owner | Choose (max 3) or un-choose a contractor; contact details are available to chosen contractors after any lead fee is paid |
+| POST | `/api/projects/{id}/match/pay` | chosen contractor | Pay the accepted lead fee from credit and unlock contact details |
+| POST | `/api/projects/{id}/flag` | contractor | Flag a package for review; a confirmed low price returns eligible bid fees as credit |
 | GET | `/api/bids` / `/api/bids?project_id=` | contractor | Your bids / bids on your package |
 | POST | `/api/bids` | contractor | Bid on a package. The fee comes out of bid credit; `402` if the credit doesn't cover it |
 | POST | `/api/bids/{id}/award` | package owner | Award; other bids are declined; every bidder is notified |
@@ -194,7 +195,7 @@ All JSON. Interactive docs: `/docs`.
 | POST | `/api/billing/portal` | contractor | Stripe billing portal link (card, invoices) |
 | GET | `/api/billing/payments/{id}` | the payer | Payment status; asks Stripe if the webhook hasn't arrived yet |
 | POST | `/api/billing/stripe/webhook` | Stripe | Signed webhook (see [Payments](#payments-stripe)) |
-| GET / POST | `/api/notifications/unsubscribe?token=` | link in an email | Confirmation page / unsubscribe (also RFC 8058 one-click) |
+| GET / POST | `/api/notifications/unsubscribe?token=`, `/api/notifications/unsubscribe-lead?token=` | link in an email | Confirmation page / unsubscribe for accounts and email sign-ups (also RFC 8058 one-click) |
 | GET | `/api/products?project_type=&scope=public\|mine` | anyone / supplier | Sponsored products for the planner; your products with stats |
 | POST / PATCH / DELETE | `/api/products[/{id}]` | supplier | Add, edit, pause/show, remove |
 | POST | `/api/products/{id}/click` | anyone | Count a "View offer" click |
@@ -202,13 +203,13 @@ All JSON. Interactive docs: `/docs`.
 | POST | `/api/estimate` | signed in | `{project_type, sqft, finish, region}` (plus optional `extras`, `contingency_pct`, `include_hst`, `budget`, `rate`, `years`) returns `{low, high, monthly, ...}` |
 | POST | `/api/financing/calc` | anyone | `{amount, rate, years}` returns monthly payment, total interest, total cost |
 | POST | `/api/pm/fee` | anyone | Project-management fee for a construction cost |
-| POST | `/api/leads` | anyone | Form submissions (consent required; bot honeypot; the person gets a receipt and the team an alert) |
+| POST | `/api/leads` | anyone | Form submissions (consent required; SMTP and team address required; reports delivery failures) |
 | GET | `/api/leads` | pm | Consultation requests |
 | POST | `/api/uploads` | signed in | Image upload (PNG, JPG, WebP, GIF; 5 MB max; checked by file signature) |
 | GET | `/api/admin/summary` | admin | Counts for the overview |
-| GET / POST / PATCH | `/api/admin/users[/{id}]` | admin | Search accounts; add staff (pm, admin); set badges, insurance and WSIB expiry; turn accounts off or on |
+| GET / POST / PATCH | `/api/admin/users[/{id}]` | admin | Search accounts; add staff (pm, admin); set badges and insurance, WSIB and licence expiry; turn accounts off or on |
 | POST | `/api/admin/users/{id}/credits` | admin | Add or remove bid credit, with a reason |
-| GET / POST | `/api/admin/packages`, `…/{id}/approve`, `…/{id}/close` | admin | Review held trade packages |
+| GET / POST | `/api/admin/packages`, `…/{id}/approve`, `…/{id}/confirm-low-price`, `…/{id}/close` | admin | Review held trade packages and confirm low prices |
 | GET | `/api/admin/leads`, `/api/admin/leads.csv` | admin | All form submissions; CSV export |
 | GET | `/api/admin/payments`, `/api/admin/audit` | admin | Payments; audit log |
 | GET / POST | `/api/admin/notifications`, `…/{id}/retry`, `…/send-queued` | admin | Email and text outbox; retry failures |
@@ -261,8 +262,8 @@ The backend reads environment variables; it doesn't load `.env` files itself. Se
 | `HOMELYNK_SMTP_HOST`, `HOMELYNK_SMTP_PORT` | none, `587` | Any SMTP provider (Postmark, SendGrid, Amazon SES, Mailgun, your own) |
 | `HOMELYNK_SMTP_USER`, `HOMELYNK_SMTP_PASSWORD` | none | |
 | `HOMELYNK_SMTP_SECURITY` | `starttls` | `starttls` (port 587), `ssl` (port 465) or `none` |
-| `HOMELYNK_MAILING_ADDRESS` | none | Printed in every email footer. CASL requires a mailing address in commercial email. |
-| `HOMELYNK_TEAM_EMAIL` | none | Where new form submissions are sent. Leave empty for no alerts. |
+| `HOMELYNK_MAILING_ADDRESS` | none | Business mailing address shown with marketing consent and printed in email footers. Marketing opt-in and early-access email sign-ups are unavailable until set. |
+| `HOMELYNK_TEAM_EMAIL` | none | Aric's address until the domain email is ready. Required with SMTP for public forms; also used as the reply-to address. |
 | `HOMELYNK_SMS_BACKEND` | `console` | `console` prints texts to the log; `twilio` sends them |
 | `HOMELYNK_TWILIO_ACCOUNT_SID`, `HOMELYNK_TWILIO_AUTH_TOKEN`, `HOMELYNK_TWILIO_FROM` | none | `FROM` is your Twilio number in `+1…` form |
 
@@ -271,6 +272,7 @@ The backend reads environment variables; it doesn't load `.env` files itself. Se
 | Variable | Default | Notes |
 |---|---|---|
 | `HOMELYNK_PAYMENTS_PROVIDER` | `demo` | `demo` uses the built-in test checkout; `stripe` takes real payments |
+| `HOMELYNK_HOMEOWNER_LEAD_FEE` | unset | Whole-dollar fee charged only when selected. New interest is disabled until set; `0` explicitly makes leads free. |
 | `HOMELYNK_STRIPE_SECRET_KEY` | none | `sk_test_…` while testing, `sk_live_…` in production |
 | `HOMELYNK_STRIPE_WEBHOOK_SECRET` | none | `whsec_…` from the webhook endpoint |
 | `HOMELYNK_STRIPE_PRICE_PRO_MONTHLY`, `HOMELYNK_STRIPE_PRICE_PRO_YEARLY` | none | Price IDs (`price_…`) for Pro Bidder |
@@ -372,7 +374,9 @@ Behind any other proxy or load balancer, start uvicorn with `--proxy-headers --f
 
 1. Pick a provider and verify your sending domain there (SPF, DKIM, DMARC). Render blocks outgoing port 25 on every plan; use 587 or 465.
 2. Set `HOMELYNK_EMAIL_BACKEND=smtp`, the `HOMELYNK_SMTP_*` values, `HOMELYNK_EMAIL_FROM` and `HOMELYNK_MAILING_ADDRESS`.
-3. Optional emails (project, bid and message updates) carry a one-click unsubscribe link and `List-Unsubscribe` headers. Required emails (password resets, admin invites and payment receipts) carry no unsubscribe link and are sent even to people who unsubscribed. Lead-form confirmations carry none either. Whether those need one under CASL is an open question for counsel ([decisions memo](docs/launch/decisions.md), item 5).
+3. Optional account notifications and early-access or marketing opt-in receipts include unsubscribe links and `List-Unsubscribe` headers. Required emails (password resets, admin invites and payment receipts) are still sent after someone unsubscribes. Lead-form confirmations include an unsubscribe link when the person opted into updates or signed up for early access. Whether every transactional message needs one under CASL is an open question for counsel ([decisions memo](docs/launch/decisions.md), item 5).
+
+Early-access consent covers only launch and early-access messages; bidding early-access consent covers sub-trade bidding messages. It is not consent for general offers. Any future marketing sender must check the recorded consent version and timestamp, respect later unsubscribes, and exclude older records without documented consent. There is no bulk marketing sender in this app; have counsel review the consent and legal copy before launch.
 
 Emails and texts go into an outbox table first and are sent right after the request finishes. A message that fails stays there with its error: retry it from **Admin → Outbox**, or run this on a schedule as a safety net:
 
@@ -441,10 +445,9 @@ Then make a Stripe test purchase (test keys only):
 3. Check **Admin → Payments**.
 4. In the Stripe Dashboard, confirm the webhook's recent deliveries succeeded. The check can't test the signing secret itself.
 
-### What was and wasn't tested for this release
+### Test live services before launch
 
-- **Tested:** the full backend suite on SQLite and PostgreSQL 16, and 31 browser flows through the real UI (sign-up, bidding, the 402 path, demo top-up, Pro and cancel, password reset by emailed link, notification settings, every admin screen, CSV export) against both databases.
-- **Not tested against the live services:** SMTP, Twilio, Stripe and S3 ran only against stand-ins (a fake SMTP server, mocked Twilio and Stripe HTTP, `moto` for S3). The Stripe request format and webhook signature check follow Stripe's documentation. Before launch, send one real email and one real text, run a Stripe test-mode top-up and subscription with the webhook connected, and upload one image to the real bucket.
+The automated tests use stand-ins for SMTP, Twilio, Stripe and S3. Before launch, send one real email and one real text, run a Stripe test-mode top-up and subscription with the webhook connected, and upload one image to the real bucket.
 
 ## Verify before launch
 
@@ -464,5 +467,5 @@ The [launch decisions memo](docs/launch/decisions.md) covers each one with sourc
 
 - **Shared rate limits.** Limits are counted per process (see [Rate limits](#rate-limits)).
 - **Refunds from the console.** Refund a payment in Stripe, then remove the credit in **Admin → Users & verification** with a reason. A Stripe refund doesn't change HomeLynk's records by itself.
-- **Document uploads for verification.** Contractors email their insurance and WSIB documents; an admin checks them and sets badges and expiry dates. Insurance and WSIB badges hide themselves when the date passes.
+- **Document uploads for verification.** Contractors email their insurance, WSIB and licence documents; an admin checks them and sets badges and expiry dates. Those badges hide themselves when the date passes.
 - **Two-factor sign-in** for admin accounts.

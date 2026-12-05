@@ -98,6 +98,8 @@ class Settings:
 
         # Payments: "demo" completes checkouts without charging anyone.
         self.payments_provider = _env("HOMELYNK_PAYMENTS_PROVIDER", "demo").lower()
+        lead_fee = _env("HOMELYNK_HOMEOWNER_LEAD_FEE")
+        self.homeowner_lead_fee = int(lead_fee) if lead_fee else None
         self.stripe_secret_key = _env("HOMELYNK_STRIPE_SECRET_KEY")
         self.stripe_webhook_secret = _env("HOMELYNK_STRIPE_WEBHOOK_SECRET")
         self.stripe_price_pro_monthly = _env("HOMELYNK_STRIPE_PRICE_PRO_MONTHLY")
@@ -143,6 +145,8 @@ class Settings:
             found.append("HOMELYNK_SMS_BACKEND=twilio needs the Twilio account SID, auth token and from number.")
         if self.payments_provider == "stripe" and not (self.stripe_secret_key and self.stripe_webhook_secret):
             found.append("HOMELYNK_PAYMENTS_PROVIDER=stripe needs the Stripe secret key and webhook secret.")
+        if self.homeowner_lead_fee is None:
+            found.append("HOMELYNK_HOMEOWNER_LEAD_FEE is not set; new homeowner lead interest is unavailable.")
         if self.storage_backend == "s3" and not (self.s3_bucket and self.s3_public_base_url):
             found.append("HOMELYNK_STORAGE_BACKEND=s3 needs HOMELYNK_S3_BUCKET and HOMELYNK_S3_PUBLIC_BASE_URL.")
         if not self.cookie_secure and self.public_url.startswith("https://"):
@@ -179,6 +183,8 @@ class Settings:
                 "real database: anyone could forge a login. Set HOMELYNK_SECRET_KEY to a long random "
                 "value (python manage.py generate-secret prints one) and start again."
             )
+        if self.homeowner_lead_fee is not None and not 0 <= self.homeowner_lead_fee <= 10_000:
+            found.append("HOMELYNK_HOMEOWNER_LEAD_FEE must be a whole-dollar amount from 0 to 10000.")
         return found
 
 

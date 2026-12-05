@@ -18,6 +18,16 @@
   margin-top: 22px;
 }
 
+.privacy {
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.privacy a {
+  color: var(--accent-text);
+}
+
 .submit {
   margin-top: 22px;
 }

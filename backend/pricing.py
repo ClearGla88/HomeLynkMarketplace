@@ -463,6 +463,7 @@ def estimate(
         "breakdown": breakdown,
         "pm_fee_low": round_to(fee_low, 100),
         "pm_fee_high": round_to(fee_high, 100),
+        "pm_minimum_project": PM_MIN_PROJECT,
     }
 
 

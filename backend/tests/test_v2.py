@@ -17,7 +17,7 @@ import billing
 import notifications
 from conftest import auth_headers, token_for
 from database import SessionLocal
-from models import Notification, Payment, User
+from models import CreditEntry, Lead, Notification, Payment, User
 from ratelimit import limiter
 from settings import settings
 from storage import LocalStorage, S3Storage, set_storage
@@ -90,7 +90,7 @@ def test_csrf_endpoint_issues_a_token(fresh):
     assert first and fresh.get("/api/auth/csrf").json()["csrf_token"] == first
 
 
-def test_cross_site_writes_are_blocked(client):
+def test_cross_site_writes_are_blocked(client, lead_mailer):
     lead = {"kind": "early_access", "name": "Pat", "email": "pat2@homelynk.example", "consent": True}
     blocked = client.post("/api/leads", json=lead, headers={"Origin": "https://evil.example"})
     assert blocked.status_code == 403
@@ -105,6 +105,79 @@ def test_signup_is_limited_to_public_roles(client):
             json={"email": f"{role}-{uuid.uuid4().hex[:6]}@homelynk.example", "password": "password123", "name": "X", "role": role},
         )
         assert response.status_code == 422
+
+
+def test_marketing_consent_is_optional_recorded_and_revocable(client):
+    no_headers, no_user, _ = _signup(client, "homeowner")
+    assert no_user["marketing_opt_in"] is False
+    assert no_user["marketing_consent_at"] is None
+
+    headers, user, email = _signup(client, "homeowner", marketing_opt_in=True)
+    assert user["marketing_opt_in"] is True and user["marketing_consent_at"]
+    with SessionLocal() as db:
+        stored = db.get(User, user["id"])
+        assert stored.marketing_consent_version == "signup-2026-12"
+    off = client.patch("/api/auth/me", json={"marketing_opt_in": False}, headers=headers).json()
+    assert off["marketing_opt_in"] is False
+    on = client.patch("/api/auth/me", json={"marketing_opt_in": True}, headers=headers).json()
+    assert on["marketing_opt_in"] is True and on["marketing_consent_at"]
+    welcome = _notifications(event="account.welcome", to=email)[-1]
+    path = re.search(r"Turn off these emails: (\S+)", welcome.body).group(1).removeprefix(settings.public_url)
+    assert client.post(path).status_code == 200
+    assert client.get("/api/auth/me", headers=headers).json()["marketing_opt_in"] is False
+
+
+def test_marketing_opt_in_requires_business_mailing_address(client, lead_mailer, monkeypatch):
+    monkeypatch.setattr(settings, "mailing_address", "")
+    assert client.get("/api/auth/marketing").json() == {"mailing_address": None}
+    signup = {
+        "email": f"{uuid.uuid4().hex}@homelynk.example",
+        "password": "correct horse 42",
+        "name": "Marketing Test",
+        "role": "homeowner",
+        "marketing_opt_in": True,
+    }
+    assert client.post("/api/auth/signup", json=signup).status_code == 503
+    headers, _, email = _signup(client, "homeowner")
+    assert client.patch("/api/auth/me", json={"marketing_opt_in": True}, headers=headers).status_code == 503
+    lead = {"kind": "contact", "name": "Marketing Test", "email": email, "consent": True, "marketing_opt_in": True}
+    assert client.post("/api/leads", json=lead).status_code == 503
+    lead["marketing_opt_in"] = False
+    assert client.post("/api/leads", json=lead).status_code == 201
+    lead["kind"] = "early_access"
+    assert client.post("/api/leads", json=lead).status_code == 503
+
+
+def test_early_access_consent_has_unsubscribe_link_for_all_matching_leads_and_account(client, lead_mailer):
+    headers, _, email = _signup(client, "homeowner", marketing_opt_in=True)
+    payload = {"kind": "early_access", "name": "Email Test", "email": email, "consent": True}
+    for kind in ("early_access", "bidding_early_access"):
+        assert client.post("/api/leads", json={**payload, "kind": kind}).status_code == 201
+    receipt = _notifications(event="lead.early_access.ack", to=email)[-1]
+    path = re.search(r"Turn off these emails: (\S+)", receipt.body).group(1).removeprefix(settings.public_url)
+    with SessionLocal() as db:
+        leads = db.scalars(select(Lead).where(Lead.email == email)).all()
+        assert {lead.marketing_consent_version for lead in leads} == {"early_access-2026-12", "bidding_early_access-2026-12"}
+        assert all(lead.marketing_opt_in and lead.marketing_consent_at and lead.marketing_unsubscribed_at is None for lead in leads)
+    assert client.get(path).status_code == 200
+    assert client.get("/api/auth/me", headers=headers).json()["marketing_opt_in"] is True
+    assert client.post(path).status_code == 200
+    assert client.post(path).status_code == 200
+    assert client.get("/api/auth/me", headers=headers).json()["marketing_opt_in"] is False
+    with SessionLocal() as db:
+        leads = db.scalars(select(Lead).where(Lead.email == email)).all()
+        assert all(not lead.marketing_opt_in and lead.marketing_unsubscribed_at for lead in leads)
+    assert client.post("/api/leads", json=payload).status_code == 201
+    with SessionLocal() as db:
+        leads = db.scalars(select(Lead).where(Lead.email == email).order_by(Lead.id)).all()
+        assert not leads[0].marketing_opt_in and leads[0].marketing_unsubscribed_at
+        assert leads[-1].marketing_opt_in and leads[-1].marketing_unsubscribed_at is None
+    assert client.patch("/api/auth/me", json={"notify_email": False}, headers=headers).status_code == 200
+    welcome = _notifications(event="account.welcome", to=email)[-1]
+    account_path = re.search(r"Turn off these emails: (\S+)", welcome.body).group(1).removeprefix(settings.public_url)
+    assert client.post(account_path).status_code == 200
+    with SessionLocal() as db:
+        assert all(lead.marketing_unsubscribed_at for lead in db.scalars(select(Lead).where(Lead.email == email)).all())
 
 
 # ------------------------------------------------------------------- password reset
@@ -166,7 +239,7 @@ def _per_account_only(original):
     return hit
 
 
-def test_lead_form_rate_limit(client, rate_limits):
+def test_lead_form_rate_limit(client, rate_limits, lead_mailer):
     lead = {"kind": "financing", "name": "Lee", "email": "lee@homelynk.example", "consent": True}
     statuses = [client.post("/api/leads", json=lead).status_code for _ in range(11)]
     assert statuses[:10] == [201] * 10 and statuses[10] == 429
@@ -243,6 +316,7 @@ def test_smtp_email_has_one_click_unsubscribe(client, monkeypatch):
     _signup(client, "supplier", company="Test Supply")
     message = next(item[1] for item in captured if item[0] == "send")
     assert ("starttls",) in captured and ("login", "mailer") in captured
+    assert message["Reply-To"] == settings.team_email
     assert message["List-Unsubscribe-Post"] == "List-Unsubscribe=One-Click"
     assert "/api/notifications/unsubscribe?token=" in message["List-Unsubscribe"]
     assert "123 Example St, Barrie ON" in message.get_content()
@@ -279,7 +353,7 @@ def test_unsubscribe_link(client):
     assert client.get("/api/notifications/unsubscribe?token=bogus").status_code == 200
 
 
-def test_lead_sends_receipt_and_team_alert(client):
+def test_lead_sends_receipt_and_team_alert(client, lead_mailer):
     client.post(
         "/api/leads",
         json={"kind": "supplier_inquiry", "name": "Robin Shaw", "email": "robin@homelynk.example", "consent": True},
@@ -289,13 +363,84 @@ def test_lead_sends_receipt_and_team_alert(client):
     assert "Robin Shaw" in team.subject
 
 
+def test_lead_form_reports_missing_configuration_and_delivery_failure(client, lead_mailer, monkeypatch):
+    payload = {"kind": "contact", "name": "Casey", "email": f"{uuid.uuid4().hex}@homelynk.example", "consent": True}
+    monkeypatch.setattr(settings, "team_email", "")
+    unavailable = client.post("/api/leads", json=payload)
+    assert unavailable.status_code == 503
+    with SessionLocal() as db:
+        assert db.scalar(select(Lead).where(Lead.email == payload["email"])) is None
+
+    monkeypatch.setattr(settings, "team_email", "team@homelynk.example")
+
+    def fail_send(*args, **kwargs):
+        raise ConnectionError("SMTP unavailable")
+
+    monkeypatch.setattr(notifications.SmtpEmail, "send", fail_send)
+    failed = client.post("/api/leads", json=payload)
+    assert failed.status_code == 503 and "saved" in failed.json()["detail"]
+    assert _notifications(event="lead.contact.team", to="team@homelynk.example")[-1].status == "failed"
+    assert not _notifications(event="lead.contact.ack", to=payload["email"])
+
+
+def test_homeowner_lead_fee_is_accepted_then_charged_only_after_selection(client, admin, monkeypatch):
+    monkeypatch.setattr(settings, "homeowner_lead_fee", 35)
+    homeowner, owner, _ = _signup(client, "homeowner")
+    contractor, worker, _ = _signup(client, "contractor", company="Lead Fee Test", town="Orillia")
+    assert client.patch(
+        "/api/auth/me", json={"specialties": ["kitchen"], "service_area": ["Orillia"]}, headers=contractor
+    ).status_code == 200
+    assert client.patch(
+        f"/api/admin/users/{worker['id']}",
+        json={"badges": ["business", "insurance"], "insurance_expires_on": str(date.today() + timedelta(days=30))},
+        headers=admin,
+    ).status_code == 200
+    project = client.post(
+        "/api/projects", json={"project_type": "kitchen", "town": "Orillia"}, headers=homeowner
+    ).json()
+    invited = client.get(f"/api/projects/{project['id']}", headers=contractor).json()
+    assert invited["homeowner_lead_fee"] == 35 and invited["homeowner_contact"] is None
+    assert client.post(f"/api/projects/{project['id']}/match/interest", headers=contractor).status_code == 409
+    interested = client.post(
+        f"/api/projects/{project['id']}/match/interest", json={"expected_fee": 35}, headers=contractor
+    )
+    assert interested.status_code == 200
+    assert client.get("/api/auth/me", headers=contractor).json()["credit_balance"] == 0
+
+    selected = client.post(f"/api/projects/{project['id']}/match/{worker['id']}/choose", headers=homeowner)
+    assert selected.status_code == 200
+    pending = client.get(f"/api/projects/{project['id']}", headers=contractor).json()
+    assert pending["homeowner_contact"] is None and pending["homeowner_lead_fee_paid"] is False
+    assert owner["email"] not in _notifications(event="match.chosen", to=worker["email"])[-1].body
+    assert client.post(f"/api/projects/{project['id']}/match/pay", headers=contractor).status_code == 402
+    assert client.post(
+        f"/api/admin/users/{worker['id']}/credits", json={"amount": 50, "note": "Test lead credit"}, headers=admin
+    ).status_code == 200
+    paid = client.post(f"/api/projects/{project['id']}/match/pay", headers=contractor)
+    assert paid.status_code == 200 and paid.json()["homeowner_contact"]["email"] == owner["email"]
+    assert client.post(f"/api/projects/{project['id']}/match/pay", headers=contractor).status_code == 200
+    assert client.get("/api/auth/me", headers=contractor).json()["credit_balance"] == 15
+    client.delete(f"/api/projects/{project['id']}/match/{worker['id']}/choose", headers=homeowner)
+    client.post(f"/api/projects/{project['id']}/match/{worker['id']}/choose", headers=homeowner)
+    assert client.get("/api/auth/me", headers=contractor).json()["credit_balance"] == 15
+    with SessionLocal() as db:
+        assert len(db.scalars(select(CreditEntry).where(CreditEntry.user_id == worker["id"], CreditEntry.kind == "lead_fee")).all()) == 1
+
+
 # -------------------------------------------------------------------- billing (demo)
 
 
-def test_bids_need_credit(client):
-    sub, _, _ = _signup(client, "contractor", trade="electrical")
+def test_bids_need_verification_and_credit(client, admin):
+    sub, user, _ = _signup(client, "contractor", trade="electrical")
     board = client.get("/api/projects", params={"scope": "board"}, headers=sub).json()
     package = next(p for p in board if p["bid_fee"])
+    assert client.post("/api/bids", json={"project_id": package["id"], "amount": 10000}, headers=sub).status_code == 403
+    verified = client.patch(
+        f"/api/admin/users/{user['id']}",
+        json={"badges": ["business", "insurance"], "insurance_expires_on": str(date.today() + timedelta(days=30))},
+        headers=admin,
+    )
+    assert verified.status_code == 200
     response = client.post("/api/bids", json={"project_id": package["id"], "amount": 10000}, headers=sub)
     assert response.status_code == 402 and "Top up" in response.json()["detail"]
 
@@ -532,6 +677,47 @@ def test_admin_verifies_badges_and_lapsed_insurance_hides_badge(client, admin, s
     assert any(a["action"] == "user.updated" and a["target_id"] == contractor["id"] for a in audit)
 
 
+def test_document_badges_need_expiry_and_licence_expires(client, admin):
+    _, contractor, _ = _signup(client, "contractor", company="Licence Test")
+    path = f"/api/admin/users/{contractor['id']}"
+    assert client.patch(path, json={"badges": ["licence"]}, headers=admin).status_code == 422
+    expiry = date.today() + timedelta(days=1)
+    verified = client.patch(
+        path, json={"badges": ["licence", "wsib"], "licence_expires_on": str(expiry), "wsib_expires_on": str(expiry)}, headers=admin
+    )
+    assert set(verified.json()["active_badges"]) == {"licence", "wsib"}
+    expired = client.patch(
+        path, json={"licence_expires_on": str(date.today() - timedelta(days=1))}, headers=admin
+    ).json()
+    assert expired["badges"] == ["licence", "wsib"] and expired["active_badges"] == ["wsib"]
+
+
+def test_expired_verification_removes_contractor_from_new_matching(client, admin):
+    homeowner, _, _ = _signup(client, "homeowner")
+    contractor, worker, worker_email = _signup(client, "contractor", company="Expiry Test", town="Unique Test Town")
+    client.patch("/api/auth/me", json={"specialties": ["kitchen"], "service_area": ["Unique Test Town"]}, headers=contractor)
+    project = client.post(
+        "/api/projects", json={"project_type": "kitchen", "town": "Unique Test Town"}, headers=homeowner
+    ).json()
+    assert project["invited_count"] == 0
+    client.patch(
+        f"/api/admin/users/{worker['id']}",
+        json={"badges": ["business", "insurance"], "insurance_expires_on": str(date.today() + timedelta(days=30))},
+        headers=admin,
+    )
+    assert client.post(f"/api/projects/{project['id']}/match", headers=homeowner).json()["invited"] == 1
+    assert client.post(f"/api/projects/{project['id']}/match", headers=homeowner).json()["invited"] == 1
+    assert len(_notifications(event="lead.invited", to=worker_email)) == 1
+    client.post(f"/api/projects/{project['id']}/match/interest", headers=contractor)
+    client.patch(
+        f"/api/admin/users/{worker['id']}", json={"insurance_expires_on": str(date.today() - timedelta(days=1))}, headers=admin
+    )
+    summary = client.get(f"/api/projects/{project['id']}/match", headers=homeowner).json()
+    assert summary["interested"] == 0 and summary["contractors"] == []
+    assert client.get(f"/api/projects/{project['id']}", headers=homeowner).json()["interested_count"] == 0
+    assert client.post(f"/api/projects/{project['id']}/match/{worker['id']}/choose", headers=homeowner).status_code == 409
+
+
 def test_admin_deactivation_signs_user_out(client, admin):
     headers, user, email = _signup(client, "homeowner")
     me_admin = client.get("/api/auth/me", headers=admin).json()
@@ -554,7 +740,7 @@ def test_admin_creates_staff(client, admin):
     assert client.get("/api/leads", headers=token_for(client, email, "a long staff password")).status_code == 200
 
 
-def test_admin_leads_csv_escapes_formulas(client, admin):
+def test_admin_leads_csv_escapes_formulas(client, admin, lead_mailer):
     client.post(
         "/api/leads",
         json={"kind": "early_access", "name": "=HYPERLINK(evil)", "email": "csv@homelynk.example", "consent": True},
@@ -591,11 +777,16 @@ def test_admin_payments_and_notifications_lists(client, admin):
 def test_v1_database_is_stamped_and_upgraded(tmp_path):
     from alembic import command
     from alembic.config import Config
-    from sqlalchemy import create_engine, inspect, text
+    from sqlalchemy import create_engine, event, inspect, text
 
     import database
 
     engine = create_engine(f"sqlite:///{tmp_path / 'v1.db'}")
+
+    @event.listens_for(engine, "connect")
+    def enable_foreign_keys(dbapi_connection, _):
+        dbapi_connection.execute("PRAGMA foreign_keys=ON")
+
     config = Config(str(database.BASE_DIR / "alembic.ini"))
     config.attributes["configure_logger"] = False
     with engine.begin() as connection:
@@ -609,12 +800,150 @@ def test_v1_database_is_stamped_and_upgraded(tmp_path):
                 " '[]', '[]', '[]', 'pay_per_bid', 0, 0, '2026-01-01')"
             )
         )
+        connection.execute(
+            text(
+                "INSERT INTO users (id, email, password_hash, name, role, specialties, service_area, badges, plan,"
+                " credit_balance, is_sample, created_at) VALUES (42, 'supplier@homelynk.example', 'x', 'Supplier', 'supplier',"
+                " '[]', '[]', '[]', 'pay_per_bid', 0, 0, '2026-01-01')"
+            )
+        )
+        connection.execute(
+            text(
+                "INSERT INTO products (id, supplier_id, name, category, project_type, offer, status, impressions, clicks, created_at)"
+                " VALUES (101, 42, 'Existing tile', 'Tile', 'bathroom', '', 'showing', 4, 2, '2026-01-01')"
+            )
+        )
 
     database.migrate(engine)
     with engine.connect() as connection:
-        assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0002"
-        assert connection.execute(text("SELECT is_active, notify_email FROM users")).one() == (1, 1)
+        assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0003"
+        assert connection.execute(text("SELECT is_active, notify_email FROM users WHERE email = 'old@homelynk.example'")).one() == (1, 1)
         assert "credit_entries" in inspect(connection).get_table_names()
+        assert connection.execute(text("SELECT name, impressions, clicks FROM products WHERE id = 101")).one() == ("Existing tile", 4, 2)
+        assert connection.execute(text("SELECT project_type FROM product_project_types WHERE product_id = 101")).scalar() == "bathroom"
+        assert connection.execute(text("PRAGMA foreign_keys")).scalar() == 1
+        assert connection.execute(text("PRAGMA foreign_key_check")).all() == []
+    engine.dispose()
+
+
+def test_v2_upgrade_preserves_bid_ledger_and_product_placements(tmp_path):
+    from alembic import command
+    from alembic.config import Config
+    from sqlalchemy import create_engine, event, text
+
+    import database
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'v2.db'}")
+
+    @event.listens_for(engine, "connect")
+    def enable_foreign_keys(dbapi_connection, _):
+        dbapi_connection.execute("PRAGMA foreign_keys=ON")
+
+    config = Config(str(database.BASE_DIR / "alembic.ini"))
+    config.attributes["configure_logger"] = False
+    with database.migration_connection(engine) as connection:
+        config.attributes["connection"] = connection
+        command.upgrade(config, "0002")
+        connection.execute(text(
+            "INSERT INTO users (id, email, password_hash, name, role, specialties, service_area, badges, plan,"
+            " credit_balance, is_sample, created_at) VALUES"
+            " (1, 'supplier@example.test', 'x', 'Supplier', 'supplier', '[]', '[]', '[]', 'pay_per_bid', 0, 0, '2026-01-01'),"
+            " (2, 'sub@example.test', 'x', 'Sub', 'contractor', '[]', '[]', '[]', 'pay_per_bid', 40, 0, '2026-01-01')"
+        ))
+        connection.execute(text(
+            "INSERT INTO products (id, supplier_id, name, category, project_type, offer, status, impressions, clicks, created_at)"
+            " VALUES (101, 1, 'Existing tile', 'Tile', 'bathroom', '', 'showing', 4, 2, '2026-01-01')"
+        ))
+        connection.execute(text(
+            "INSERT INTO projects (id, owner_id, kind, title, town, description, status, flagged_by, created_at, updated_at)"
+            " VALUES (201, 2, 'trade_package', 'Existing package', 'Barrie', '', 'open', '[]', '2026-01-01', '2026-01-01')"
+        ))
+        connection.execute(text(
+            "INSERT INTO bids (id, project_id, bidder_id, amount, message, fee, fee_credited, status, created_at)"
+            " VALUES (301, 201, 2, 4000, '', 10, 0, 'submitted', '2026-01-01')"
+        ))
+        connection.execute(text(
+            "INSERT INTO credit_entries (id, user_id, kind, amount, balance_after, bid_id, note, created_at)"
+            " VALUES (401, 2, 'bid_fee', -10, 40, 301, 'Existing fee', '2026-01-01')"
+        ))
+
+    database.migrate(engine)
+    with engine.connect() as connection:
+        assert connection.execute(text("SELECT project_id, bid_id, amount FROM credit_entries WHERE id = 401")).one() == (201, 301, -10)
+        assert connection.execute(text("SELECT project_type FROM product_project_types WHERE product_id = 101")).scalar() == "bathroom"
+        assert connection.execute(text("PRAGMA foreign_keys")).scalar() == 1
+        assert connection.execute(text("PRAGMA foreign_key_check")).all() == []
+    with database.migration_connection(engine) as connection:
+        config.attributes["connection"] = connection
+        command.downgrade(config, "0002")
+    with engine.connect() as connection:
+        assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0002"
+        assert connection.execute(text("SELECT project_type FROM products WHERE id = 101")).scalar() == "bathroom"
+        assert connection.execute(text("SELECT bid_id, amount FROM credit_entries WHERE id = 401")).one() == (301, -10)
+        assert connection.execute(text("PRAGMA foreign_key_check")).all() == []
+    engine.dispose()
+
+
+@pytest.mark.parametrize(
+    ("changed", "message"),
+    [
+        ("account_consent", "account email consent"),
+        ("licence", "licence verification"),
+        ("lead_fee", "homeowner lead fee"),
+        ("refund", "bid refund history"),
+        ("placements", "additional product placements"),
+    ],
+)
+def test_v3_downgrade_refuses_to_discard_new_data(tmp_path, changed, message):
+    from alembic import command
+    from alembic.config import Config
+    from sqlalchemy import create_engine, event, text
+    from sqlalchemy.orm import Session
+
+    import database
+    from models import Match, Product, ProductProjectType, Project
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'v3.db'}")
+
+    @event.listens_for(engine, "connect")
+    def enable_foreign_keys(dbapi_connection, _):
+        dbapi_connection.execute("PRAGMA foreign_keys=ON")
+
+    database.migrate(engine)
+    with Session(engine) as db:
+        homeowner = User(email="owner@example.test", password_hash="x", name="Owner", role="homeowner")
+        contractor = User(email="sub@example.test", password_hash="x", name="Sub", role="contractor")
+        supplier = User(email="supplier@example.test", password_hash="x", name="Supplier", role="supplier")
+        project = Project(owner=homeowner, kind="homeowner", title="Kitchen", town="Barrie")
+        match = Match(project=project, contractor=contractor, status="interested")
+        product = Product(
+            supplier=supplier, name="Tile", category="Tile", project_type="kitchen",
+            placements=[ProductProjectType(project_type="kitchen")],
+        )
+        db.add_all([project, match, product])
+        db.flush()
+        if changed == "account_consent":
+            homeowner.marketing_opt_in = True
+        elif changed == "licence":
+            contractor.licence_expires_on = date(2030, 1, 1)
+        elif changed == "lead_fee":
+            match.lead_fee = 0
+        elif changed == "refund":
+            db.add(CreditEntry(user_id=contractor.id, kind="refund", amount=10, balance_after=10, project_id=project.id))
+        else:
+            product.placements.append(ProductProjectType(project_type="bathroom"))
+        db.commit()
+
+    config = Config(str(database.BASE_DIR / "alembic.ini"))
+    config.attributes["configure_logger"] = False
+    with pytest.raises(RuntimeError, match=message):
+        with database.migration_connection(engine) as connection:
+            config.attributes["connection"] = connection
+            command.downgrade(config, "0002")
+    with engine.connect() as connection:
+        assert connection.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0003"
+        assert connection.execute(text("PRAGMA foreign_keys")).scalar() == 1
+        assert connection.execute(text("PRAGMA foreign_key_check")).all() == []
     engine.dispose()
 
 

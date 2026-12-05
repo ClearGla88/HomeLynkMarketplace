@@ -24,6 +24,7 @@ const LEAD_KIND = {
   pm_consultation: "PM consultation",
   bidding_early_access: "Bidding early access",
   supplier_inquiry: "Supplier inquiry",
+  contact: "Contact request",
 };
 const LEAD_KIND_OPTIONS = Object.entries(LEAD_KIND).map(([value, label]) => ({ value, label }));
 
@@ -137,6 +138,7 @@ function UserCard({ initial, me }) {
     badges: initial.badges,
     insurance_expires_on: initial.insurance_expires_on || "",
     wsib_expires_on: initial.wsib_expires_on || "",
+    licence_expires_on: initial.licence_expires_on || "",
   });
   const [credit, setCredit] = useState({ amount: "", note: "" });
   const [busy, setBusy] = useState(null);
@@ -152,6 +154,7 @@ function UserCard({ initial, me }) {
         badges: updated.badges,
         insurance_expires_on: updated.insurance_expires_on || "",
         wsib_expires_on: updated.wsib_expires_on || "",
+        licence_expires_on: updated.licence_expires_on || "",
       });
       setNotice({ tone: "success", text: success });
       return true;
@@ -174,6 +177,7 @@ function UserCard({ initial, me }) {
             badges: verify.badges,
             insurance_expires_on: verify.insurance_expires_on || null,
             wsib_expires_on: verify.wsib_expires_on || null,
+            licence_expires_on: verify.licence_expires_on || null,
           },
         }),
       "Verification saved. The contractor is emailed about new badges.",
@@ -233,7 +237,7 @@ function UserCard({ initial, me }) {
           {contractor && <BadgeList badges={user.active_badges} />}
           {lapsed.length > 0 && (
             <p className={styles.meta}>
-              Hidden because a document lapsed: {lapsed.map((b) => BADGE_LABEL[b] || b).join(", ")}
+              Hidden because a document expired or has no expiry date: {lapsed.map((b) => BADGE_LABEL[b] || b).join(", ")}
             </p>
           )}
         </div>
@@ -274,6 +278,12 @@ function UserCard({ initial, me }) {
                   type="date"
                   value={verify.wsib_expires_on}
                   onChange={(value) => setVerify((v) => ({ ...v, wsib_expires_on: value }))}
+                />
+                <FormField
+                  label="Licence valid until"
+                  type="date"
+                  value={verify.licence_expires_on}
+                  onChange={(value) => setVerify((v) => ({ ...v, licence_expires_on: value }))}
                 />
               </div>
               <div>
@@ -470,7 +480,9 @@ function PackageRow({ initial, onChanged }) {
     const text =
       action === "approve"
         ? "Put this package back on the bid board?"
-        : "Close this package? It comes off the bid board and can't take bids.";
+        : action === "confirm-low-price"
+          ? "Confirm the price issue and return eligible bid fees as credit? The package will stay on hold."
+          : "Close this package? It comes off the bid board and can't take bids.";
     if (!window.confirm(text)) return;
     setBusy(action);
     setError("");
@@ -519,6 +531,11 @@ function PackageRow({ initial, onChanged }) {
             Approve and re-list
           </Button>
         )}
+        {pkg.status === "held" && pkg.flag_count > 0 && (
+          <Button size="sm" variant="outline-accent" loading={busy === "confirm-low-price"} onClick={() => act("confirm-low-price")}>
+            Confirm low price &amp; credit bids
+          </Button>
+        )}
         {(pkg.status === "held" || pkg.status === "open") && (
           <Button size="sm" variant="ghost" loading={busy === "close"} onClick={() => act("close")}>
             Close package
@@ -540,7 +557,7 @@ function Packages({ onChanged }) {
       <PageHeader
         eyebrow="Admin"
         title="Trade packages"
-        sub="Packages pulled off the bid board because subs flagged the price range, or because it failed the fair-price check. Bid fees on held packages were already refunded as credit."
+        sub="Review held packages. When a flagged price issue is confirmed, return eligible bid fees as credit."
       />
       <div className={styles.toolbar}>
         <FormField
@@ -593,6 +610,13 @@ function leadSummary(lead) {
     .join(" · ");
 }
 
+function marketingConsentLabel(lead) {
+  if (!lead.marketing_consent_at || !lead.marketing_consent_version) return "Consent details unavailable";
+  if (lead.marketing_consent_version.startsWith("early_access-")) return "Opted in to launch and early access";
+  if (lead.marketing_consent_version.startsWith("bidding_early_access-")) return "Opted in to bidding updates";
+  return "Opted in to updates";
+}
+
 function Leads() {
   const [kind, setKind] = useState("");
   const leads = useApi(`/api/admin/leads${kind ? `?kind=${kind}` : ""}`);
@@ -630,7 +654,13 @@ function Leads() {
                   <div className={styles.adminUserHead}>
                     <h2 className={styles.cardTitle}>{lead.name}</h2>
                     <StatusPill tone="muted">{LEAD_KIND[lead.kind] || lead.kind}</StatusPill>
-                    {lead.marketing_opt_in && <StatusPill tone="success">Opted in to updates</StatusPill>}
+                    {lead.marketing_unsubscribed_at ? (
+                      <StatusPill tone="muted">Unsubscribed from marketing</StatusPill>
+                    ) : lead.marketing_opt_in ? (
+                      <StatusPill tone={lead.marketing_consent_at && lead.marketing_consent_version ? "success" : "muted"}>
+                        {marketingConsentLabel(lead)}
+                      </StatusPill>
+                    ) : null}
                   </div>
                   <p className={styles.meta}>{[lead.town, leadSummary(lead)].filter(Boolean).join(" · ")}</p>
                 </div>

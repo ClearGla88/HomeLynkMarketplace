@@ -57,6 +57,8 @@ class SmtpEmail:
         name, address = parseaddr(settings.email_from)
         message["From"] = formataddr((name, address))
         message["To"] = to
+        if settings.team_email:
+            message["Reply-To"] = settings.team_email
         message["Subject"] = subject
         message["Message-ID"] = make_msgid(domain=address.split("@")[-1] or None)
         if unsubscribe_url:

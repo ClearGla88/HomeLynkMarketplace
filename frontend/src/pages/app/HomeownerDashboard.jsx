@@ -71,6 +71,8 @@ function ProjectCard({ project, onChanged }) {
   const [busyId, setBusyId] = useState(null);
   const [error, setError] = useState("");
   const [closing, setClosing] = useState(false);
+  const [matching, setMatching] = useState(false);
+  const [matchMessage, setMatchMessage] = useState("");
 
   const data = summary || matches.data;
   const chosenCount = data?.chosen ?? project.chosen_count;
@@ -104,6 +106,27 @@ function ProjectCard({ project, onChanged }) {
     }
   }
 
+  async function findMoreContractors() {
+    setMatching(true);
+    setError("");
+    setMatchMessage("");
+    const previousCount = (data?.invited ?? project.invited_count) + interested;
+    try {
+      const result = await api(`/api/projects/${project.id}/match`, { method: "POST" });
+      setSummary(result);
+      setMatchMessage(
+        result.invited + result.interested > previousCount
+          ? "More contractors have been invited. They'll appear here if they're interested."
+          : "No additional matches found right now. Try again later.",
+      );
+      onChanged();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setMatching(false);
+    }
+  }
+
   let pill = <StatusPill tone="accent">Matching contractors</StatusPill>;
   if (project.status === "closed") pill = <StatusPill tone="muted">Closed</StatusPill>;
   else if (chosenCount > 0) pill = <StatusPill tone="success">{chosenCount} of 3 chosen</StatusPill>;
@@ -128,6 +151,7 @@ function ProjectCard({ project, onChanged }) {
       </header>
 
       {error && <Notice tone="error" className={styles.section}>{error}</Notice>}
+      {matchMessage && <Notice className={styles.section}>{matchMessage}</Notice>}
 
       {project.status === "closed" ? (
         <div className={styles.waiting}>This project is closed. Contractors can't see it or show interest.</div>
@@ -135,7 +159,7 @@ function ProjectCard({ project, onChanged }) {
         <div className={styles.waiting}>
           {project.invited_count > 0
             ? "We're matching your project with verified contractors. They'll show up here, and we'll email you, as soon as one is interested."
-            : "No verified contractors cover this project type in your town yet. We'll keep looking and show them here."}
+            : "No verified contractors cover this project type in your town yet. Try finding more contractors as they join."}
         </div>
       ) : (
         <>
@@ -160,15 +184,22 @@ function ProjectCard({ project, onChanged }) {
 
       <footer className={styles.cardFoot}>
         <span>Posted {timeAgo(project.created_at)}</span>
-        {project.status === "closed" ? (
-          <button type="button" className={styles.textButton} onClick={() => setStatus("open")} disabled={closing}>
-            Re-open project
-          </button>
-        ) : (
-          <button type="button" className={styles.textButton} onClick={() => setStatus("closed")} disabled={closing}>
-            Close project
-          </button>
-        )}
+        <div className={styles.rowActions}>
+          {project.status === "open" && chosenCount < 3 && (
+            <button type="button" className={styles.textButton} onClick={findMoreContractors} disabled={matching}>
+              {matching ? "Checking…" : "Find more contractors"}
+            </button>
+          )}
+          {project.status === "closed" ? (
+            <button type="button" className={styles.textButton} onClick={() => setStatus("open")} disabled={closing}>
+              Re-open project
+            </button>
+          ) : (
+            <button type="button" className={styles.textButton} onClick={() => setStatus("closed")} disabled={closing}>
+              Close project
+            </button>
+          )}
+        </div>
       </footer>
     </article>
   );
@@ -296,7 +327,7 @@ function PostProject({ onPosted }) {
         state: {
           flash: invited
             ? `“${created.title}” is posted. We invited ${plural(invited, "verified contractor")} who do this work in ${created.town}.`
-            : `“${created.title}” is posted. We'll match it as soon as a verified contractor covers ${created.town}.`,
+            : `“${created.title}” is posted. Use Find more contractors to check for verified contractors in ${created.town}.`,
         },
       });
     } catch (err) {
@@ -349,7 +380,7 @@ function PostProject({ onPosted }) {
             onChange={set("title")}
             optional
             span={2}
-            hint="Leave it blank and we'll name it for you."
+            hint="Leave it blank and we'll name it for you. Don't include contact details."
           />
           <FormField
             label="Describe the job"
@@ -358,6 +389,7 @@ function PostProject({ onPosted }) {
             value={form.description}
             onChange={set("description")}
             span={2}
+            hint="Invited contractors can read this. Don't include your address or contact details here."
           />
           <FormField label="Budget" type="select" options={BUDGET_RANGES} value={form.budget} onChange={set("budget")} />
           <FormField
@@ -374,7 +406,7 @@ function PostProject({ onPosted }) {
             value={form.town}
             onChange={set("town")}
             error={errors.town}
-            hint="We only share your exact address with the contractors you choose."
+            hint="Your town helps us find contractors; only those you choose can see your contact details."
           />
         </div>
         {message && (

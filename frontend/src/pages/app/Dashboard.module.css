@@ -650,6 +650,24 @@
   border-radius: var(--radius);
 }
 
+.placementEditor {
+  grid-column: 1 / -1;
+  font-size: 0.8rem;
+}
+
+.placementEditor summary {
+  cursor: pointer;
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+.placementEditor form {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  margin-top: 12px;
+}
+
 .productThumb {
   width: 64px;
   height: 52px;

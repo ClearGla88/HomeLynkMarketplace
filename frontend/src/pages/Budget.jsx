@@ -1,4 +1,4 @@
-import { AirVent, ArrowRight, Bath, CookingPot, DoorOpen, Fence, House, Info, Lock, Sofa, SquarePlus } from "lucide-react";
+import { AirVent, Bath, CookingPot, DoorOpen, Fence, House, Info, Lock, Sofa, SquarePlus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import Button from "../components/Button.jsx";
@@ -9,7 +9,7 @@ import FormField from "../components/FormField.jsx";
 import Hero from "../components/Hero.jsx";
 import SectionHeader from "../components/SectionHeader.jsx";
 import Segmented from "../components/Segmented.jsx";
-import { api, assetUrl } from "../lib/api.js";
+import SupplierCard from "../components/SupplierCard.jsx";
 import { useAuth } from "../lib/auth.jsx";
 import cx from "../lib/cx.js";
 import { money, parseAmount } from "../lib/format.js";
@@ -71,59 +71,19 @@ function StepHeader({ number, title, sub }) {
   );
 }
 
-function SupplierCard({ product, slot }) {
-  if (product) {
-    const openOffer = async () => {
-      try {
-        await api(`/api/products/${product.id}/click`, { method: "POST" });
-      } catch {
-        /* counting the click is best-effort */
-      }
-    };
-    return (
-      <Card className={styles.supplier}>
-        <div className={styles.supplierHead}>
-          {product.logo_url ? (
-            <img src={assetUrl(product.logo_url)} alt="" loading="lazy" decoding="async" width="40" height="40" className={styles.supplierLogo} />
-          ) : (
-            <span className={styles.supplierMark}>{product.supplier.initials}</span>
-          )}
-          <div>
-            <p className={styles.supplierCategory}>{product.category}</p>
-            <p className={styles.supplierName}>{product.name}</p>
-          </div>
-        </div>
-        {product.offer && <p className={styles.supplierOffer}>{product.offer}</p>}
-        <p className={styles.supplierBody}>
-          {product.supplier.company}
-          {product.supplier.is_sample ? " (sample)" : ""}
-        </p>
-        {product.link_url ? (
-          <a href={product.link_url} target="_blank" rel="noopener noreferrer sponsored" className={styles.supplierLink} onClick={openOffer}>
-            View offer <ArrowRight size={14} aria-hidden="true" />
-          </a>
-        ) : (
-          <span className={styles.supplierLinkMuted}>Offer details coming soon</span>
-        )}
-      </Card>
-    );
-  }
-  const [category, offer] = slot;
+function BudgetHero() {
   return (
-    <Card className={styles.supplier}>
-      <div className={styles.supplierHead}>
-        <span className={cx(styles.supplierMark, styles.supplierMarkEmpty)}>{category.slice(0, 2).toUpperCase()}</span>
-        <div>
-          <p className={styles.supplierCategory}>{category}</p>
-          <p className={styles.supplierName}>Your business here</p>
-        </div>
-      </div>
-      <p className={styles.supplierOffer}>{offer}</p>
-      <p className={styles.supplierBody}>Example placement. A partner for this category would appear here.</p>
-      <a href="/suppliers#partner" className={styles.supplierLink}>
-        Learn more <ArrowRight size={14} aria-hidden="true" />
-      </a>
-    </Card>
+    <Hero
+      photo="budget-hero"
+      photoAlt="Bright, newly renovated living space"
+      eyebrow="Budget planner · Barrie & Simcoe County"
+      title={
+        <>
+          Know your number <span className="accent">before you call anyone.</span>
+        </>
+      }
+      lead="Explore a planning price range for your renovation, see whether your budget covers it, and work out a monthly payment. It's free for HomeLynk members."
+    />
   );
 }
 
@@ -186,25 +146,31 @@ function PlannerGate({ loading }) {
 
 export default function Budget() {
   const { user, status } = useAuth();
+  if (status === "unavailable") {
+    return (
+      <>
+        <BudgetHero />
+        <section className="section section--paper">
+          <div className="container">
+            <Card className={styles.signIn}>
+              <h2 className="h-sub">The budget planner is temporarily unavailable.</h2>
+              <p>Please try again later.</p>
+              <Button onClick={() => window.location.reload()}>Try again</Button>
+            </Card>
+          </div>
+        </section>
+      </>
+    );
+  }
   return (
     <>
-      <Hero
-        photo="budget-hero"
-        photoAlt="Bright, newly renovated living space"
-        eyebrow="Budget planner · Barrie & Simcoe County"
-        title={
-          <>
-            Know your number <span className="accent">before you call anyone.</span>
-          </>
-        }
-        lead="Get a realistic price range for your renovation, see whether your budget covers it, and work out a monthly payment. It takes about two minutes and it's free with a HomeLynk account."
-      />
-      {user ? <Planner /> : <PlannerGate loading={status === "loading"} />}
+      <BudgetHero />
+      {user ? <BudgetPlanner /> : <PlannerGate loading={status === "loading"} />}
     </>
   );
 }
 
-function Planner() {
+function BudgetPlanner() {
   const [params] = useSearchParams();
   const options = useApi("/api/estimate/options");
   const types = options.data?.project_types || [];
@@ -450,9 +416,9 @@ function Planner() {
           <EyebrowLabel>The fine print</EyebrowLabel>
           <h2 className={styles.sourcesTitle}>Where these numbers come from</h2>
           <p>
-            Ranges are HomeLynk planning figures for installed work (labour and materials) in Barrie and Simcoe County,
-            before contingency and HST. Every home is different, so treat them as a starting point for your budget, not a
-            quote.
+            Ranges are illustrative HomeLynk planning figures for installed work (labour and materials) in Barrie and
+            Simcoe County, before contingency and HST. They have not yet been verified against current local quotes.
+            Every home is different, so treat them as a starting point for your budget, not a quote.
           </p>
           <ul className={styles.sourceList}>
             {(options.data?.rates_table || []).map((row) => {

@@ -29,7 +29,7 @@ So HomeLynk's database, logs and any locally stored uploads live in the United S
 
 ## Deploy, step by step
 
-You need: the code merged to `main` on GitHub, access to the Render workspace **My Workspace**, and the email address of the first admin.
+You need: the code merged to `main` on GitHub, an authorized Render workspace with billing, the email address of the first admin, Aric's receiving address, SMTP credentials and a decided homeowner lead fee.
 
 1. In the [Render Dashboard](https://dashboard.render.com), open **My Workspace**, then **New > Blueprint**.
 2. Connect the GitHub repository and choose the `main` branch. Render reads `render.yaml` and lists what it will create: the web service `homelynk` and the database `homelynk-db`.
@@ -37,8 +37,12 @@ You need: the code merged to `main` on GitHub, access to the Render workspace **
    - `HOMELYNK_BOOTSTRAP_ADMIN_EMAIL`: the first admin's email (see [First admin](#first-admin)).
    - `HOMELYNK_BOOTSTRAP_ADMIN_NAME`: their name.
    - `HOMELYNK_EMAIL_FROM`: for example `HomeLynk <no-reply@yourdomain.ca>` (blank keeps the placeholder sender).
+   - `HOMELYNK_TEAM_EMAIL`: Aric's address until the HomeLynk domain inbox is ready.
+   - `HOMELYNK_MAILING_ADDRESS`: the business mailing address used for email consent.
+   - `HOMELYNK_SMTP_HOST`, `HOMELYNK_SMTP_USER`, `HOMELYNK_SMTP_PASSWORD`: your mail provider's details.
+   - `HOMELYNK_HOMEOWNER_LEAD_FEE`: the agreed whole-dollar amount; use `0` only for an explicitly free promotion.
 
-   Leave the rest blank for now. Render only asks for these once, when the Blueprint is created; later you set them in the service's **Environment** tab ([Blueprint spec](https://render.com/docs/blueprint-spec)).
+   The Blueprint defaults to SMTP, so configure it before creating the first admin. Until SMTP and the team address are configured, public forms show an error instead of claiming to send. Until the lead fee is set, new contractor interest is disabled. Render only asks for `sync: false` variables once; later changes are made in the Environment tab ([Blueprint spec](https://render.com/docs/blueprint-spec)).
 4. Click **Apply**. Render creates the database, generates `HOMELYNK_SECRET_KEY`, builds the Docker image (frontend build, then Python dependencies; a few minutes) and starts the service. On startup HomeLynk applies the database migrations and creates the first admin.
 5. Open the service in the Dashboard. Its address is at the top, `https://homelynk.onrender.com` or similar (Render may add a suffix if the name is taken; **UNVERIFIED**). Open `<address>/api/health`. You should see:
 
@@ -63,11 +67,12 @@ From then on, every commit to `main` deploys automatically (`autoDeployTrigger: 
 | `HOMELYNK_SEED` | `0` | Never create the demo accounts (their password is published) on this database. |
 | `FORWARDED_ALLOW_IPS` | `*` | Lets uvicorn take the visitor's IP from Render's proxy headers. Read [Client IPs and rate limits](#client-ips-and-rate-limits). |
 | `HOMELYNK_PUBLIC_URL` | not set | Falls back to `RENDER_EXTERNAL_URL`, which Render sets to the service's full `onrender.com` URL ([Default environment variables](https://render.com/docs/environment-variables)). If you set it, it must be exactly that address, `https://<name>.onrender.com`, with no trailing slash (or your custom domain, later). Email links, Stripe return pages and the Stripe webhook (`HOMELYNK_PUBLIC_URL` + `/api/billing/stripe/webhook`) are built from it. |
-| `HOMELYNK_EMAIL_BACKEND` | `console` | Emails go to the service log. Switch to `smtp` (see [Email](#email)). |
-| `HOMELYNK_EMAIL_FROM`, `HOMELYNK_MAILING_ADDRESS`, `HOMELYNK_TEAM_EMAIL` | you | Sender, CASL mailing address for the email footer, where form submissions go. |
+| `HOMELYNK_EMAIL_BACKEND` | `smtp` | Configure the SMTP credentials before the first admin is created (see [Email](#email)). |
+| `HOMELYNK_EMAIL_FROM`, `HOMELYNK_MAILING_ADDRESS`, `HOMELYNK_TEAM_EMAIL` | you | Sender, CASL mailing address, and Aric's receiving/reply-to address; the team address and SMTP are required for forms. |
 | `HOMELYNK_SMTP_HOST`, `HOMELYNK_SMTP_USER`, `HOMELYNK_SMTP_PASSWORD` | you | Port 587 with STARTTLS is the default (`HOMELYNK_SMTP_PORT`, `HOMELYNK_SMTP_SECURITY`). |
 | `HOMELYNK_SMS_BACKEND` | `console` | Switch to `twilio` with `HOMELYNK_TWILIO_ACCOUNT_SID`, `HOMELYNK_TWILIO_AUTH_TOKEN`, `HOMELYNK_TWILIO_FROM`. |
 | `HOMELYNK_PAYMENTS_PROVIDER` | `demo` | Nobody is charged. Switch to `stripe` (see [Payments](#payments-stripe)). |
+| `HOMELYNK_HOMEOWNER_LEAD_FEE` | unset | Set the agreed whole-dollar fee before accepting new interest; `0` explicitly means no charge. |
 | `HOMELYNK_STRIPE_*` | you | Secret key, webhook secret, the two Pro Bidder price IDs, optional tax rate. |
 | `HOMELYNK_STORAGE_BACKEND` | `local` | **Uploads are deleted on every deploy** until you switch to `s3` (see [Uploads](#uploads-switch-to-s3)). |
 | `HOMELYNK_S3_BUCKET`, `HOMELYNK_S3_REGION`, `HOMELYNK_S3_PUBLIC_BASE_URL`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | you | Add `HOMELYNK_S3_ENDPOINT_URL` for a non-AWS store. |
@@ -81,7 +86,7 @@ Render passes the service's environment variables to the Docker build as build a
 
 **Option 1: on first startup.** With `HOMELYNK_BOOTSTRAP_ADMIN_EMAIL` set, HomeLynk checks at every startup whether an active admin exists. If none does, it creates one (named by `HOMELYNK_BOOTSTRAP_ADMIN_NAME`) and emails a link to choose a password. The link works once and expires in 72 hours. It never promotes an account that already exists.
 
-While email is still `console` (the Blueprint's default), no link is made: it would only land in the service's logs, where anyone who can read them could use it. The account is still created, so nobody else can sign up with that address. Get the link with Option 2. Once you've signed in, you can delete the two variables.
+Configure SMTP before startup. If email is still `console`, no password link is made because it would land in the service log; the account is still created, so nobody else can sign up with that address. If delivery fails, fix the email settings and use Forgot password, or get the link with Option 2 below. Do not use the console email backend in production. Once you've signed in, you can delete the two variables.
 
 **Option 2: from the Shell.** In the service's **Shell** tab (paid plans only; Starter qualifies ([SSH and Shell](https://render.com/docs/ssh))):
 
@@ -98,7 +103,8 @@ Do these in order. Each one is a few environment variables; saving them redeploy
 ### Email
 
 1. Pick a provider (Postmark, SendGrid, Amazon SES, Mailgun...) and verify your sending domain there (SPF, DKIM, DMARC).
-2. Set `HOMELYNK_EMAIL_BACKEND=smtp`, `HOMELYNK_SMTP_HOST`, `HOMELYNK_SMTP_USER`, `HOMELYNK_SMTP_PASSWORD`, `HOMELYNK_EMAIL_FROM` and `HOMELYNK_MAILING_ADDRESS`. Use port 587 (STARTTLS, the default) or 465 (`HOMELYNK_SMTP_SECURITY=ssl`). Both work on paid instances; port 25 is blocked on every plan ([Render](https://render.com/articles/can-i-send-email-over-smtp-from-render)).
+2. Set `HOMELYNK_EMAIL_BACKEND=smtp`, `HOMELYNK_SMTP_HOST`, `HOMELYNK_SMTP_USER`, `HOMELYNK_SMTP_PASSWORD`, `HOMELYNK_EMAIL_FROM`, `HOMELYNK_TEAM_EMAIL` (Aric's current address) and `HOMELYNK_MAILING_ADDRESS`. Use port 587 (STARTTLS, the default) or 465 (`HOMELYNK_SMTP_SECURITY=ssl`). Both work on paid instances; port 25 is blocked on every plan ([Render](https://render.com/articles/can-i-send-email-over-smtp-from-render)).
+3. Submit each public form and confirm Aric receives it; verify that replying to a welcome email reaches the team. Ask counsel to review the consent copy and legal pages before launch.
 
 ### Payments (Stripe)
 
@@ -113,6 +119,7 @@ Do these in order. Each one is a few environment variables; saving them redeploy
 3. Set those, plus `HOMELYNK_PAYMENTS_PROVIDER=stripe`.
 4. In Stripe, turn on the customer portal (it backs the "Stripe billing portal" link on the plan page).
 5. Run a test top-up and a Pro Bidder subscription. For real payments, repeat with the live key and `--live`.
+6. Set `HOMELYNK_HOMEOWNER_LEAD_FEE` to the agreed amount, then test interest, selection, payment and contact access.
 
 ### Uploads: switch to S3
 

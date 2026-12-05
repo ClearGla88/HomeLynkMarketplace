@@ -2,16 +2,18 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from html import escape
 
 import jwt
 from fastapi import APIRouter, Depends
 from fastapi.responses import HTMLResponse
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 import audit
 from database import get_db
-from models import User
+from models import Lead, User
 from security import decode_token
 from settings import settings
 
@@ -24,6 +26,7 @@ def _page(title: str, body: str, with_button: bool = False) -> HTMLResponse:
     html = f"""<!doctype html>
 <html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{escape(title)} · HomeLynk</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@700&amp;family=Public+Sans:wght@400;600;700&amp;display=swap">
 <style>
 body{{margin:0;min-height:100vh;display:grid;place-items:center;background:#f4f4f3;color:#141414;
 font:16px/1.6 "Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif}}
@@ -43,6 +46,25 @@ def _user_for(token: str, db: Session) -> User | None:
         return db.get(User, int(payload["sub"]))
     except (jwt.PyJWTError, KeyError, ValueError, TypeError):
         return None
+
+
+def _lead_for(token: str, db: Session) -> Lead | None:
+    try:
+        payload = decode_token(token, "lead-unsubscribe")
+        return db.get(Lead, int(payload["sub"]))
+    except (jwt.PyJWTError, KeyError, ValueError, TypeError):
+        return None
+
+
+def _revoke_lead_marketing(db: Session, email: str) -> int:
+    now = datetime.now(timezone.utc)
+    revoked = 0
+    for lead in db.scalars(select(Lead).where(Lead.email == email.lower())):
+        if lead.marketing_opt_in or lead.marketing_unsubscribed_at is None:
+            lead.marketing_opt_in = False
+            lead.marketing_unsubscribed_at = lead.marketing_unsubscribed_at or now
+            revoked += 1
+    return revoked
 
 
 @router.get("/unsubscribe", response_class=HTMLResponse)
@@ -67,11 +89,43 @@ def unsubscribe(token: str, db: Session = Depends(get_db)) -> HTMLResponse:
     user = _user_for(token, db)
     if user is None:
         return _page("That link didn't work", "The unsubscribe link is invalid. Change your email settings after logging in.")
-    if user.notify_email:
+    changed = user.notify_email or user.marketing_opt_in
+    revoked = _revoke_lead_marketing(db, user.email)
+    if changed or revoked:
         user.notify_email = False
+        user.marketing_opt_in = False
         audit.record(db, user, "notifications.unsubscribed", "user", user.id, channel="email")
         db.commit()
     return _page(
         "You're unsubscribed",
         "HomeLynk won't send you notification emails. You can turn them back on any time in your account settings.",
     )
+
+
+@router.get("/unsubscribe-lead", response_class=HTMLResponse)
+def confirm_lead_unsubscribe(token: str, db: Session = Depends(get_db)) -> HTMLResponse:
+    lead = _lead_for(token, db)
+    if lead is None:
+        return _page("That link didn't work", "The unsubscribe link is invalid. Contact HomeLynk for help.")
+    return _page(
+        "Stop HomeLynk marketing emails?",
+        f"We'll stop sending marketing emails to {escape(lead.email)}.",
+        with_button=True,
+    )
+
+
+@router.post("/unsubscribe-lead", response_class=HTMLResponse)
+def unsubscribe_lead(token: str, db: Session = Depends(get_db)) -> HTMLResponse:
+    lead = _lead_for(token, db)
+    if lead is None:
+        return _page("That link didn't work", "The unsubscribe link is invalid. Contact HomeLynk for help.")
+    revoked = _revoke_lead_marketing(db, lead.email)
+    user = db.scalar(select(User).where(User.email == lead.email.lower()))
+    changed = bool(user and user.marketing_opt_in)
+    if user and user.marketing_opt_in:
+        user.marketing_opt_in = False
+        audit.record(db, user, "marketing.unsubscribed", "user", user.id)
+    if revoked or changed:
+        audit.record(db, None, "marketing.unsubscribed", "lead", lead.id)
+        db.commit()
+    return _page("You're unsubscribed", "HomeLynk won't send you marketing emails.")

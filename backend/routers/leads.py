@@ -2,25 +2,29 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Query, status
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from database import get_db
 from models import Lead, User
-from notifications import notify_team, queue_email, schedule
+from notifications import link, notify_team, queue_email, schedule, send_one
 from ratelimit import limit_by_ip
 from schemas import LeadAck, LeadCreate, LeadOut
-from security import require_role
+from security import create_lead_unsubscribe_token, require_role
+from settings import settings
 
 router = APIRouter(prefix="/api/leads", tags=["leads"])
 
 THANK_YOU = {
     "early_access": "We'll email you as soon as HomeLynk opens in your area.",
-    "financing": "Thanks. A HomeLynk financing partner will contact you about your project.",
+    "financing": "Thanks. We'll review your request and follow up about connecting you with a financing partner.",
     "pm_consultation": "Thanks. We'll call you to talk through your project.",
     "bidding_early_access": "Thanks. We'll be in touch before bidding opens in your area.",
     "supplier_inquiry": "Thanks. We'll get back to you about placements.",
+    "contact": "Thanks. We'll get back to you about your request.",
 }
 
 
@@ -30,6 +34,7 @@ KIND_LABEL = {
     "pm_consultation": "Project management consultation",
     "bidding_early_access": "Sub-trade bidding early access",
     "supplier_inquiry": "Supplier placement inquiry",
+    "contact": "Contact request",
 }
 
 
@@ -43,6 +48,14 @@ def create_lead(body: LeadCreate, background: BackgroundTasks, db: Session = Dep
     if body.website:
         # Honeypot filled in: almost certainly a bot. Answer normally, store nothing.
         return LeadAck(message=THANK_YOU[body.kind])
+    if settings.email_backend != "smtp" or not settings.smtp_host or not settings.team_email:
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "We can't send your request right now. Please try again later.",
+        )
+    email_signup = body.kind in ("early_access", "bidding_early_access")
+    if (body.marketing_opt_in or email_signup) and not settings.mailing_address.strip():
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Email updates aren't available yet.")
     lead = Lead(
         kind=body.kind,
         name=body.name,
@@ -51,33 +64,41 @@ def create_lead(body: LeadCreate, background: BackgroundTasks, db: Session = Dep
         town=body.town or None,
         details=body.details,
         consent=body.consent,
-        marketing_opt_in=body.marketing_opt_in,
+        marketing_opt_in=body.marketing_opt_in or email_signup,
+        marketing_consent_at=datetime.now(timezone.utc) if body.marketing_opt_in or email_signup else None,
+        marketing_consent_version=(f"{body.kind}-2026-12" if email_signup else "form-updates-2026-12") if body.marketing_opt_in or email_signup else None,
     )
     db.add(lead)
     db.flush()
     label = KIND_LABEL[body.kind]
-    queued = [
-        # They ticked the consent box asking us to contact them, so a receipt is expected.
-        queue_email(
-            db,
-            to=lead.email,
-            subject=f"HomeLynk: {label.lower()} received",
-            body=f"Hi {lead.name.split()[0]},\n\n{THANK_YOU[body.kind]}\n\nIf you didn't fill in a HomeLynk form, you can ignore this email.",
-            event=f"lead.{body.kind}.ack",
-            reason="You're getting this because you filled in a form on HomeLynk.",
-        )
-    ]
     details = "\n".join(
         f"{key}: {', '.join(value) if isinstance(value, list) else value}" for key, value in (lead.details or {}).items()
     )
-    queued += notify_team(
+    team = notify_team(
         db,
         event=f"lead.{body.kind}.team",
         subject=f"New lead: {label} from {lead.name}",
         body=f"{label}\n\nName: {lead.name}\nEmail: {lead.email}\nPhone: {lead.phone or '-'}\nTown: {lead.town or '-'}\n\n{details}",
     )
     db.commit()
-    schedule(background, queued)
+    send_one(db, team[0])
+    if team[0].status != "sent":
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "Your request was saved, but we couldn't email it to our team. Please try again later.",
+        )
+    receipt = queue_email(
+        db,
+        to=lead.email,
+        subject=f"HomeLynk: {label.lower()} received",
+        body=f"Hi {lead.name.split()[0]},\n\n{THANK_YOU[body.kind]}\n\nIf you didn't fill in a HomeLynk form, you can ignore this email.",
+        event=f"lead.{body.kind}.ack",
+        reason="You're getting this because you filled in a form on HomeLynk.",
+        unsubscribe=link(f"/api/notifications/unsubscribe-lead?token={create_lead_unsubscribe_token(lead.id)}")
+        if body.marketing_opt_in or email_signup else None,
+    )
+    db.commit()
+    schedule(background, [receipt])
     return LeadAck(message=THANK_YOU[body.kind])
 
 

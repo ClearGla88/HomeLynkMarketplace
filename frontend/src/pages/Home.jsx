@@ -93,22 +93,22 @@ function SampleMatchCard() {
 const STATS = [
   ["100%", "of contractors checked for business registration and insurance"],
   ["$0", "for homeowners to post a project"],
-  ["3", "matched contractors at most, so no flood of calls"],
+  ["3", "contractors you can choose to contact, so no flood of calls"],
   ["Local", "contractors who work in Barrie and Simcoe County"],
 ];
 
 const STEPS = [
   {
     title: "Tell us about your project",
-    body: "Describe the job, your budget range and timing, and add a few photos. We ask the follow-up questions a contractor would ask, so the right people understand the job.",
+    body: "Describe the job, your budget range and timing so the right people understand the work.",
   },
   {
     title: "We match you with verified contractors",
-    body: "We connect your project with qualified contractors who do that type of work in your area. You see their credentials, reviews, a short video and write-ups of past projects.",
+    body: "We connect your project with qualified contractors who do that type of work in your area. Review their profile details and verification badges when they show interest.",
   },
   {
     title: "Choose who you talk to",
-    body: "Pick up to three. Only they get your name, number and address. Posting is always free.",
+    body: "Pick up to three. Only they get your contact details. Posting is always free.",
   },
 ];
 
@@ -134,7 +134,7 @@ const CONTRACTOR_POINTS = [
   },
   {
     title: "Win on your work",
-    body: "Your profile shows video and full project case studies, so craftsmanship beats speed-dialing.",
+    body: "Your profile shows your experience and verification badges, so homeowners can choose who to contact.",
   },
 ];
 
@@ -152,12 +152,12 @@ const BADGES = [
   {
     icon: BadgeCheck,
     title: "Verified Licence",
-    body: "Trade licences checked where the work needs one, like ESA for electrical and TSSA for gas.",
+    body: "A reviewed licence shows a badge while its recorded expiry date is current.",
   },
   {
     icon: Star,
     title: "Customer Reviewed",
-    body: "Reviews only from homeowners who actually hired that contractor through HomeLynk.",
+    body: "A badge added after HomeLynk reviews customer feedback.",
   },
 ];
 
@@ -222,8 +222,8 @@ export default function Home() {
         }
         lead={
           <>
-            Tell us about your renovation. We match you with licensed, insured local contractors who do exactly that kind
-            of work. You see their past projects and reviews, then pick <strong>up to three</strong> to talk to.
+            Tell us about your renovation. We match you with business- and insurance-verified local contractors who do that
+            kind of work. Review their profiles, then pick <strong>up to three</strong> to talk to.
           </>
         }
         actions={
@@ -262,8 +262,8 @@ export default function Home() {
             <EyebrowLabel>For homeowners</EyebrowLabel>
             <h2 className="h-section">Matched with contractors you can trust.</h2>
             <p className={cx("lead", styles.matchedLead)}>
-              Every contractor on HomeLynk is checked before they can bid on your project: business registration,
-              liability insurance, licences where the trade needs them, and real past work.
+              We check business registration and liability insurance before contractors can bid or be matched. Licences
+              and WSIB clearances are reviewed when provided.
             </p>
             <StepList steps={STEPS} className={styles.steps} />
             <div className={styles.ctaRow}>

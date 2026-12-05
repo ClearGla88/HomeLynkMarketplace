@@ -86,7 +86,7 @@ export default function Financing() {
             Pay for your renovation <span className="accent">with a plan.</span>
           </>
         }
-        lead="See what a monthly payment could look like, compare the common ways Ontario homeowners finance a renovation, and get connected with HomeLynk's financing partners."
+        lead="See what a monthly payment could look like, compare the common ways Ontario homeowners finance a renovation, and send us a financing request."
         actions={
           <>
             <Button to="/financing#connect" arrow size="lg">
@@ -180,7 +180,7 @@ export default function Financing() {
         <div className="container">
           <SectionHeader
             eyebrow="Our financing partners"
-            title="Lenders who work with HomeLynk."
+            title="Lender partner placements."
             aside={<span className="pill pill--dark">Partner spots open</span>}
           />
           <div className={styles.lenders}>
@@ -212,8 +212,8 @@ export default function Financing() {
             <EyebrowLabel>Get connected</EyebrowLabel>
             <h2 className="h-section">Talk to a financing partner.</h2>
             <p className="lead">
-              Tell us roughly what you need. With your permission, we'll pass your contact details to a HomeLynk financing
-              partner who will get in touch.
+              Tell us roughly what you need. We'll review your request and follow up about connecting you with an
+              available financing partner, with your permission.
             </p>
             <p className="lead">We don't ask for your income, credit score or banking details here.</p>
           </div>
@@ -224,7 +224,7 @@ export default function Financing() {
             submitLabel="Get connected"
             consentLabel="I agree that HomeLynk may share my name, email, phone and town with a HomeLynk financing partner so they can contact me."
             marketingLabel="Also email me HomeLynk updates. I can unsubscribe at any time."
-            successTitle="You're connected."
+            successTitle="Request received."
           />
         </div>
       </section>
