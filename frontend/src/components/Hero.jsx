@@ -10,7 +10,7 @@ import styles from "./Hero.module.css";
  */
 export default function Hero({ photo, photoAlt = "", eyebrow, title, lead, actions, note, aside, children, className }) {
   return (
-    <section className={cx(styles.hero, className)}>
+    <section className={cx(styles.hero, className)} data-motion-hero="">
       <Photo slot={photo} alt={photoAlt} className={styles.bg} eager showIcon={false} />
       <div className={styles.overlay} aria-hidden="true" />
       <div className={cx("container", styles.inner, aside && styles.withAside)}>

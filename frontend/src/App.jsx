@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { createBrowserRouter, createRoutesFromElements, RouterProvider, Outlet, Navigate, Route } from "react-router-dom";
 import PublicLayout from "./components/layouts/PublicLayout.jsx";
 import RequireAuth from "./components/RequireAuth.jsx";
 import ScrollToHash from "./components/ScrollToHash.jsx";
@@ -36,13 +36,12 @@ function Loading() {
   );
 }
 
-export default function App() {
-  return (
-    <BrowserRouter basename={ROUTER_BASENAME}>
-      <AuthProvider>
-        <ScrollToHash />
-        <Suspense fallback={<Loading />}>
-          <Routes>
+function Root() {
+  return <AuthProvider><ScrollToHash /><Suspense fallback={<Loading />}><Outlet /></Suspense></AuthProvider>;
+}
+
+const router = createBrowserRouter(createRoutesFromElements(
+  <Route element={<Root />}>
             <Route element={<PublicLayout />}>
               <Route path="/" element={<Home />} />
               <Route path="/budget" element={<Budget />} />
@@ -113,9 +112,9 @@ export default function App() {
                 </RequireAuth>
               }
             />
-          </Routes>
-        </Suspense>
-      </AuthProvider>
-    </BrowserRouter>
-  );
+          </Route>
+), { basename: ROUTER_BASENAME });
+
+export default function App() {
+  return <RouterProvider router={router} />;
 }

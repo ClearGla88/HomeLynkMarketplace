@@ -1,5 +1,6 @@
 import { ArrowRight, BadgeCheck, Building2, ShieldCheck, Star } from "lucide-react";
 import { useState } from "react";
+import { flushSync } from "react-dom";
 import { Link, useSearchParams } from "react-router-dom";
 import Button from "../components/Button.jsx";
 import Card from "../components/Card.jsx";
@@ -23,14 +24,19 @@ const SAMPLE_CONTRACTORS = [
 
 function SampleMatchCard() {
   const [chosen, setChosen] = useState(["cr", "nb"]);
-  const toggle = (id) =>
-    setChosen((current) => {
+  const toggle = (id) => {
+    const update = () => setChosen((current) => {
       if (current.includes(id)) return current.filter((c) => c !== id);
       return current.length >= 3 ? current : [...current, id];
     });
+    // The selection stays usable without animation or browser API support.
+    if (document.startViewTransition && matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+      document.startViewTransition(() => flushSync(update));
+    } else update();
+  };
 
   return (
-    <div className={styles.match} aria-label="Example of a matched project">
+    <div data-motion-glass="" className={styles.match} aria-label="Example of a matched project">
       <div className={styles.matchHead}>
         <div>
           <p className={styles.matchEyebrow}>Sample project</p>
@@ -247,12 +253,12 @@ export default function Home() {
 
       <section className="section section--paper" id="how-it-works">
         <div className={cx("container", styles.matched)}>
-          <div className={styles.feature}>
+          <div className={styles.feature} data-motion-pin="">
             <span className={styles.featureFrame} aria-hidden="true" />
             <Photo slot="kitchen-feature" alt="Bright white kitchen with a marble island" className={styles.featurePhoto} />
             <span className={styles.featureTag}>Kitchen renovation</span>
           </div>
-          <div className={styles.matchedCopy}>
+          <div className={styles.matchedCopy} data-native-reveal="">
             <EyebrowLabel>For homeowners</EyebrowLabel>
             <h2 className="h-section">Matched with contractors you can trust.</h2>
             <p className={cx("lead", styles.matchedLead)}>
@@ -291,7 +297,7 @@ export default function Home() {
             title="Big projects deserve the right hands."
             lead="We're starting with the renovations where choosing well matters most."
           />
-          <div className={styles.categories}>
+          <div className={styles.categories} data-motion-stagger="">
             {CATEGORIES.map((category) => (
               <Link key={category.slot} to={`/budget?type=${category.type}`} className={styles.category}>
                 <Photo slot={category.slot} alt="" className={styles.categoryPhoto} />
@@ -320,7 +326,7 @@ export default function Home() {
               Apply as a founding contractor
             </Button>
           </div>
-          <div className={styles.proAside}>
+          <div className={styles.proAside} data-native-reveal="">
             <Photo slot="contractor-hands" alt="A contractor's hands planing a board" className={styles.proPhoto} />
             <blockquote className={styles.quote}>
               <p className={styles.quoteText}>
@@ -349,7 +355,7 @@ export default function Home() {
             title="“Verified” should say what was checked."
             lead="Each badge stands for one specific check, and it comes off if the document lapses."
           />
-          <div className={styles.badges}>
+          <div className={styles.badges} data-motion-stagger="">
             {BADGES.map(({ icon: Icon, title, body }) => (
               <Card key={title} className={styles.badge}>
                 <span className={styles.badgeIcon} aria-hidden="true">
