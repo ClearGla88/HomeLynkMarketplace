@@ -38,7 +38,7 @@ function Loading() {
 
 export default function App() {
   return (
-    <BrowserRouter basename={ROUTER_BASENAME} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <BrowserRouter basename={ROUTER_BASENAME}>
       <AuthProvider>
         <ScrollToHash />
         <Suspense fallback={<Loading />}>
