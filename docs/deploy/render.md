@@ -81,6 +81,8 @@ Render passes the service's environment variables to the Docker build as build a
 
 **Option 1: on first startup.** With `HOMELYNK_BOOTSTRAP_ADMIN_EMAIL` set, HomeLink checks at every startup whether an active admin exists. If none does, it creates one (named by `HOMELYNK_BOOTSTRAP_ADMIN_NAME`) and emails a link to choose a password. The link works once and expires in 72 hours. It never promotes an account that already exists.
 
+While email is still `console` (the Blueprint's default), no link is made: it would only land in the service's logs, where anyone who can read them could use it. The account is still created, so nobody else can sign up with that address. Get the link with Option 2.
+
 While `HOMELYNK_EMAIL_BACKEND` is `console`, that email, link included, is written to the service's **Logs** instead of being sent. Copy the link from there and use it right away: anyone who can read the logs could use it until then. Once you've signed in, you can delete the two variables.
 
 **Option 2: from the Shell.** In the service's **Shell** tab (paid plans only; Starter qualifies ([SSH and Shell](https://render.com/docs/ssh))):
@@ -89,7 +91,7 @@ While `HOMELYNK_EMAIL_BACKEND` is `console`, that email, link included, is writt
 python manage.py invite-admin you@example.com "Your Name"
 ```
 
-It creates the admin, or makes the account with that email an admin, and emails the set-password link. Add `--print-link` to also print the link in the Shell, for when email isn't working yet. Add more staff later from **Admin > Users & verification**.
+It creates the admin, or makes the account with that email an admin, and emails the set-password link. Add `--print-link` to also print the link in the Shell, for when email isn't working yet. While email is `console`, this is the only way to see the link: on Render the copy in the log has its token hidden (`HOMELYNK_CONSOLE_HIDE_LINKS`). Add more staff later from **Admin > Users & verification**.
 
 ## Before launch
 
