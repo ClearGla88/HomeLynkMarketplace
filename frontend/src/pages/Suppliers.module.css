@@ -13,9 +13,11 @@
   height: 44px;
   display: grid;
   place-items: center;
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent-line);
+  border-radius: var(--r-sm);
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--brand-text);
+  box-shadow: 0 0 20px -8px rgba(255, 77, 31, 0.8);
 }
 
 .placementTag {
@@ -31,7 +33,7 @@
 .placementTitle {
   margin-top: 6px;
   font-size: 1.0625rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .placementBody {
@@ -58,12 +60,29 @@
 }
 
 .mock {
+  position: relative;
   padding: 24px;
-  border-top: 4px solid var(--accent);
-  border-radius: var(--radius);
-  background: var(--ink);
-  color: #fff;
-  box-shadow: 0 40px 90px -40px rgba(10, 10, 10, 0.7);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-lg);
+  background:
+    radial-gradient(120% 60% at 100% 0%, rgba(34, 211, 238, 0.1), transparent 60%),
+    linear-gradient(180deg, rgba(12, 17, 30, 0.94), rgba(5, 7, 13, 0.94));
+  color: var(--fg-1);
+  box-shadow:
+    var(--glass-shadow),
+    0 40px 90px -40px rgba(0, 0, 0, 0.9);
+}
+
+.mock::before {
+  content: "";
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  top: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--grad-brand);
+  box-shadow: 0 0 14px rgba(255, 77, 31, 0.6);
 }
 
 .mockEyebrow {
@@ -72,14 +91,17 @@
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--muted-dark);
+  color: var(--cyan);
 }
 
 .mockRange {
   margin-top: 8px;
-  font-family: var(--font-display);
-  font-size: clamp(1.7rem, 2.6vw, 2.1rem);
-  letter-spacing: -0.035em;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: clamp(1.5rem, 2.4vw, 1.9rem);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.05em;
+  text-shadow: 0 0 24px rgba(34, 211, 238, 0.3);
 }
 
 .mockBar {
@@ -112,19 +134,19 @@
   gap: 14px;
   align-items: center;
   padding: 10px;
-  border: 1px solid var(--line-dark);
-  border-radius: var(--radius);
-  background: var(--ink-3);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-md);
+  background: rgba(255, 255, 255, 0.03);
 }
 
 .mockThumb {
   height: 60px;
-  border-radius: 6px;
+  border-radius: var(--r-xs);
 }
 
 .mockName {
   font-size: 0.875rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .mockOffer {
@@ -140,7 +162,7 @@
   margin-top: 4px;
   font-size: 0.72rem;
   font-weight: 700;
-  color: var(--accent);
+  color: var(--cyan);
 }
 
 .mockFoot {
@@ -163,13 +185,26 @@
 }
 
 .rule {
+  position: relative;
   padding-top: 18px;
-  border-top: 3px solid var(--accent);
+  border-top: 1px solid var(--glass-border);
+}
+
+.rule::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 0;
+  width: 44px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--grad-brand);
+  box-shadow: 0 0 10px rgba(255, 77, 31, 0.8);
 }
 
 .ruleTitle {
   font-size: 1rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .ruleBody {

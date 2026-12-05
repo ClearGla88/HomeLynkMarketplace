@@ -1,11 +1,14 @@
+/* App shell: glass top bar + sticky glass tab rail over the Glass Grid background. */
 .app {
   min-height: 100vh;
-  background: var(--paper);
+  background: transparent;
 }
 
+/* Preview notice: tinted HUD strip (white on flat orange failed contrast). */
 .strip {
-  background: var(--accent);
-  color: #fff;
+  background: linear-gradient(90deg, rgba(255, 77, 31, 0.2), rgba(255, 45, 120, 0.14) 55%, rgba(139, 92, 246, 0.16));
+  border-bottom: 1px solid rgba(255, 106, 61, 0.35);
+  color: var(--fg-1);
   font-size: 0.78rem;
   font-weight: 600;
   text-align: center;
@@ -13,15 +16,31 @@
 }
 
 .stripLink {
-  color: #fff;
+  color: var(--fg-1);
   text-decoration: underline;
+  text-decoration-color: var(--brand-text);
   text-underline-offset: 2px;
   white-space: nowrap;
+  border-radius: 2px;
+}
+
+.stripLink:hover {
+  color: var(--brand-text);
 }
 
 .bar {
-  background: var(--ink);
-  color: #fff;
+  position: relative;
+  background: rgba(8, 11, 20, 0.9);
+  border-bottom: 1px solid var(--glass-border);
+  color: var(--fg-1);
+}
+
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .bar {
+    background: rgba(8, 11, 20, 0.6);
+    -webkit-backdrop-filter: blur(20px) saturate(150%);
+    backdrop-filter: blur(20px) saturate(150%);
+  }
 }
 
 .barInner {
@@ -43,22 +62,24 @@
   align-items: center;
   gap: 6px;
   padding: 8px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  border-radius: 999px;
-  background: transparent;
-  color: #fff;
+  border: 1px solid var(--glass-border-strong);
+  border-radius: var(--r-pill);
+  background: var(--glass-1);
+  color: var(--fg-1);
   font-size: 0.78rem;
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
   transition:
-    border-color 0.15s var(--ease),
-    background-color 0.15s var(--ease);
+    border-color var(--dur-1) var(--ease),
+    background-color var(--dur-1) var(--ease),
+    box-shadow var(--dur-2) var(--ease);
 }
 
 .pill:hover {
-  border-color: #fff;
-  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(34, 211, 238, 0.6);
+  background: rgba(34, 211, 238, 0.06);
+  box-shadow: 0 0 18px -8px rgba(34, 211, 238, 0.8);
 }
 
 .user {
@@ -73,9 +94,12 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: var(--accent);
-  font-size: 0.78rem;
-  font-weight: 800;
+  background: var(--grad-brand);
+  color: var(--on-brand);
+  box-shadow: 0 0 16px -4px rgba(255, 77, 31, 0.75);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
   letter-spacing: 0.02em;
 }
 
@@ -89,16 +113,45 @@
 }
 
 .userMeta {
-  font-size: 0.72rem;
-  color: var(--muted-dark);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--fg-2);
 }
 
 .subnav {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: var(--ink-3);
-  border-bottom: 3px solid var(--accent);
+  background: rgba(10, 14, 24, 0.94);
+  border-bottom: 1px solid var(--glass-border);
+}
+
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .subnav {
+    background: rgba(10, 14, 24, 0.7);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    backdrop-filter: blur(18px) saturate(140%);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .bar,
+  .subnav {
+    background: var(--bg-1);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.subnav::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(34, 211, 238, 0.5) 30%, rgba(255, 77, 31, 0.55) 70%, transparent);
+  pointer-events: none;
 }
 
 .tabs {
@@ -120,19 +173,26 @@
   padding: 13px 14px;
   font-size: 0.8125rem;
   font-weight: 600;
-  color: var(--muted-dark);
+  color: var(--fg-2);
   text-decoration: none;
   white-space: nowrap;
-  transition: color 0.15s var(--ease);
+  transition: color var(--dur-1) var(--ease);
+}
+
+/* The tab rail scrolls, so draw the focus ring inside the tab where it can't be clipped. */
+.tab:focus-visible {
+  outline-offset: -3px;
+  box-shadow: none;
+  border-radius: var(--r-xs);
 }
 
 .tab:hover {
-  color: #fff;
+  color: var(--fg-1);
 }
 
 .tabActive {
-  color: #fff;
-  font-weight: 800;
+  color: var(--fg-1);
+  font-weight: 700;
 }
 
 .tabActive::after {
@@ -141,8 +201,10 @@
   left: 14px;
   right: 14px;
   bottom: 0;
-  height: 3px;
-  background: #fff;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--grad-brand);
+  box-shadow: 0 0 12px rgba(255, 77, 31, 0.85);
 }
 
 .count {
@@ -151,11 +213,13 @@
   padding: 0 6px;
   display: inline-grid;
   place-items: center;
-  border-radius: 999px;
-  background: var(--accent);
-  color: #fff;
+  border-radius: var(--r-pill);
+  background: var(--brand);
+  color: var(--on-brand);
+  font-family: var(--font-mono);
   font-size: 0.7rem;
-  font-weight: 800;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .main {

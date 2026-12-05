@@ -15,7 +15,14 @@
 }
 
 .wayManaged {
-  border: 2px solid var(--accent);
+  border-color: rgba(255, 106, 61, 0.65);
+  background:
+    radial-gradient(120% 60% at 0% 0%, rgba(255, 77, 31, 0.12), transparent 60%),
+    var(--glass-2);
+  box-shadow:
+    var(--glass-highlight),
+    0 0 0 1px rgba(255, 77, 31, 0.3),
+    0 0 44px -18px rgba(255, 77, 31, 0.75);
 }
 
 .wayTag {
@@ -28,13 +35,13 @@
 }
 
 .wayManaged .wayTag {
-  color: var(--accent);
+  color: var(--brand-text);
 }
 
 .wayTitle {
   font-family: var(--font-display);
-  font-size: clamp(1.25rem, 2vw, 1.55rem);
-  font-weight: 400;
+  font-size: clamp(1.2rem, 1.8vw, 1.45rem);
+  font-weight: var(--display-weight);
   line-height: 1.15;
   letter-spacing: -0.02em;
 }
@@ -59,7 +66,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: var(--accent);
+  color: var(--brand-text);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -95,11 +102,14 @@
 }
 
 .rateFigure {
-  font-family: var(--font-display);
-  font-size: clamp(2.4rem, 4vw, 3.2rem);
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: clamp(2.3rem, 3.8vw, 3rem);
+  font-variant-numeric: tabular-nums;
   line-height: 1;
-  letter-spacing: -0.04em;
-  color: var(--accent);
+  letter-spacing: -0.05em;
+  color: var(--brand-text);
+  text-shadow: 0 0 24px rgba(255, 77, 31, 0.5);
 }
 
 .rateLabel {
@@ -118,14 +128,17 @@
   gap: 6px;
   margin-top: 26px;
   padding: 22px 24px;
-  border: 1px solid var(--line-dark);
-  border-radius: var(--radius);
-  background: var(--ink-3);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-lg);
+  background: var(--glass-2);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-highlight);
 }
 
 .includedTitle {
   font-size: 0.875rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .includedTitle:not(:first-child) {
@@ -149,15 +162,16 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-lg);
   overflow: hidden;
-  background: var(--line);
+  background: var(--glass-border);
+  box-shadow: var(--glass-shadow);
 }
 
 .cell {
   padding: clamp(22px, 2.6vw, 32px);
-  background: #fff;
+  background: var(--bg-1);
 }
 
 .cellTag {
@@ -166,13 +180,13 @@
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--brand-text);
 }
 
 .cellTitle {
   margin-top: 8px;
   font-size: 1rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .cellBody {
@@ -190,13 +204,26 @@
 }
 
 .audience {
+  position: relative;
   padding-top: 18px;
-  border-top: 3px solid var(--accent);
+  border-top: 1px solid var(--glass-border);
+}
+
+.audience::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 0;
+  width: 44px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--grad-brand);
+  box-shadow: 0 0 10px rgba(255, 77, 31, 0.8);
 }
 
 .audienceTitle {
   font-size: 1rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .audienceBody {

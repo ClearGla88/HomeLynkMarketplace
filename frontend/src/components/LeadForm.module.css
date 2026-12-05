@@ -25,9 +25,10 @@
 .formError {
   margin-top: 18px;
   padding: 12px 14px;
-  border-radius: var(--radius-sm);
-  background: var(--accent-soft);
-  color: #b3200a;
+  border: 1px solid var(--danger-line);
+  border-radius: var(--r-sm);
+  background: var(--danger-soft);
+  color: var(--danger);
   font-size: 0.875rem;
   font-weight: 600;
 }
@@ -55,19 +56,20 @@
 }
 
 .successIcon {
-  color: var(--accent);
+  color: var(--success);
+  filter: drop-shadow(0 0 10px rgba(52, 211, 153, 0.6));
 }
 
 .successTitle {
   font-family: var(--font-display);
-  font-size: 1.5rem;
-  font-weight: 400;
+  font-size: 1.35rem;
+  font-weight: var(--display-weight);
   letter-spacing: -0.02em;
 }
 
 .successBody {
   margin-bottom: 8px;
-  color: var(--muted);
+  color: var(--fg-2);
 }
 
 @media (max-width: 560px) {

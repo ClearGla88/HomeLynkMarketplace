@@ -1,15 +1,29 @@
+/* The photo sits under a deep-space scrim strong enough that body text keeps 4.5:1 even
+   over the brightest pixels; the page grid and aurora show through above it. */
 .hero {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background: var(--ink);
-  color: #fff;
+  background: transparent;
+  color: var(--fg-1);
+}
+
+.hero::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(34, 211, 238, 0.5) 25%, rgba(255, 77, 31, 0.6) 60%, transparent);
+  pointer-events: none;
 }
 
 .bg {
   position: absolute;
   inset: 0;
   z-index: -2;
+  filter: saturate(0.75) brightness(0.85);
 }
 
 .overlay {
@@ -17,8 +31,9 @@
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(90deg, rgba(10, 10, 10, 0.94) 0%, rgba(10, 10, 10, 0.82) 38%, rgba(10, 10, 10, 0.45) 72%, rgba(10, 10, 10, 0.3) 100%),
-    linear-gradient(0deg, rgba(10, 10, 10, 0.7) 0%, rgba(10, 10, 10, 0) 38%);
+    linear-gradient(90deg, rgba(5, 7, 13, 0.96) 0%, rgba(5, 7, 13, 0.9) 45%, rgba(5, 7, 13, 0.6) 75%, rgba(5, 7, 13, 0.42) 100%),
+    linear-gradient(0deg, rgba(5, 7, 13, 0.95) 0%, rgba(5, 7, 13, 0) 45%),
+    radial-gradient(60% 80% at 85% 20%, rgba(255, 45, 120, 0.14), transparent 70%);
 }
 
 .inner {
@@ -39,7 +54,7 @@
 }
 
 .title {
-  max-width: 11.2em;
+  max-width: 12.5em;
 }
 
 .lead {
@@ -47,11 +62,11 @@
   max-width: 58ch;
   font-size: clamp(1rem, 1.3vw, 1.125rem);
   line-height: 1.65;
-  color: rgba(255, 255, 255, 0.86);
+  color: var(--fg-2);
 }
 
 .lead strong {
-  color: #fff;
+  color: var(--fg-1);
   font-weight: 700;
 }
 
@@ -64,8 +79,9 @@
 
 .note {
   margin-top: 22px;
-  font-size: 0.875rem;
-  color: rgba(255, 255, 255, 0.58);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--fg-3);
 }
 
 .aside {
@@ -79,6 +95,13 @@
 
   .aside {
     max-width: 460px;
+  }
+
+  /* Copy spans the full width here, so the scrim is uniform. */
+  .overlay {
+    background:
+      linear-gradient(180deg, rgba(5, 7, 13, 0.84) 0%, rgba(5, 7, 13, 0.9) 60%, rgba(5, 7, 13, 0.97) 100%),
+      radial-gradient(80% 50% at 90% 10%, rgba(255, 45, 120, 0.14), transparent 70%);
   }
 }
 

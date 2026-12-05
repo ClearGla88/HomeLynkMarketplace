@@ -1,7 +1,19 @@
 .footer {
-  background: var(--ink);
-  color: #fff;
-  border-top: 1px solid #1d1d1d;
+  position: relative;
+  background: rgba(2, 3, 8, 0.72);
+  color: var(--fg-1);
+  border-top: 1px solid var(--glass-border);
+}
+
+.footer::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 77, 31, 0.6) 30%, rgba(34, 211, 238, 0.5) 70%, transparent);
+  pointer-events: none;
 }
 
 .inner {
@@ -25,12 +37,13 @@
 .copy {
   font-size: 0.8125rem;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--fg-2);
 }
 
 .small {
-  font-size: 0.78rem;
-  color: var(--muted-dark-2);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--fg-3);
 }
 
 .links {
@@ -42,10 +55,12 @@
 .link {
   font-size: 0.8125rem;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--fg-2);
   text-decoration: none;
+  border-radius: 2px;
+  transition: color var(--dur-1) var(--ease);
 }
 
 .link:hover {
-  color: var(--accent);
+  color: var(--cyan);
 }

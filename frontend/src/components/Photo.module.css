@@ -1,7 +1,9 @@
 .photo {
   position: relative;
   overflow: hidden;
-  background: #1a1a1a;
+  background: var(--bg-2);
+  /* tone the light placeholder art down so it sits in the dark theme */
+  filter: brightness(0.62) saturate(0.85);
 }
 
 .img {

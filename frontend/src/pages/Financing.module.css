@@ -10,10 +10,11 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-lg);
   overflow: hidden;
-  background: var(--line);
+  background: var(--glass-border);
+  box-shadow: var(--glass-shadow);
 }
 
 .option {
@@ -21,12 +22,12 @@
   flex-direction: column;
   gap: 12px;
   padding: clamp(20px, 2.4vw, 28px);
-  background: #fff;
+  background: var(--bg-1);
 }
 
 .optionName {
   font-size: 1rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.3;
 }
 
@@ -47,7 +48,7 @@
 }
 
 .good {
-  color: var(--accent);
+  color: var(--success);
 }
 
 .watch {
@@ -80,12 +81,14 @@
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  border: 1.5px solid var(--accent);
-  border-radius: 6px;
-  color: var(--accent);
+  border: 1px solid rgba(34, 211, 238, 0.55);
+  border-radius: var(--r-xs);
+  background: rgba(34, 211, 238, 0.07);
+  color: var(--cyan);
+  box-shadow: 0 0 18px -6px rgba(34, 211, 238, 0.7);
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .lenderCategory {
@@ -98,13 +101,13 @@
 }
 
 .lenderName {
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .lenderOffer {
   font-size: 0.875rem;
   font-weight: 700;
-  color: var(--accent);
+  color: var(--brand-text);
 }
 
 .lenderBody {
@@ -116,8 +119,8 @@
   align-self: flex-start;
   margin-top: 4px;
   padding: 3px 8px;
-  border: 1px solid var(--line-dark-2);
-  border-radius: var(--radius-xs);
+  border: 1px dashed var(--line-dark-2);
+  border-radius: var(--r-xs);
   font-family: var(--font-mono);
   font-size: 0.6rem;
   font-weight: 600;

@@ -4,12 +4,33 @@
   padding: clamp(24px, 3vw, 36px);
 }
 
+/* Featured plan: gradient border + warm glow */
 .featured {
-  border: 2px solid var(--accent);
+  border-color: transparent;
   background:
-    linear-gradient(180deg, rgba(255, 59, 20, 0.11) 0%, rgba(255, 59, 20, 0.03) 60%),
-    var(--ink-2);
-  box-shadow: 0 30px 70px -40px rgba(255, 59, 20, 0.55);
+    radial-gradient(110% 55% at 50% 0%, rgba(255, 77, 31, 0.16), transparent 65%),
+    linear-gradient(180deg, rgba(15, 20, 34, 0.92), rgba(8, 11, 20, 0.92));
+  box-shadow:
+    var(--glass-highlight),
+    0 30px 70px -40px rgba(255, 45, 120, 0.65);
+}
+
+.featured::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: var(--grad-edge);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
 }
 
 .eyebrow {
@@ -19,50 +40,55 @@
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--brand-text);
 }
 
 .title {
   font-family: var(--font-display);
-  font-size: 1.6rem;
-  font-weight: 400;
+  font-size: 1.35rem;
+  font-weight: var(--display-weight);
   letter-spacing: -0.025em;
-  line-height: 1.1;
+  line-height: 1.15;
 }
 
 .price {
   display: flex;
   align-items: baseline;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 16px;
 }
 
 .amount {
-  font-family: var(--font-display);
-  font-size: 3.2rem;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: clamp(2.3rem, 3.6vw, 2.9rem);
+  font-variant-numeric: tabular-nums;
   line-height: 1;
   letter-spacing: -0.04em;
+  text-shadow: 0 0 26px rgba(34, 211, 238, 0.3);
 }
 
 .period {
-  font-size: 0.9375rem;
-  color: var(--muted-dark);
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  color: var(--fg-2);
 }
 
 .priceNote {
   margin-top: 10px;
   font-size: 0.875rem;
-  color: var(--muted-dark);
+  color: var(--fg-2);
 }
 
 .priceNote strong {
-  color: #fff;
+  color: var(--fg-1);
 }
 
 .description {
   margin-top: 10px;
   font-size: 0.9375rem;
-  color: var(--muted-dark);
+  color: var(--fg-2);
 }
 
 .features {
@@ -77,5 +103,5 @@
 .footnote {
   margin-top: 18px;
   font-size: 0.8125rem;
-  color: var(--muted-dark);
+  color: var(--fg-3);
 }
