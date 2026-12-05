@@ -21,7 +21,7 @@ function activeFor(link, location) {
   return link.isActive ? link.isActive(location) : location.pathname.startsWith(link.to);
 }
 
-export default function Nav({ cta }) {
+export default function Nav({ cta, solid = false }) {
   const location = useLocation();
   const { user } = useAuth();
   const scrolled = useScrolled(12);
@@ -42,9 +42,9 @@ export default function Nav({ cta }) {
   const account = user ? { label: "Dashboard", to: ROLE_HOME[user.role] || "/" } : { label: "Log in", to: "/login" };
 
   return (
-    <header className={cx(styles.nav, (scrolled || open) && styles.solid)}>
+    <header className={cx(styles.nav, (solid || scrolled || open) && styles.solid)}>
       <div className={cx("container", styles.inner)}>
-        <Logo />
+        <Logo className={styles.logo} />
         <nav className={styles.links} aria-label="Main">
           {LINKS.map((link) => {
             const active = activeFor(link, location);
@@ -65,6 +65,10 @@ export default function Nav({ cta }) {
           <Link viewTransition to={cta.to} className={styles.cta}>
             {cta.label}
           </Link>
+        </nav>
+        <nav className={styles.mobileLinks} aria-label="Quick links">
+          <Link to="/#contractors" className={styles.link}>Contractors</Link>
+          <Link to={cta.to} className={styles.cta}>Get started</Link>
         </nav>
         <button
           type="button"

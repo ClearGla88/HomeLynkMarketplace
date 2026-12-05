@@ -62,6 +62,7 @@ class User(Base):
     badges: Mapped[list[str]] = mapped_column(JSON, default=list)  # granted by an admin after checking documents
     insurance_expires_on: Mapped[date | None] = mapped_column(Date)
     wsib_expires_on: Mapped[date | None] = mapped_column(Date)
+    licence_expires_on: Mapped[date | None] = mapped_column(Date)
 
     # Billing
     plan: Mapped[str] = mapped_column(String(20), default="pay_per_bid")
@@ -75,6 +76,9 @@ class User(Base):
     session_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     notify_email: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
     notify_sms: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    marketing_opt_in: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    marketing_consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    marketing_consent_version: Mapped[str | None] = mapped_column(String(40))
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     is_sample: Mapped[bool] = mapped_column(Boolean, default=False)
@@ -90,13 +94,16 @@ class User(Base):
         return "".join(w[0] for w in words[:2]).upper() or "?"
 
     def active_badges(self, today: date | None = None) -> list[str]:
-        """Badges that still hold: insurance and WSIB drop off once their documents lapse."""
+        """Only show document badges with a current, recorded expiry date."""
         today = today or datetime.now(timezone.utc).date()
         badges = list(self.badges or [])
-        if "insurance" in badges and self.insurance_expires_on and self.insurance_expires_on < today:
-            badges.remove("insurance")
-        if "wsib" in badges and self.wsib_expires_on and self.wsib_expires_on < today:
-            badges.remove("wsib")
+        for badge, expiry in (
+            ("insurance", self.insurance_expires_on),
+            ("wsib", self.wsib_expires_on),
+            ("licence", self.licence_expires_on),
+        ):
+            if badge in badges and (expiry is None or expiry < today):
+                badges.remove(badge)
         return badges
 
 
@@ -151,6 +158,8 @@ class Match(Base):
     contractor_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     status: Mapped[str] = mapped_column(String(20), default="invited")
     message: Mapped[str | None] = mapped_column(String(500))
+    lead_fee: Mapped[int | None] = mapped_column(Integer)
+    lead_fee_paid: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
@@ -204,6 +213,16 @@ class Product(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     supplier: Mapped[User] = relationship(back_populates="products")
+    placements: Mapped[list[ProductProjectType]] = relationship(cascade="all, delete-orphan")
+
+
+class ProductProjectType(Base):
+    """Project types in which a supplier product may appear."""
+
+    __tablename__ = "product_project_types"
+
+    product_id: Mapped[int] = mapped_column(ForeignKey("products.id", ondelete="CASCADE"), primary_key=True)
+    project_type: Mapped[str] = mapped_column(String(40), primary_key=True, index=True)
 
 
 LEAD_KINDS = (
@@ -212,6 +231,7 @@ LEAD_KINDS = (
     "pm_consultation",
     "bidding_early_access",
     "supplier_inquiry",
+    "contact",
 )
 
 
@@ -221,7 +241,7 @@ class Lead(Base):
     __tablename__ = "leads"
     __table_args__ = (
         CheckConstraint(
-            "kind IN ('early_access', 'financing', 'pm_consultation', 'bidding_early_access', 'supplier_inquiry')",
+            "kind IN ('early_access', 'financing', 'pm_consultation', 'bidding_early_access', 'supplier_inquiry', 'contact')",
             name="ck_leads_kind",
         ),
     )
@@ -235,6 +255,9 @@ class Lead(Base):
     details: Mapped[dict] = mapped_column(JSON, default=dict)
     consent: Mapped[bool] = mapped_column(Boolean)
     marketing_opt_in: Mapped[bool] = mapped_column(Boolean, default=False)
+    marketing_consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    marketing_consent_version: Mapped[str | None] = mapped_column(String(40))
+    marketing_unsubscribed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
 
 
@@ -299,8 +322,10 @@ class CreditEntry(Base):
 
     __tablename__ = "credit_entries"
     __table_args__ = (
-        CheckConstraint("kind IN ('topup', 'bid_fee', 'refund', 'adjustment')", name="ck_credit_entries_kind"),
+        CheckConstraint("kind IN ('topup', 'bid_fee', 'lead_fee', 'refund', 'adjustment')", name="ck_credit_entries_kind"),
         CheckConstraint("balance_after >= 0", name="ck_credit_entries_balance_nonnegative"),
+        UniqueConstraint("match_id", name="uq_credit_entries_match_id"),
+        UniqueConstraint("refund_of_id", name="uq_credit_entries_refund_of_id"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -309,6 +334,9 @@ class CreditEntry(Base):
     amount: Mapped[int] = mapped_column(Integer)  # signed, whole dollars
     balance_after: Mapped[int] = mapped_column(Integer)
     bid_id: Mapped[int | None] = mapped_column(ForeignKey("bids.id", ondelete="SET NULL"))
+    project_id: Mapped[int | None] = mapped_column(ForeignKey("projects.id", ondelete="SET NULL"), index=True)
+    refund_of_id: Mapped[int | None] = mapped_column(ForeignKey("credit_entries.id", ondelete="SET NULL"))
+    match_id: Mapped[int | None] = mapped_column(ForeignKey("matches.id", ondelete="SET NULL"))
     payment_id: Mapped[int | None] = mapped_column(ForeignKey("payments.id", ondelete="SET NULL"))
     actor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     note: Mapped[str] = mapped_column(String(200), default="")

@@ -6,7 +6,7 @@ Cost ranges are installed prices (labour and materials) before contingency
 and HST. They are PLANNING PLACEHOLDERS chosen so the defaults reproduce the
 figures in the approved design, for example:
 
-    basement, 900 sq ft, mid-range  ->  $57,000-$83,000 with 10% contingency + 13% HST
+    basement, 900 sq ft, mid-range  ->  $60,000-$87,000 with 15% contingency + 13% HST
     $30,000 financed at 7% for 10 years  ->  about $348/month
     $40,000 financed at 7% for 10 years  ->  about $464/month
     $60,000 construction cost  ->  $7,000 project-management fee
@@ -21,7 +21,7 @@ import math
 from dataclasses import dataclass, field
 
 HST_RATE = 0.13  # Ontario harmonized sales tax
-DEFAULT_CONTINGENCY_PCT = 10
+DEFAULT_CONTINGENCY_PCT = 15
 DEFAULT_RATE_PCT = 7.0
 DEFAULT_TERM_YEARS = 10
 DEFAULT_BUDGET = 40_000
@@ -263,19 +263,18 @@ PM_FIRST_RATE = 0.15
 PM_REST_RATE = 0.10
 PM_MIN_PROJECT = 5_000
 
-# [verify] Sub-trade bid fees by estimated contract value (midpoint of the posted range).
-# Taken from the design screenshots; the brief said "about $29 up to $99".
+# Sub-trade bid fees by estimated contract value (midpoint of the posted range).
 PAY_PER_BID_TIERS: list[tuple[str, int | None, int]] = [
     ("Under $5,000", 5_000, 10),
     ("$5,000–$25,000", 25_000, 25),
     ("$25,000–$100,000", 100_000, 49),
-    ("Over $100,000", None, 99),
+    ("Over $100,000", None, 95),
 ]
 PRO_MONTHLY = 79
 PRO_YEARLY = 790
 PRO_FREE_UP_TO = 25_000
 PRO_MID_FEE = 25  # $25,000–$100,000
-PRO_TOP_FEE = 49  # over $100,000
+PRO_TOP_FEE = 48  # over $100,000
 
 
 def round_to(value: float, step: int) -> int:
@@ -343,7 +342,7 @@ def bid_fee(contract_value: float, plan: str = "pay_per_bid") -> int:
         return 25
     if contract_value <= 100_000:
         return 49
-    return 99
+    return 95
 
 
 def contract_value(low: int, high: int) -> float:
@@ -459,6 +458,7 @@ def estimate(
         "breakdown": breakdown,
         "pm_fee_low": round_to(fee_low, 100),
         "pm_fee_high": round_to(fee_high, 100),
+        "pm_minimum_project": PM_MIN_PROJECT,
     }
 
 

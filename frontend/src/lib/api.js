@@ -102,7 +102,7 @@ function messageFrom(data, status) {
     return [...new Set(detail.map(readableValidation))].join(" ");
   }
   if (status >= 500 || status === 0) {
-    return "Can't reach the HomeLink server. Make sure the backend is running, then try again.";
+    return "HomeLynk is temporarily unavailable. Please try again later.";
   }
   return "That didn't work. Please check the details and try again.";
 }

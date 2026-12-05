@@ -49,6 +49,8 @@ class SmtpEmail:
         name, address = parseaddr(settings.email_from)
         message["From"] = formataddr((name, address))
         message["To"] = to
+        if settings.team_email:
+            message["Reply-To"] = settings.team_email
         message["Subject"] = subject
         message["Message-ID"] = make_msgid(domain=address.split("@")[-1] or None)
         if unsubscribe_url:
@@ -126,7 +128,7 @@ def unsubscribe_url(user: User) -> str:
 
 
 def _footer(reason: str, unsubscribe: str | None) -> str:
-    lines = ["", "--", "HomeLink · Barrie, Ontario"]
+    lines = ["", "--", "HomeLynk · Barrie, Ontario"]
     if settings.mailing_address:
         lines.append(settings.mailing_address)
     lines.append(reason)
@@ -157,7 +159,7 @@ def queue_email(
     body: str,
     event: str,
     user: User | None = None,
-    reason: str = "You're getting this because you contacted HomeLink.",
+    reason: str = "You're getting this because you contacted HomeLynk.",
     unsubscribe: str | None = None,
 ) -> Notification:
     notification = Notification(
@@ -205,14 +207,14 @@ def notify_user(
                 body=text,
                 event=event,
                 user=user,
-                reason="You're getting this because you have a HomeLink account.",
+                reason="You're getting this because you have a HomeLynk account.",
                 unsubscribe=None if required else unsubscribe_url(user),
             )
         )
     if sms and user.notify_sms and user.phone:
         number = _normalize_phone(user.phone)
         if number:
-            text = f"HomeLink: {sms.strip()}"
+            text = f"HomeLynk: {sms.strip()}"
             if path:
                 text += f" {link(path)}"
             text += " Reply STOP to opt out."
@@ -241,7 +243,7 @@ def notify_team(db: Session, *, event: str, subject: str, body: str) -> list[Not
             subject=subject,
             body=body,
             event=event,
-            reason="Internal notification for the HomeLink team.",
+            reason="Internal notification for the HomeLynk team.",
         )
     ]
 

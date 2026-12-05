@@ -49,12 +49,12 @@ ContractorTrade = Literal[
 FinishKey = Literal["basic", "mid", "high"]
 RegionKey = Literal["barrie", "simcoe-county"]
 Role = Literal["homeowner", "contractor", "supplier", "pm", "admin"]
-# Anyone can sign up as one of these. Project managers and admins are HomeLink staff,
+# Anyone can sign up as one of these. Project managers and admins are HomeLynk staff,
 # created by an admin (or `python manage.py create-admin`).
 SignupRole = Literal["homeowner", "contractor", "supplier"]
 StaffRole = Literal["pm", "admin"]
 Badge = Literal["business", "insurance", "licence", "wsib", "reviews"]
-LeadKind = Literal["early_access", "financing", "pm_consultation", "bidding_early_access", "supplier_inquiry"]
+LeadKind = Literal["early_access", "financing", "pm_consultation", "bidding_early_access", "supplier_inquiry", "contact"]
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 OptText40 = Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)]
@@ -93,6 +93,7 @@ class SignupIn(BaseModel):
     phone: OptText40 | None = None
     town: OptText80 | None = None
     trade: ContractorTrade | None = None
+    marketing_opt_in: bool = False
 
 
 class LoginIn(BaseModel):
@@ -121,11 +122,14 @@ class UserOut(BaseModel):
     badges: list[str]
     insurance_expires_on: date | None
     wsib_expires_on: date | None
+    licence_expires_on: date | None
     plan: str
     plan_ends_at: datetime | None
     credit_balance: int
     notify_email: bool
     notify_sms: bool
+    marketing_opt_in: bool
+    marketing_consent_at: datetime | None
     is_sample: bool
     initials: str
 
@@ -181,6 +185,7 @@ class ProfileUpdate(BaseModel):
     town: OptText80 | None = None
     notify_email: bool | None = None
     notify_sms: bool | None = None
+    marketing_opt_in: bool | None = None
     specialties: list[ProjectTypeKey] | None = Field(default=None, max_length=8)
     service_area: list[OptText80] | None = Field(default=None, max_length=25)
     years_in_business: int | None = Field(default=None, ge=0, le=100)
@@ -314,6 +319,8 @@ class ProjectOut(BaseModel):
     contract_value: float | None
     bid_fee: int | None
     my_match_status: str | None
+    homeowner_lead_fee: int | None
+    homeowner_lead_fee_paid: bool | None
     my_bid: BidBrief | None
     my_flagged: bool
     homeowner_contact: ContactInfo | None
@@ -332,6 +339,7 @@ class InterestIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     message: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] | None = None
+    expected_fee: int | None = Field(default=None, ge=0, le=10_000)
 
 
 # --------------------------------------------------------------------------- bids
@@ -384,11 +392,24 @@ class ProductCreate(BaseModel):
 
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=120)]
     category: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=60)]
-    project_type: ProjectTypeKey
+    project_type: ProjectTypeKey | None = None
+    project_types: list[ProjectTypeKey] = Field(default_factory=list, max_length=8)
     offer: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] = ""
     link_url: SafeUrl = None
     photo_url: SafeUrl = None
     logo_url: SafeUrl = None
+
+    @model_validator(mode="after")
+    def _project_types(self) -> ProductCreate:
+        self.project_types = list(dict.fromkeys(self.project_types))
+        if not self.project_types and self.project_type:
+            self.project_types = [self.project_type]
+        if not self.project_types:
+            raise ValueError("Choose at least one project type.")
+        if self.project_type and self.project_type not in self.project_types:
+            raise ValueError("The primary project type must be among the selected types.")
+        self.project_type = self.project_types[0]
+        return self
 
 
 class ProductUpdate(BaseModel):
@@ -401,6 +422,7 @@ class ProductUpdate(BaseModel):
     photo_url: SafeUrl = None
     logo_url: SafeUrl = None
     status: Literal["showing", "paused"] | None = None
+    project_types: list[ProjectTypeKey] | None = Field(default=None, min_length=1, max_length=8)
 
 
 class SupplierSummary(BaseModel):
@@ -416,6 +438,7 @@ class ProductOut(BaseModel):
     name: str
     category: str
     project_type: str
+    project_types: list[str]
     offer: str
     link_url: str | None
     photo_url: str | None
@@ -470,6 +493,9 @@ class LeadOut(BaseModel):
     details: dict
     consent: bool
     marketing_opt_in: bool
+    marketing_consent_at: datetime | None
+    marketing_consent_version: str | None
+    marketing_unsubscribed_at: datetime | None
     created_at: datetime
 
 
@@ -538,6 +564,7 @@ class EstimateOut(BaseModel):
     breakdown: list[EstimateLine]
     pm_fee_low: int
     pm_fee_high: int
+    pm_minimum_project: int
 
 
 class FinancingIn(BaseModel):
@@ -672,6 +699,7 @@ class AdminUserOut(BaseModel):
     active_badges: list[str]
     insurance_expires_on: date | None
     wsib_expires_on: date | None
+    licence_expires_on: date | None
     is_active: bool
     plan: str
     credit_balance: int
@@ -687,6 +715,7 @@ class AdminUserUpdate(BaseModel):
     badges: list[Badge] | None = Field(default=None, max_length=5)
     insurance_expires_on: date | None = None
     wsib_expires_on: date | None = None
+    licence_expires_on: date | None = None
 
 
 class StaffCreate(BaseModel):

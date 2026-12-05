@@ -13,12 +13,12 @@ import Suppliers from "./pages/Suppliers.jsx";
 
 // Public marketing routes only. No browser API requests, account data or dashboard routes.
 const routes = [
-  ["/",Home,"Verified contractors in Barrie & Simcoe County","Explore HomeLink contractor matching in Barrie and Simcoe County."],
-  ["/budget",Budget,"Renovation budget planner","Explore renovation budgeting and project planning with HomeLink."],
+  ["/",Home,"Verified contractors in Barrie & Simcoe County","Explore HomeLynk contractor matching in Barrie and Simcoe County."],
+  ["/budget",Budget,"Renovation budget planner","Explore renovation budgeting and project planning with HomeLynk."],
   ["/financing",Financing,"Renovation financing","Explore financing options for renovation projects."],
   ["/project-managers",ProjectManagers,"Project managers","Explore project management support for your renovation."],
-  ["/sub-trade-bids",SubTradeBids,"Sub-trade bids","Explore the HomeLink sub-trade bidding network."],
-  ["/suppliers",Suppliers,"Suppliers","Explore HomeLink supplier partnerships."],
+  ["/sub-trade-bids",SubTradeBids,"Sub-trade bids","Explore the HomeLynk sub-trade bidding network."],
+  ["/suppliers",Suppliers,"Suppliers","Explore HomeLynk supplier partnerships."],
 ];
 const basename=import.meta.env.BASE_URL.replace(/\/$/,"") || "/";
 export function renderPublicPages(){
@@ -33,6 +33,6 @@ export function renderPublicPages(){
     const safe=html.replace(/<form\b[^>]*>[\s\S]*?<\/form>/gi,
       '<p>Enable JavaScript to use this interactive form.</p>')
       .replace(/<button\b[^>]*>[\s\S]*?<\/button>/gi,"");
-    return {path,title:"HomeLink · "+title,description,html:safe};
+    return {path,title:"HomeLynk · "+title,description,html:safe};
   });
 }

@@ -22,9 +22,9 @@ const FALLBACK_PRICING = {
     { label: "Under $5,000", fee: 10 },
     { label: "$5,000–$25,000", fee: 25 },
     { label: "$25,000–$100,000", fee: 49 },
-    { label: "Over $100,000", fee: 99 },
+    { label: "Over $100,000", fee: 95 },
   ],
-  pro: { monthly: 79, yearly: 790, free_up_to: 25_000, mid_fee: 25, top_fee: 49 },
+  pro: { monthly: 79, yearly: 790, free_up_to: 25_000, mid_fee: 25, top_fee: 48 },
 };
 
 const STEPS = [
@@ -34,7 +34,7 @@ const STEPS = [
   },
   {
     title: "We check the price range",
-    body: "Every range is compared with local pricing for that trade and scope. If it's too low, we contact the contractor to fix it before it goes live.",
+    body: "Ranges are screened against preliminary thresholds for the trade and, when provided, its size. A range that looks too low is held for review.",
   },
   {
     title: "Verified subs pay to bid",
@@ -42,15 +42,15 @@ const STEPS = [
   },
   {
     title: "Contractor awards the job",
-    body: "Compare bids side by side with each sub's licence, insurance, WSIB status and reviews from other contractors.",
+    body: "Compare bids side by side with each sub's current verification badges.",
   },
 ];
 
 const FAIR_PRICE = [
   {
     tag: "Before posting",
-    title: "Ranges checked against local pricing",
-    body: "Each package's range is compared with typical Simcoe County pricing for that trade and scope.",
+    title: "Ranges checked against planning thresholds",
+    body: "Ranges are screened using preliminary trade and size thresholds that still need to be verified against current local pricing.",
   },
   {
     tag: "If it's off",
@@ -60,12 +60,12 @@ const FAIR_PRICE = [
   {
     tag: "After posting",
     title: "Subs can flag a package",
-    body: "If the scope doesn't match the range, subs can flag it. When several subs flag the same package, it's pulled for review and bid fees come back as credits.",
+    body: "If the scope doesn't match the range, subs can flag it. The package is held for review, and eligible bid fees come back as credits if the issue is confirmed.",
   },
   {
     tag: "Over time",
     title: "Contractors earn a track record",
-    body: "Contractors whose ranges match what they actually award build a better standing on HomeLink.",
+    body: "Contractors whose ranges match what they actually award build a better standing on HomeLynk.",
   },
 ];
 
@@ -76,11 +76,11 @@ const TRADE_CARDS = [
 ];
 
 const FOR_GCS = [
-  { title: "WSIB clearance on file", body: "Checked when they join and tracked, so you know it's current." },
+  { title: "WSIB clearance on file", body: "A badge is shown when a clearance has been reviewed and is current." },
   { title: "Insurance with expiry dates", body: "Liability certificate tracked. The badge comes off if coverage lapses." },
   {
     title: "Licences where the trade needs them",
-    body: "Electrical, gas and other regulated trades checked against the right registry.",
+    body: "Reviewed licences show a badge while current. Verify the licence required for the work before hiring.",
   },
   { title: "Only serious bids", body: "Subs pay to bid, so the bids you get come from people who want the job." },
 ];
@@ -94,7 +94,7 @@ const FOR_SUBS = [
     title: "Your paperwork works for you",
     body: "Insurance, WSIB and licences show on your profile, so you stand out from crews who cut corners.",
   },
-  { title: "Build a reputation that travels", body: "Reviews from every general contractor you work with stay on your profile." },
+  { title: "Build a reputation that travels", body: "Your experience and current verification badges appear on your profile." },
   {
     title: "Fewer bidders, better odds",
     body: "Paid bidding keeps out the crowd who bid on everything and show up to nothing.",
@@ -147,7 +147,7 @@ export default function SubTradeBids() {
             Post a trade package. <span className="accent">Get serious bids from verified subs.</span>
           </>
         }
-        lead="General contractors post the scope, dates and a realistic price range for free. Licensed, insured, WSIB-cleared sub-trades pay per bid or join Pro Bidder, so every bid is real. We check every posted range against local pricing, so nobody gets low-balled."
+        lead="General contractors post the scope, dates and a realistic price range for free. Business- and insurance-verified sub-trades pay per bid or join Pro Bidder. Licence and WSIB badges are shown when reviewed and current."
         actions={
           <>
             <Button to="/app/contractor/post" arrow size="lg">
@@ -307,7 +307,8 @@ export default function SubTradeBids() {
           </div>
           <p className={styles.wsib}>
             In Ontario, hiring a sub-trade without a valid WSIB clearance can leave you responsible for their unpaid
-            premiums. HomeLink checks clearance before a sub can bid on your job.
+            premiums. Check a sub-trade's current clearance before hiring; a WSIB badge appears when it has been reviewed
+            and is current.
           </p>
         </div>
       </section>
@@ -331,7 +332,7 @@ export default function SubTradeBids() {
             ]}
             fields={earlyAccessFields}
             submitLabel="Get early access to bidding"
-            consentLabel="Yes, HomeLink can email me about sub-trade bidding. I can unsubscribe at any time."
+            consentLabel="Yes, HomeLynk can email me about sub-trade bidding. I can unsubscribe at any time."
             successTitle="You're on the list."
           />
         </div>

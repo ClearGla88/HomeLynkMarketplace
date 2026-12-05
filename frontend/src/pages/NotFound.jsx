@@ -14,7 +14,7 @@ export default function NotFound() {
         </p>
         <div style={{ display: "flex", gap: 14, flexWrap: "wrap", marginTop: 32 }}>
           <Button to="/" arrow>
-            Back to HomeLink
+            Back to HomeLynk
           </Button>
           <Button to="/budget" variant="outline-light">
             Open the budget planner

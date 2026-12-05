@@ -14,7 +14,7 @@ function Frame({ title, lead, children }) {
     <section className={styles.page}>
       <div className={cx("container", styles.inner)}>
         <div className={styles.copy}>
-          <EyebrowLabel>Your HomeLink account</EyebrowLabel>
+          <EyebrowLabel>Your HomeLynk account</EyebrowLabel>
           <h1 className="h-hero">{title}</h1>
           <p className={styles.lead}>{lead}</p>
           <p className={styles.small}>

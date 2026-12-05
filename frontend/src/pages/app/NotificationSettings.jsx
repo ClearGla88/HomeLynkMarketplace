@@ -1,6 +1,7 @@
 import { useState } from "react";
 import Button from "../../components/Button.jsx";
 import FormField from "../../components/FormField.jsx";
+import MarketingConsent from "../../components/MarketingConsent.jsx";
 import { api } from "../../lib/api.js";
 import { useAuth } from "../../lib/auth.jsx";
 import styles from "./Dashboard.module.css";
@@ -20,7 +21,12 @@ const WHAT_WE_SEND = {
  */
 export default function NotificationSettings({ showPhone = false }) {
   const { user, setUser } = useAuth();
-  const [form, setForm] = useState({ notify_email: user.notify_email, notify_sms: user.notify_sms, phone: user.phone || "" });
+  const [form, setForm] = useState({
+    notify_email: user.notify_email,
+    notify_sms: user.notify_sms,
+    marketing_opt_in: user.marketing_opt_in,
+    phone: user.phone || "",
+  });
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(null);
 
@@ -36,7 +42,11 @@ export default function NotificationSettings({ showPhone = false }) {
     setBusy(true);
     setNotice(null);
     try {
-      const body = { notify_email: form.notify_email, notify_sms: form.notify_sms };
+      const body = {
+        notify_email: form.notify_email,
+        notify_sms: form.notify_sms,
+        marketing_opt_in: form.marketing_opt_in,
+      };
       if (showPhone) body.phone = phone || null;
       setUser(await api("/api/auth/me", { method: "PATCH", body }));
       setNotice({ tone: "success", text: "Notification settings saved." });
@@ -69,6 +79,10 @@ export default function NotificationSettings({ showPhone = false }) {
             onChange={set("notify_sms")}
             span={2}
           />
+          <MarketingConsent
+            value={form.marketing_opt_in}
+            onChange={set("marketing_opt_in")}
+          />
           {showPhone && (
             <FormField
               label="Mobile number"
@@ -90,7 +104,7 @@ export default function NotificationSettings({ showPhone = false }) {
             Save notification settings
           </Button>
           <span className={styles.formNote}>
-            Password resets and payment receipts are always emailed. Every email has a one-click unsubscribe link.
+            Password resets and payment receipts are always emailed. Other emails include an unsubscribe link.
           </span>
         </div>
       </form>

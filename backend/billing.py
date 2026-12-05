@@ -5,7 +5,7 @@ each bid deducts its fee from the balance in the same transaction that creates
 the bid. Pro Bidder is a Stripe subscription.
 
 Providers (HOMELYNK_PAYMENTS_PROVIDER):
-  demo:   checkouts complete on a HomeLink page with no card. For development.
+  demo:   checkouts complete on a HomeLynk page with no card. For development.
   stripe: Stripe Checkout, confirmed by a signed webhook.
 """
 
@@ -63,6 +63,9 @@ def apply_credit(
     note: str,
     *,
     bid_id: int | None = None,
+    project_id: int | None = None,
+    refund_of_id: int | None = None,
+    match_id: int | None = None,
     payment_id: int | None = None,
     actor: User | None = None,
 ) -> CreditEntry:
@@ -86,6 +89,9 @@ def apply_credit(
         amount=amount,
         balance_after=user.credit_balance,
         bid_id=bid_id,
+        project_id=project_id,
+        refund_of_id=refund_of_id,
+        match_id=match_id,
         payment_id=payment_id,
         actor_id=actor.id if actor else None,
         note=note[:200],
@@ -139,7 +145,7 @@ def start_topup(db: Session, user: User, amount: int) -> tuple[Payment, str]:
         db,
         user,
         kind="credit_topup",
-        description=f"${amount} of HomeLink bid credit",
+        description=f"${amount} of HomeLynk bid credit",
         amount_cents=amount * 100,
         credits=amount,
     )
@@ -154,7 +160,7 @@ def start_subscription(db: Session, user: User, interval: str) -> tuple[Payment,
     if settings.payments_provider == "stripe":
         price_id = settings.stripe_price_pro_monthly if interval == "month" else settings.stripe_price_pro_yearly
         if not price_id:
-            raise BillingError("Pro Bidder isn't set up for online payment yet. Contact HomeLink.")
+            raise BillingError("Pro Bidder isn't set up for online payment yet. Contact HomeLynk.")
     payment = _new_payment(
         db,
         user,
@@ -182,7 +188,7 @@ def _checkout(payment: Payment, user: User) -> str:
                     "price_data": {
                         "currency": "cad",
                         "unit_amount": payment.amount_cents,
-                        "product_data": {"name": "HomeLink bid credit", "description": payment.description},
+                        "product_data": {"name": "HomeLynk bid credit", "description": payment.description},
                     },
                     **_tax_rates(),
                 }
@@ -238,7 +244,7 @@ def complete_payment(
     if payment.kind == "credit_topup":
         apply_credit(db, user, "topup", payment.credits, f"Bought ${payment.credits} of bid credit", payment_id=payment.id)
         subject = f"Your ${payment.credits} of bid credit is ready"
-        body = f"We've added ${payment.credits} to your HomeLink bid credit. Your balance is now ${user.credit_balance}."
+        body = f"We've added ${payment.credits} to your HomeLynk bid credit. Your balance is now ${user.credit_balance}."
     else:
         user.plan = "pro"
         user.plan_ends_at = None

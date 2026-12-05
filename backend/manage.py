@@ -41,7 +41,7 @@ def create_admin(email: str, name: str) -> int:
                     email=email.lower(),
                     name=name,
                     role="admin",
-                    company="HomeLink",
+                    company="HomeLynk",
                     password_hash=hash_password(password),
                     specialties=[],
                     service_area=[],

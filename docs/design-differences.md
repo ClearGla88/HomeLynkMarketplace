@@ -12,7 +12,7 @@ So: layout, section order, headings, numbers and component structure follow the 
 | Footer | "Photos via Unsplash" credit omitted | No Unsplash photos ship. Add it back when you add them. |
 | Paragraph copy | Written to fit, not transcribed | Unreadable at thumbnail size. |
 | Exact sizes, spacing, colours | Estimated by eye | No measurements possible from thumbnails. |
-| Fonts | Archivo Black (display), Inter (body), IBM Plex Mono (labels, step numbers) | Visually close to the screenshots; the actual fonts weren't identifiable. |
+| Fonts | Archivo (display), Public Sans (body), IBM Plex Mono (labels, step numbers) | Set to the requested fonts; the screenshot fonts couldn't be verified. |
 | Form labels | Small uppercase, per the brief | The screenshots look mixed-case. |
 
 ## Screenshot copy used where the brief differed
@@ -31,7 +31,6 @@ Where a heading was legible in a screenshot and the brief's version read like a 
 | Home | Contractor bullets: Free to show interest, Never more than three, No long-term contract, Win on your work | [placeholder] |
 | Sub-trade bids | Post a trade package. Get serious bids from verified subs. | Get a trade package… |
 | Sub-trade bids | Real jobs, real ranges, real bids. Steps: Contractor posts the package, We check the price range, Verified subs pay to bid, Contractor awards the job | Real jobs, real bids. 01 We check the price range, 02 Verified subs pay to bid, 03 Contractors see the scope, 04 Contractor sees bids |
-| Sub-trade bids | Pay-per-bid tiers $10 / $25 / $49 / $99 | "from about $29 up to $99" |
 | Sub-trade bids | Credit note: fees come back when a package is low-balled | Note on credits for lost bids |
 | Sub-trade bids | No low-ball cards: Before posting, If it's off, After posting, Over time | Start here, Subs can flag a package, Next step |
 | Sub-trade bids | Sub-trade checklist ends with "Fewer bidders, better odds" | …no hidden fees |
@@ -67,8 +66,9 @@ These are product decisions in the brief, so they win over the pre-launch screen
 
 | Change | Reason |
 |---|---|
-| Budget hero says "it's free" instead of "free with a HomeLink account" | The planner works without an account. |
+| Budget planner requires a HomeLynk account | The current brief makes the planner members-only. |
+| Pay-per-bid tiers are $10 / $25 / $49 / $95 | The current brief supersedes the older $99 screenshot. |
 | New-project message says contractors "show up here, and we'll email you" | Matches what the app does: the dashboard updates and an email goes out when a contractor is interested. |
-| "Where these numbers come from" lists HomeLink planning ranges generated from the API | The screenshot cited outside cost guides I couldn't read or verify; inventing citations would be wrong. |
+| "Where these numbers come from" lists HomeLynk planning ranges generated from the API | The screenshot cited outside cost guides I couldn't read or verify; inventing citations would be wrong. |
 | Added: login page, 404 page, PM dashboard, add-on checkboxes in the planner, sticky total bar on phones | Needed for a working app; not shown in the screenshots. |
 | Added in the second release: admin console, plan and billing section, demo checkout and payment-return pages, forgot and reset password pages, notification settings | Needed for payments, verification and account recovery; not in the screenshots. They reuse the dashboard's type, colours, cards and tables. |

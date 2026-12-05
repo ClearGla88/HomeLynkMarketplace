@@ -73,6 +73,7 @@
   padding: 9px 15px;
   border: 1.5px solid var(--accent);
   border-radius: var(--radius-sm);
+  background: var(--accent);
   font-size: 0.8125rem;
   font-weight: 700;
   color: #fff;
@@ -82,7 +83,11 @@
 }
 
 .cta:hover {
-  background: var(--accent);
+  background: var(--accent-hover);
+}
+
+.mobileLinks {
+  display: none;
 }
 
 .burger {
@@ -145,5 +150,39 @@
 
   .burger {
     display: inline-flex;
+  }
+}
+
+@media (max-width: 600px) {
+  .inner {
+    gap: 8px;
+  }
+
+  .logo {
+    gap: 5px;
+  }
+
+  .logo span {
+    font-size: 1.05rem;
+  }
+
+  .mobileLinks {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .mobileLinks .link,
+  .mobileLinks .cta {
+    font-size: 0.72rem;
+  }
+
+  .mobileLinks .cta {
+    margin-left: 0;
+    padding: 8px 9px;
+  }
+
+  .burger {
+    display: none;
   }
 }

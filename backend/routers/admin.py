@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 import audit
 import billing
 from database import get_db
-from models import AuditLog, Lead, Notification, Payment, Project, User
+from models import AuditLog, Bid, CreditEntry, Lead, Notification, Payment, Project, User
 from notifications import _normalize_phone, dispatch, dispatch_queued, notify_user, schedule
 from ops.checks import CHECKS, configured, run_check
 from pricing import TRADES
@@ -133,7 +133,7 @@ def create_staff(body: StaffCreate, admin: User = Depends(admin_only), db: Sessi
         password_hash=hash_password(body.password),
         name=body.name,
         role=body.role,
-        company="HomeLink",
+        company="HomeLynk",
         specialties=[],
         service_area=[],
         badges=[],
@@ -177,6 +177,12 @@ def update_user(
         new = list(dict.fromkeys(data["badges"]))
         added = [b for b in new if b not in (user.badges or [])]
         removed = [b for b in (user.badges or []) if b not in new]
+        for badge in added:
+            field = {"insurance": "insurance_expires_on", "wsib": "wsib_expires_on", "licence": "licence_expires_on"}.get(badge)
+            if field:
+                expiry = data.get(field, getattr(user, field))
+                if expiry is None or expiry < datetime.now(timezone.utc).date():
+                    raise HTTPException(422, f"Enter a current expiry date before granting the {badge} badge.")
         user.badges = new
         changes["badges_added"] = added or None
         changes["badges_removed"] = removed or None
@@ -186,12 +192,12 @@ def update_user(
                 db,
                 user,
                 event="verification.badge_added",
-                subject="Your HomeLink profile has a new badge",
+                subject="Your HomeLynk profile has a new badge",
                 body=f"We checked your documents. Your profile now shows: {names}.",
                 path="/app/contractor/plan",
             )
 
-    for field in ("insurance_expires_on", "wsib_expires_on"):
+    for field in ("insurance_expires_on", "wsib_expires_on", "licence_expires_on"):
         if field in data:
             setattr(user, field, data[field])
             changes[field] = str(data[field]) if data[field] else "cleared"
@@ -277,12 +283,13 @@ def approve_package(
     admin: User = Depends(admin_only),
     db: Session = Depends(get_db),
 ) -> dict:
+    db.execute(select(Project.id).where(Project.id == project_id).with_for_update())
     project = _package_or_404(db, project_id)
     if project.status != "held":
         raise HTTPException(status.HTTP_409_CONFLICT, "Only held packages can be approved.")
     project.status = "open"
     project.price_check = "passed"
-    project.price_check_note = "Reviewed and approved by HomeLink."
+    project.price_check_note = "Reviewed and approved by HomeLynk."
     project.flagged_by = []
     audit.record(db, admin, "package.approved", "project", project.id)
     queued = notify_user(
@@ -298,8 +305,68 @@ def approve_package(
     return _package_out(project)
 
 
+@router.post("/packages/{project_id}/confirm-low-price", response_model=AdminPackageOut)
+def confirm_low_price(
+    project_id: int,
+    background: BackgroundTasks,
+    admin: User = Depends(admin_only),
+    db: Session = Depends(get_db),
+) -> dict:
+    db.execute(select(Project.id).where(Project.id == project_id).with_for_update())
+    project = _package_or_404(db, project_id)
+    if project.status != "held" or not project.flagged_by:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Only a flagged package held for review can be confirmed.")
+
+    queued = []
+    credited = 0
+    fees = db.scalars(
+        select(CreditEntry).where(
+            CreditEntry.project_id == project.id,
+            CreditEntry.kind == "bid_fee",
+            CreditEntry.amount < 0,
+        )
+    ).all()
+    refunded_ids = set(
+        db.scalars(select(CreditEntry.refund_of_id).where(CreditEntry.refund_of_id.in_([entry.id for entry in fees]))).all()
+    )
+    ledger_bid_ids = {entry.bid_id for entry in fees if entry.bid_id is not None}
+    refunds = []
+    for entry in fees:
+        bid = db.get(Bid, entry.bid_id) if entry.bid_id is not None else None
+        if entry.id not in refunded_ids and (bid is None or not bid.fee_credited):
+            bidder = db.get(User, entry.user_id)
+            if bidder is None:
+                raise RuntimeError(f"Bid fee {entry.id} has no associated contractor.")
+            refunds.append((bidder, -entry.amount, bid, entry.id))
+    for bid in project.bids:
+        if bid.id not in ledger_bid_ids and bid.status == "submitted" and bid.fee > 0 and not bid.fee_credited:
+            refunds.append((bid.bidder, bid.fee, bid, None))
+    for bidder, amount, bid, fee_entry_id in refunds:
+        billing.apply_credit(
+            db, bidder, "refund", amount, f"Bid fee returned: “{project.title}” confirmed low",
+            bid_id=bid.id if bid else None, project_id=project.id, refund_of_id=fee_entry_id,
+        )
+        if bid:
+            bid.fee_credited = True
+        credited += 1
+        queued += notify_user(
+            db,
+            bidder,
+            event="bid.fee_credited",
+            subject=f"${amount} bid fee returned as credit",
+            body=f"HomeLynk confirmed the price issue on “{project.title}”. Your ${amount} bid fee is back in your bid credit.",
+            path="/app/contractor/plan",
+        )
+    project.price_check_note = "Low price confirmed by HomeLynk; eligible bid fees were credited."
+    audit.record(db, admin, "package.low_price_confirmed", "project", project.id, bids_credited=credited)
+    db.commit()
+    schedule(background, queued)
+    return _package_out(project)
+
+
 @router.post("/packages/{project_id}/close", response_model=AdminPackageOut)
 def close_package(project_id: int, admin: User = Depends(admin_only), db: Session = Depends(get_db)) -> dict:
+    db.execute(select(Project.id).where(Project.id == project_id).with_for_update())
     project = _package_or_404(db, project_id)
     if project.status == "awarded":
         raise HTTPException(status.HTTP_409_CONFLICT, "Awarded packages can't be closed.")
@@ -342,7 +409,10 @@ def export_leads(
         query = query.where(Lead.kind == kind)
     buffer = io.StringIO()
     writer = csv.writer(buffer)
-    writer.writerow(["id", "created_at", "kind", "name", "email", "phone", "town", "consent", "marketing_opt_in", "details"])
+    writer.writerow([
+        "id", "created_at", "kind", "name", "email", "phone", "town", "consent", "marketing_opt_in",
+        "marketing_consent_at", "marketing_consent_version", "marketing_unsubscribed_at", "details",
+    ])
     count = 0
     for lead in db.scalars(query):
         details = "; ".join(f"{k}: {', '.join(v) if isinstance(v, list) else v}" for k, v in (lead.details or {}).items())
@@ -357,6 +427,9 @@ def export_leads(
                 _csv_safe(lead.town),
                 lead.consent,
                 lead.marketing_opt_in,
+                lead.marketing_consent_at.isoformat() if lead.marketing_consent_at else "",
+                lead.marketing_consent_version or "",
+                lead.marketing_unsubscribed_at.isoformat() if lead.marketing_unsubscribed_at else "",
                 _csv_safe(details),
             ]
         )
@@ -467,7 +540,7 @@ _EMAIL = TypeAdapter(EmailStr)
 
 
 def _mobile(phone: str | None) -> str | None:
-    """A Canadian or US number in +1 form, the kind HomeLink texts, or None."""
+    """A Canadian or US number in +1 form, the kind HomeLynk texts, or None."""
     number = _normalize_phone(phone) if phone else None
     return number if number and number.startswith("+1") and len(number) == 12 else None
 

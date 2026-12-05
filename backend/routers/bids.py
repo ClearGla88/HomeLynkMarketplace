@@ -71,7 +71,7 @@ def place_bid(
     user: User = Depends(require_role("contractor")),
     db: Session = Depends(get_db),
 ) -> dict:
-    project = db.get(Project, body.project_id)
+    project = db.scalar(select(Project).where(Project.id == body.project_id).with_for_update())
     if (
         project is None
         or project.kind != "trade_package"
@@ -83,6 +83,8 @@ def place_bid(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "That package isn't open for bids.")
     if project.owner_id == user.id:
         raise HTTPException(status.HTTP_409_CONFLICT, "You can't bid on your own package.")
+    if not {"business", "insurance"} <= set(user.active_badges()):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Current business and insurance verification is required to bid.")
     if db.scalar(select(Bid.id).where(Bid.project_id == project.id, Bid.bidder_id == user.id)) is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, "You've already bid on this package.")
 
@@ -92,7 +94,9 @@ def place_bid(
     try:
         db.flush()
         if fee > 0:
-            billing.apply_credit(db, user, "bid_fee", -fee, f"Bid fee: “{project.title}”", bid_id=bid.id)
+            billing.apply_credit(
+                db, user, "bid_fee", -fee, f"Bid fee: “{project.title}”", bid_id=bid.id, project_id=project.id
+            )
     except IntegrityError:
         db.rollback()
         raise HTTPException(status.HTTP_409_CONFLICT, "You've already bid on this package.") from None
@@ -129,6 +133,9 @@ def award_bid(
     user: User = Depends(require_role("contractor")),
     db: Session = Depends(get_db),
 ) -> dict:
+    project_id = db.scalar(select(Bid.project_id).where(Bid.id == bid_id))
+    if project_id is not None:
+        db.execute(select(Project.id).where(Project.id == project_id).with_for_update())
     bid = db.get(Bid, bid_id)
     if bid is None or bid.project.owner_id != user.id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "We couldn't find that bid.")
@@ -175,6 +182,9 @@ def award_bid(
 
 @router.delete("/{bid_id}", status_code=status.HTTP_204_NO_CONTENT)
 def withdraw_bid(bid_id: int, user: User = Depends(require_role("contractor")), db: Session = Depends(get_db)) -> Response:
+    project_id = db.scalar(select(Bid.project_id).where(Bid.id == bid_id))
+    if project_id is not None:
+        db.execute(select(Project.id).where(Project.id == project_id).with_for_update())
     bid = db.get(Bid, bid_id)
     if bid is None or bid.bidder_id != user.id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "We couldn't find that bid.")
