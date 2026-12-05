@@ -18,3 +18,8 @@
   background: currentColor;
   flex-shrink: 0;
 }
+
+:global(.section--paper) .eyebrow,
+:global(.section--white) .eyebrow {
+  color: var(--accent-text);
+}

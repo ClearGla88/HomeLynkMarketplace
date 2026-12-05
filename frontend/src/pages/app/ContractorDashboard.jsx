@@ -34,7 +34,8 @@ function feeText(fee) {
 /* ------------------------------------------------------------------ Find work */
 
 function JobCard({ initial, onChanged }) {
-  const { refresh } = useAuth();
+  const { user, refresh } = useAuth();
+  const verified = user.badges.includes("business") && user.badges.includes("insurance");
   const [project, setProject] = useState(initial);
   const [needsCredit, setNeedsCredit] = useState(false);
   const [open, setOpen] = useState(false);
@@ -72,7 +73,7 @@ function JobCard({ initial, onChanged }) {
   }
 
   async function withdraw() {
-    if (!window.confirm("Withdraw this bid? Bid fees aren't refunded when you withdraw.")) return;
+    if (!window.confirm("Withdraw this bid? The fee isn't refunded immediately, but will be credited if a reported price issue is confirmed.")) return;
     setBusy(true);
     setError("");
     try {
@@ -93,11 +94,7 @@ function JobCard({ initial, onChanged }) {
     try {
       const updated = await api(`/api/projects/${project.id}/flag`, { method: "POST" });
       setProject(updated);
-      setNote(
-        updated.status === "held"
-          ? "Thanks. Enough subs flagged this package, so it's pulled for review and bid fees come back as credits."
-          : "Thanks. We'll review the range if other subs flag it too.",
-      );
+      setNote("Thanks. The package is held for review. Eligible bid fees are credited if the price issue is confirmed.");
       onChanged();
     } catch (err) {
       setError(err.message);
@@ -182,7 +179,7 @@ function JobCard({ initial, onChanged }) {
               {project.bid_fee ? (
                 <>
                   <strong>{money(project.bid_fee)}</strong> bid fee, taken from your bid credit when you submit. It comes
-                  back if the package is pulled as low-balled.
+                  back if a flagged price issue is confirmed.
                 </>
               ) : (
                 "No bid fee on your Pro Bidder plan for this package."
@@ -193,10 +190,12 @@ function JobCard({ initial, onChanged }) {
       ) : (
         project.status === "open" && (
           <div className={styles.jobActions}>
-            <Button size="sm" onClick={() => setOpen(true)}>
+            <Button size="sm" onClick={() => setOpen(true)} disabled={!verified}>
               Place bid
             </Button>
-            <span className={styles.fee}>{feeText(project.bid_fee)}</span>
+            <span className={styles.fee}>
+              {verified ? feeText(project.bid_fee) : "Current business and insurance verification is required to bid."}
+            </span>
           </div>
         )
       )}
@@ -335,7 +334,7 @@ function PostPackage({ onPosted }) {
       <PageHeader
         eyebrow="Free for general contractors"
         title="Post a trade package"
-        sub="Post the scope, dates and a realistic price range. We check the range against local pricing before verified subs can bid."
+        sub="Post the scope, dates and a realistic price range. We screen it against preliminary price thresholds before verified subs can bid."
       />
       <form className={styles.formCard} onSubmit={onSubmit} noValidate>
         <div className={styles.formGrid}>
@@ -638,6 +637,7 @@ function MyBids() {
 /* ------------------------------------------------------------ Homeowner leads */
 
 function LeadCard({ initial, onChanged }) {
+  const { refresh } = useAuth();
   const [project, setProject] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -646,7 +646,10 @@ function LeadCard({ initial, onChanged }) {
     setBusy(true);
     setError("");
     try {
-      const updated = await api(`/api/projects/${project.id}/match/interest`, { method: "POST" });
+      const updated = await api(`/api/projects/${project.id}/match/interest`, {
+        method: "POST",
+        body: { expected_fee: project.homeowner_lead_fee },
+      });
       setProject(updated);
       onChanged();
     } catch (err) {
@@ -656,7 +659,23 @@ function LeadCard({ initial, onChanged }) {
     }
   }
 
+  async function payForLead() {
+    setBusy(true);
+    setError("");
+    try {
+      setProject(await api(`/api/projects/${project.id}/match/pay`, { method: "POST" }));
+      await refresh();
+      onChanged();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const contact = project.homeowner_contact;
+  const needsCredit = /add credit/i.test(error);
+  const leadFee = project.homeowner_lead_fee;
   return (
     <article className={styles.card}>
       <div className={styles.cardHead}>
@@ -699,16 +718,28 @@ function LeadCard({ initial, onChanged }) {
 
       {project.my_match_status === "invited" && (
         <div className={styles.jobActions}>
-          <Button size="sm" onClick={interested} loading={busy}>
+          <Button size="sm" onClick={interested} loading={busy} disabled={leadFee == null}>
             I'm interested
           </Button>
-          <span className={styles.fee}>Free. The homeowner sees your profile and decides whether to talk to you.</span>
+          <span className={styles.fee}>
+            {leadFee == null
+              ? "Lead pricing is not available yet."
+              : leadFee > 0
+                ? `Showing interest is free. If chosen, the ${money(leadFee)} lead fee is paid from your credit.`
+                : "Showing interest is free. There is currently no lead fee."}
+          </span>
         </div>
       )}
       {project.my_match_status === "interested" && (
         <p className={styles.myBid}>
-          The homeowner can see your profile now. If they choose you, their contact details appear here.
+          The homeowner can see your profile now. If they choose you, {leadFee > 0 ? `the ${money(leadFee)} fee is due before` : ""} their contact details appear here.
         </p>
+      )}
+      {project.my_match_status === "chosen" && !contact && leadFee > 0 && (
+        <div className={styles.jobActions}>
+          <Button size="sm" onClick={payForLead} loading={busy}>Pay {money(leadFee)} to see contact details</Button>
+          <Link to="/app/contractor/plan" className="link-accent">Add credit</Link>
+        </div>
       )}
       {contact && (
         <div className={styles.section}>
@@ -868,7 +899,7 @@ function PlanProfile() {
               Save profile
             </Button>
             <span className={styles.formNote}>
-              Verification badges are added by HomeLink after we check your documents.
+              Verification badges are added by HomeLynk after we check your documents.
             </span>
           </div>
         </form>
@@ -883,10 +914,11 @@ function PlanProfile() {
             <p className={styles.formNote}>No badges yet.</p>
           )}
           <p className={styles.formNote} style={{ marginTop: 12 }}>
-            To get verified, reply to your HomeLink welcome email with your certificate of insurance, WSIB clearance and any trade licence.
+            To get verified, reply to your HomeLynk welcome email with your certificate of insurance, WSIB clearance and any trade licence.
             {user.insurance_expires_on && ` Insurance on file until ${user.insurance_expires_on}.`}
-            {user.wsib_expires_on && ` WSIB clearance on file until ${user.wsib_expires_on}.`} Badges come off automatically
-            when a document on file lapses.
+            {user.wsib_expires_on && ` WSIB clearance on file until ${user.wsib_expires_on}.`}
+            {user.licence_expires_on && ` Licence on file until ${user.licence_expires_on}.`} Document badges are hidden
+            when the recorded expiry date has passed.
           </p>
         </div>
       </div>

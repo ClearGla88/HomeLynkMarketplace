@@ -1,4 +1,4 @@
-# Render Blueprint for HomeLink: one Docker web service (the API and the built
+# Render Blueprint for HomeLynk: one Docker web service (the API and the built
 # React app on one origin) and one PostgreSQL database.
 # Setup guide: docs/deploy/render.md. Spec: https://render.com/docs/blueprint-spec
 #
@@ -37,9 +37,9 @@ services:
       # HOMELYNK_PUBLIC_URL defaults to RENDER_EXTERNAL_URL (https://<name>.onrender.com).
       # Set it when you add a custom domain.
 
-      # ---- Email and texts (console writes them to the log until you switch) ----
+      # ---- Email and texts (configure SMTP before bootstrapping the first admin) ----
       - key: HOMELYNK_EMAIL_BACKEND
-        value: console
+        value: smtp
       - key: HOMELYNK_EMAIL_FROM
         sync: false
       - key: HOMELYNK_MAILING_ADDRESS
@@ -64,6 +64,8 @@ services:
       # ---- Payments (demo charges nobody until you switch to stripe) ----
       - key: HOMELYNK_PAYMENTS_PROVIDER
         value: demo
+      - key: HOMELYNK_HOMEOWNER_LEAD_FEE
+        sync: false
       - key: HOMELYNK_STRIPE_SECRET_KEY
         sync: false
       - key: HOMELYNK_STRIPE_WEBHOOK_SECRET

@@ -22,7 +22,7 @@ export function PaymentStatus({ status }) {
   return <StatusPill tone={tone}>{label}</StatusPill>;
 }
 
-const ENTRY_LABEL = { topup: "Top-up", bid_fee: "Bid fee", refund: "Refund", adjustment: "Adjustment" };
+const ENTRY_LABEL = { topup: "Top-up", bid_fee: "Bid fee", lead_fee: "Homeowner lead fee", refund: "Refund", adjustment: "Adjustment" };
 
 /** Bid credit, Pro Bidder subscription, and payment history for a contractor. */
 export default function BillingPanel() {
@@ -83,7 +83,7 @@ export default function BillingPanel() {
     <>
       {demo && (
         <Notice tone="info" className={styles.formNotice}>
-          Demo payments: checkout runs on a HomeLink test page and no card is charged. Set up Stripe to take real payments.
+          Demo payments: checkout runs on a HomeLynk test page and no card is charged. Set up Stripe to take real payments.
         </Notice>
       )}
       {notice && (
@@ -95,7 +95,7 @@ export default function BillingPanel() {
       <div className={styles.planGrid}>
         <div className={cx(styles.plan, !pro && styles.planActive)}>
           <p className={styles.planName}>Pay per bid</p>
-          <p className={styles.planPrice}>$10–$99</p>
+          <p className={styles.planPrice}>$10–$95</p>
           <p className={styles.planBody}>
             Per bid, based on the package's contract value. Paid from your bid credit. No monthly commitment.
           </p>

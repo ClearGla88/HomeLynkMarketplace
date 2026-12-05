@@ -9,7 +9,7 @@ from logging.config import fileConfig
 from alembic import context
 
 import models  # noqa: F401  (registers every table on Base.metadata)
-from database import Base, engine
+from database import Base, engine, migration_connection
 
 config = context.config
 
@@ -46,9 +46,8 @@ def run_migrations_online() -> None:
     if connection is not None:
         _configure_and_run(connection)
         return
-    with engine.connect() as conn:
+    with migration_connection(engine) as conn:
         _configure_and_run(conn)
-        conn.commit()
 
 
 if context.is_offline_mode():

@@ -1,10 +1,13 @@
 import { CheckCircle2 } from "lucide-react";
 import { useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { api } from "../lib/api.js";
 import cx from "../lib/cx.js";
+import { useApi } from "../lib/hooks.js";
 import Button from "./Button.jsx";
 import Card from "./Card.jsx";
 import FormField from "./FormField.jsx";
+import MarketingConsent, { MarketingContact } from "./MarketingConsent.jsx";
 import Segmented from "./Segmented.jsx";
 import styles from "./LeadForm.module.css";
 
@@ -40,6 +43,8 @@ export default function LeadForm({
   const [errors, setErrors] = useState({});
   const [status, setStatus] = useState({ state: "idle", message: "" });
   const formRef = useRef(null);
+  const emailSignup = kind === "early_access" || kind === "bidding_early_access";
+  const marketingInfo = useApi(emailSignup ? "/api/auth/marketing" : null);
 
   const activeFields = resolve(fields, tab);
 
@@ -168,8 +173,15 @@ export default function LeadForm({
             }}
             error={errors.consent}
           />
-          {marketingLabel && <FormField type="checkbox" label={marketingLabel} value={marketing} onChange={setMarketing} />}
+          {emailSignup && marketingInfo.data?.mailing_address && <MarketingContact address={marketingInfo.data.mailing_address} />}
+          {emailSignup && !marketingInfo.loading && !marketingInfo.data?.mailing_address && (
+            <p className={styles.privacy}>Email sign-ups are temporarily unavailable. Please try again later.</p>
+          )}
+          {marketingLabel && <MarketingConsent label={marketingLabel} value={marketing} onChange={setMarketing} />}
         </div>
+        <p className={styles.privacy}>
+          See our <Link to="/privacy">privacy policy</Link> for how we use your information.
+        </p>
 
         {status.state === "error" && (
           <p className={styles.formError} role="alert">
@@ -177,7 +189,7 @@ export default function LeadForm({
           </p>
         )}
 
-        <Button type="submit" block size="lg" loading={status.state === "sending"} className={styles.submit}>
+        <Button type="submit" block size="lg" loading={status.state === "sending"} disabled={emailSignup && !marketingInfo.data?.mailing_address} className={styles.submit}>
           {resolve(submitLabel, tab)}
         </Button>
       </div>

@@ -1,4 +1,4 @@
-# HomeLink as one web service: FastAPI answers /api and serves the built React app
+# HomeLynk as one web service: FastAPI answers /api and serves the built React app
 # for every other path, from the same origin, so the SameSite=Lax session cookie
 # always reaches the API.
 #

@@ -25,8 +25,10 @@ os.environ.update(
         "HOMELYNK_EMAIL_BACKEND": "console",
         "HOMELYNK_SMS_BACKEND": "console",
         "HOMELYNK_PAYMENTS_PROVIDER": "demo",
+        "HOMELYNK_HOMEOWNER_LEAD_FEE": "0",
         "HOMELYNK_STORAGE_BACKEND": "local",
         "HOMELYNK_TEAM_EMAIL": "team@homelynk.example",
+        "HOMELYNK_MAILING_ADDRESS": "123 Example Street, Barrie, ON",
     }
 )
 
@@ -91,3 +93,13 @@ def riley(client):
 @pytest.fixture(scope="session")
 def admin(client):
     return auth_headers(client, "admin")
+
+
+@pytest.fixture
+def lead_mailer(monkeypatch):
+    import notifications
+    from settings import settings
+
+    monkeypatch.setattr(settings, "email_backend", "smtp")
+    monkeypatch.setattr(settings, "smtp_host", "smtp.test")
+    monkeypatch.setattr(notifications.SmtpEmail, "send", lambda self, *args, **kwargs: None)

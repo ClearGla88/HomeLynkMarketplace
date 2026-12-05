@@ -77,7 +77,7 @@ def _authenticate(db: Session, email: str, password: str) -> User:
     if not verify_password(password, user.password_hash):
         raise failed()
     if not user.is_active:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "This account is turned off. Contact HomeLink if that's a mistake.")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "This account is turned off. Contact HomeLynk if that's a mistake.")
     limiter.clear("login-fail", email)
     user.last_login_at = datetime.now(timezone.utc)
     return user
@@ -90,6 +90,11 @@ def csrf(request: Request, response: Response) -> dict:
     return {"csrf_token": existing or issue_csrf_cookie(response)}
 
 
+@router.get("/marketing")
+def marketing_info() -> dict[str, str | None]:
+    return {"mailing_address": settings.mailing_address.strip() or None}
+
+
 @router.post(
     "/signup",
     response_model=SessionOut,
@@ -97,6 +102,8 @@ def csrf(request: Request, response: Response) -> dict:
     dependencies=[limit_by_ip("signup", 10, 3600)],
 )
 def signup(body: SignupIn, response: Response, background: BackgroundTasks, db: Session = Depends(get_db)) -> dict:
+    if body.marketing_opt_in and not settings.mailing_address.strip():
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Email updates aren't available yet.")
     email = body.email.lower()
     if db.scalar(select(User.id).where(User.email == email)) is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, "An account with that email already exists. Try logging in.")
@@ -116,6 +123,9 @@ def signup(body: SignupIn, response: Response, background: BackgroundTasks, db: 
         badges=[],
         plan="pay_per_bid",
         credit_balance=0,
+        marketing_opt_in=body.marketing_opt_in,
+        marketing_consent_at=datetime.now(timezone.utc) if body.marketing_opt_in else None,
+        marketing_consent_version="signup-2026-12" if body.marketing_opt_in else None,
         last_login_at=datetime.now(timezone.utc),
     )
     db.add(user)
@@ -134,11 +144,13 @@ def signup(body: SignupIn, response: Response, background: BackgroundTasks, db: 
         db,
         user,
         event="account.welcome",
-        subject="Welcome to HomeLink",
-        body=f"Your HomeLink account is ready. {next_step}",
+        subject="Welcome to HomeLynk",
+        body=f"Your HomeLynk account is ready. {next_step}",
         path="/app",
     )
     audit.record(db, user, "account.created", "user", user.id, role=user.role)
+    if body.marketing_opt_in:
+        audit.record(db, user, "marketing.consent", "user", user.id, opted_in=True, version="signup-2026-12")
     db.commit()
     db.refresh(user)
     schedule(background, queued)
@@ -184,9 +196,9 @@ def forgot_password(body: ForgotPasswordIn, background: BackgroundTasks, db: Ses
             db,
             user,
             event="account.password_reset",
-            subject="Reset your HomeLink password",
+            subject="Reset your HomeLynk password",
             body=(
-                "Someone asked to reset the password for this HomeLink account. If it was you, "
+                "Someone asked to reset the password for this HomeLynk account. If it was you, "
                 "use the link below within an hour. If it wasn't, ignore this email and your password stays the same."
             ),
             path=f"/reset-password?token={create_reset_token(user)}",
@@ -235,8 +247,19 @@ def update_me(body: ProfileUpdate, user: User = Depends(get_current_user), db: S
     phone_after = data["phone"] if "phone" in data else user.phone
     if data.get("notify_sms") and not phone_after:
         raise HTTPException(422, "Add a mobile number to get text messages.")
+    marketing = data.get("marketing_opt_in")
+    if marketing is not None and marketing != user.marketing_opt_in:
+        if marketing and not settings.mailing_address.strip():
+            raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Email updates aren't available yet.")
+        if marketing:
+            user.marketing_consent_at = datetime.now(timezone.utc)
+            user.marketing_consent_version = "account-settings-2026-12"
+        audit.record(
+            db, user, "marketing.consent", "user", user.id,
+            opted_in=marketing, version=user.marketing_consent_version,
+        )
     for field, value in data.items():
-        if value is None and field in ("name", "notify_email", "notify_sms"):
+        if value is None and field in ("name", "notify_email", "notify_sms", "marketing_opt_in"):
             continue
         if isinstance(value, str) and field != "name":
             value = value or None  # an empty string clears an optional field

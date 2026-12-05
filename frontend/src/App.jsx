@@ -9,6 +9,7 @@ import Financing from "./pages/Financing.jsx";
 import Home from "./pages/Home.jsx";
 import { BillingReturn, DemoCheckout } from "./pages/Checkout.jsx";
 import Login from "./pages/Login.jsx";
+import { Contact, Privacy, Terms } from "./pages/Legal.jsx";
 import NotFound from "./pages/NotFound.jsx";
 import { ForgotPassword, ResetPassword } from "./pages/Password.jsx";
 import ProjectManagers from "./pages/ProjectManagers.jsx";
@@ -50,6 +51,9 @@ const router = createBrowserRouter(createRoutesFromElements(
               <Route path="/sub-trade-bids" element={<SubTradeBids />} />
               <Route path="/suppliers" element={<Suppliers />} />
               <Route path="/login" element={<Login />} />
+              <Route path="/privacy" element={<Privacy />} />
+              <Route path="/terms" element={<Terms />} />
+              <Route path="/contact" element={<Contact />} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route

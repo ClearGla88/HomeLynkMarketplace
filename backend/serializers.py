@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import pricing
 from models import Bid, Match, Product, Project, User
+from settings import settings
 
 
 def owner_summary(project: Project, viewer: User) -> dict:
@@ -56,8 +57,20 @@ def bid_brief(bid: Bid | None) -> dict | None:
     }
 
 
+def current_matches(matches: list[Match]) -> list[Match]:
+    return [
+        match for match in matches
+        if match.status != "declined"
+        and (
+            match.status == "chosen"
+            or (match.contractor.is_active and {"business", "insurance"} <= set(match.contractor.active_badges()))
+        )
+    ]
+
+
 def project_out(project: Project, viewer: User) -> dict:
     matches: list[Match] = project.matches
+    current = current_matches(matches)
     bids: list[Bid] = project.bids
     is_owner = project.owner_id == viewer.id
     my_match = next((m for m in matches if m.contractor_id == viewer.id), None)
@@ -71,7 +84,12 @@ def project_out(project: Project, viewer: User) -> dict:
             fee = pricing.bid_fee(value, viewer.plan)
 
     contact = None
-    if project.kind == "homeowner" and my_match is not None and my_match.status == "chosen":
+    if (
+        project.kind == "homeowner"
+        and my_match is not None
+        and my_match.status == "chosen"
+        and (not my_match.lead_fee or my_match.lead_fee_paid)
+    ):
         owner = project.owner
         contact = {"name": owner.name, "phone": owner.phone, "email": owner.email, "town": project.town}
 
@@ -100,14 +118,19 @@ def project_out(project: Project, viewer: User) -> dict:
         "created_at": project.created_at,
         "owner": owner_summary(project, viewer),
         "is_owner": is_owner,
-        "invited_count": sum(1 for m in matches if m.status == "invited"),
-        "interested_count": sum(1 for m in matches if m.status in ("interested", "chosen")),
-        "chosen_count": sum(1 for m in matches if m.status == "chosen"),
+        "invited_count": sum(1 for m in current if m.status == "invited"),
+        "interested_count": sum(1 for m in current if m.status in ("interested", "chosen")),
+        "chosen_count": sum(1 for m in current if m.status == "chosen"),
         "bid_count": len(bids),
         "flag_count": len(project.flagged_by or []),
         "contract_value": value,
         "bid_fee": fee,
         "my_match_status": my_match.status if my_match else None,
+        "homeowner_lead_fee": (
+            settings.homeowner_lead_fee if my_match and my_match.status == "invited"
+            else my_match.lead_fee if my_match else None
+        ),
+        "homeowner_lead_fee_paid": my_match.lead_fee_paid if my_match and my_match.status == "chosen" else None,
         "my_bid": bid_brief(my_bid),
         "my_flagged": viewer.id in (project.flagged_by or []),
         "homeowner_contact": contact,
@@ -116,15 +139,16 @@ def project_out(project: Project, viewer: User) -> dict:
 
 def match_summary(project: Project) -> dict:
     order = {"chosen": 0, "interested": 1}
+    current = current_matches(project.matches)
     visible = sorted(
-        (m for m in project.matches if m.status in order),
+        (m for m in current if m.status in order),
         key=lambda m: (order[m.status], m.created_at, m.id),
     )
     return {
         "project_id": project.id,
-        "invited": sum(1 for m in project.matches if m.status == "invited"),
-        "interested": sum(1 for m in project.matches if m.status in ("interested", "chosen")),
-        "chosen": sum(1 for m in project.matches if m.status == "chosen"),
+        "invited": sum(1 for m in current if m.status == "invited"),
+        "interested": sum(1 for m in current if m.status in ("interested", "chosen")),
+        "chosen": sum(1 for m in current if m.status == "chosen"),
         "max_chosen": 3,
         "contractors": [
             contractor_card(m.contractor, match_status=m.status, reveal_contact=m.status == "chosen") for m in visible
@@ -173,6 +197,7 @@ def product_out(product: Product, include_stats: bool = False) -> dict:
         "name": product.name,
         "category": product.category,
         "project_type": product.project_type,
+        "project_types": [placement.project_type for placement in product.placements] or [product.project_type],
         "offer": product.offer,
         "link_url": product.link_url,
         "photo_url": product.photo_url,
@@ -210,11 +235,14 @@ def user_out(user: User) -> dict:
         "badges": user.active_badges(),
         "insurance_expires_on": user.insurance_expires_on,
         "wsib_expires_on": user.wsib_expires_on,
+        "licence_expires_on": user.licence_expires_on,
         "plan": user.plan,
         "plan_ends_at": user.plan_ends_at,
         "credit_balance": user.credit_balance,
         "notify_email": user.notify_email,
         "notify_sms": user.notify_sms,
+        "marketing_opt_in": user.marketing_opt_in,
+        "marketing_consent_at": user.marketing_consent_at,
         "is_sample": user.is_sample,
         "initials": user.initials,
     }
@@ -233,6 +261,7 @@ def admin_user_out(user: User) -> dict:
         "active_badges": user.active_badges(),
         "insurance_expires_on": user.insurance_expires_on,
         "wsib_expires_on": user.wsib_expires_on,
+        "licence_expires_on": user.licence_expires_on,
         "is_active": user.is_active,
         "plan": user.plan,
         "credit_balance": user.credit_balance,

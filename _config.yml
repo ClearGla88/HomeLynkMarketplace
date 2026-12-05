@@ -1,4 +1,4 @@
-# HomeLink is not a GitHub Pages site: the app runs on Render (see render.yaml).
+# GitHub Pages can serve the static HomeLynk frontend; the full app needs a backend (see render.yaml).
 # If Pages is ever switched on with "Deploy from a branch", GitHub builds this
 # repository with Jekyll and publishes every file, source code included, even
 # though the repository is private. Excluding everything keeps that build empty.

@@ -4,10 +4,10 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import Button from "../../components/Button.jsx";
 import Chips from "../../components/Chips.jsx";
 import FormField from "../../components/FormField.jsx";
+import SupplierCard from "../../components/SupplierCard.jsx";
 import AppShell from "../../components/layouts/AppShell.jsx";
 import { api, assetUrl, uploadImage } from "../../lib/api.js";
 import { useAuth } from "../../lib/auth.jsx";
-import cx from "../../lib/cx.js";
 import { number, percent } from "../../lib/format.js";
 import { useApi } from "../../lib/hooks.js";
 import { PROJECT_TYPE_LABEL, PROJECT_TYPES, TOWNS } from "../../lib/options.js";
@@ -62,7 +62,11 @@ function ImageUpload({ label, value, onUploaded }) {
 
 function Preview({ type, products, draft, company }) {
   const showing = products.filter((p) => p.status === "showing");
-  const hasDraft = draft.name.trim().length > 0;
+  const hasDraft = draft.name.trim().length > 0 && draft.project_types.includes(type);
+  const draftProduct = {
+    ...draft,
+    supplier: { company, name: company, initials: company.slice(0, 2).toUpperCase(), is_sample: false },
+  };
   return (
     <div className={styles.preview}>
       <div className={styles.previewCard}>
@@ -75,24 +79,10 @@ function Preview({ type, products, draft, company }) {
         )}
         <ul className={styles.previewList}>
           {showing.map((product) => (
-            <li key={product.id} className={styles.previewItem}>
-              <Thumb url={product.photo_url} className={styles.previewThumb} />
-              <div>
-                <p className={styles.previewName}>{product.name}</p>
-                <p className={styles.previewSupplier}>{company}</p>
-                {product.offer && <p className={styles.previewOffer}>{product.offer} →</p>}
-              </div>
-            </li>
+            <li key={product.id}><SupplierCard product={product} preview /></li>
           ))}
           {hasDraft && (
-            <li className={cx(styles.previewItem, styles.previewDraft)}>
-              <Thumb url={draft.photo_url} className={styles.previewThumb} />
-              <div>
-                <p className={styles.previewName}>{draft.name}</p>
-                <p className={styles.previewSupplier}>{company} · preview</p>
-                {draft.offer && <p className={styles.previewOffer}>{draft.offer} →</p>}
-              </div>
-            </li>
+            <li><SupplierCard product={draftProduct} preview /></li>
           )}
         </ul>
       </div>
@@ -104,20 +94,49 @@ function Preview({ type, products, draft, company }) {
   );
 }
 
+function PlacementEditor({ product, busy, onSave }) {
+  const [selected, setSelected] = useState(product.project_types);
+  const [error, setError] = useState("");
+  return (
+    <details className={styles.placementEditor}>
+      <summary>Edit project types</summary>
+      <form onSubmit={(event) => {
+        event.preventDefault();
+        if (!selected.length) {
+          setError("Choose at least one project type.");
+          return;
+        }
+        setError("");
+        onSave(selected);
+      }}>
+        <FormField
+          type="checkboxes"
+          label="Show this product for"
+          options={PROJECT_TYPES}
+          value={selected}
+          onChange={setSelected}
+          error={error}
+        />
+        <Button type="submit" size="sm" loading={busy}>Save project types</Button>
+      </form>
+    </details>
+  );
+}
+
 function Showcase({ products }) {
   const { user } = useAuth();
   const all = products.data || [];
   const counts = useMemo(
-    () => Object.fromEntries(PROJECT_TYPES.map((t) => [t.value, all.filter((p) => p.project_type === t.value).length])),
+    () => Object.fromEntries(PROJECT_TYPES.map((t) => [t.value, all.filter((p) => p.project_types.includes(t.value)).length])),
     [all],
   );
   const [type, setType] = useState(() => all.find(Boolean)?.project_type || "kitchen");
-  const [draft, setDraft] = useState(EMPTY_DRAFT);
+  const [draft, setDraft] = useState(() => ({ ...EMPTY_DRAFT, project_types: [type] }));
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(null);
   const [notice, setNotice] = useState(null);
 
-  const list = all.filter((p) => p.project_type === type);
+  const list = all.filter((p) => p.project_types.includes(type));
   const company = user.company || user.name;
   const setField = (name) => (value) => {
     setDraft((prev) => ({ ...prev, [name]: value }));
@@ -153,6 +172,7 @@ function Showcase({ products }) {
     const found = {};
     if (draft.name.trim().length < 2) found.name = "Give the product a name.";
     if (draft.category.trim().length < 2) found.category = "Add a category.";
+    if (!draft.project_types.length) found.project_types = "Choose at least one project type.";
     if (draft.link_url && !/^https?:\/\//i.test(draft.link_url.trim())) found.link_url = "Start the link with https://";
     setErrors(found);
     if (Object.keys(found).length) return;
@@ -164,16 +184,16 @@ function Showcase({ products }) {
           body: {
             name: draft.name.trim(),
             category: draft.category.trim(),
-            project_type: type,
+            project_types: draft.project_types,
             offer: draft.offer.trim(),
             link_url: draft.link_url.trim() || null,
             photo_url: draft.photo_url || null,
             logo_url: draft.logo_url || null,
           },
         });
-        setDraft(EMPTY_DRAFT);
+        setDraft({ ...EMPTY_DRAFT, project_types: [type] });
       },
-      "Product added. It's showing in the budget planner now.",
+      "Product added. It's available for the selected project types.",
     );
   }
 
@@ -189,6 +209,7 @@ function Showcase({ products }) {
         value={type}
         onSelect={(next) => {
           setType(next);
+          if (!draft.name.trim()) setDraft((current) => ({ ...current, project_types: [next] }));
           setErrors({});
         }}
         size="sm"
@@ -227,6 +248,15 @@ function Showcase({ products }) {
                     Remove
                   </Button>
                 </div>
+                <PlacementEditor
+                  product={product}
+                  busy={busy === `placements-${product.id}`}
+                  onSave={(project_types) => run(
+                    `placements-${product.id}`,
+                    () => api(`/api/products/${product.id}`, { method: "PATCH", body: { project_types } }),
+                    "Project types updated.",
+                  )}
+                />
               </li>
             ))}
           </ul>
@@ -243,7 +273,16 @@ function Showcase({ products }) {
               />
               <FormField label="Category" placeholder="e.g. Countertops" value={draft.category} onChange={setField("category")} error={errors.category} />
               <FormField
-                label="Offer for HomeLink homeowners"
+                label="Show for project types"
+                type="checkboxes"
+                options={PROJECT_TYPES}
+                value={draft.project_types}
+                onChange={setField("project_types")}
+                error={errors.project_types}
+                span={2}
+              />
+              <FormField
+                label="Offer for HomeLynk homeowners"
                 placeholder="e.g. Free templating on orders over 40 sq ft"
                 value={draft.offer}
                 onChange={setField("offer")}
@@ -267,7 +306,7 @@ function Showcase({ products }) {
               <Button type="submit" loading={busy === "add"}>
                 Add product
               </Button>
-              <span className={styles.formNote}>Adds to {PROJECT_TYPE_LABEL[type].toLowerCase()} projects.</span>
+              <span className={styles.formNote}>Choose one or more project types above.</span>
             </div>
           </form>
         </div>
@@ -317,7 +356,7 @@ function Results({ products }) {
                   <td>
                     <strong>{p.name}</strong>
                   </td>
-                  <td>{PROJECT_TYPE_LABEL[p.project_type]}</td>
+                  <td>{p.project_types.map((type) => PROJECT_TYPE_LABEL[type]).join(", ")}</td>
                   <td>
                     <StatusPill tone={p.status === "showing" ? "accent" : "muted"}>{p.status === "showing" ? "Showing" : "Paused"}</StatusPill>
                   </td>

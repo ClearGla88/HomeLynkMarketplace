@@ -23,7 +23,7 @@ export default function PublicLayout() {
       <a href="#main" className="skip-link">
         Skip to content
       </a>
-      <Nav cta={NAV_CTA[pathname] || NAV_CTA["/"]} />
+      <Nav cta={NAV_CTA[pathname] || NAV_CTA["/"]} solid={["/privacy", "/terms", "/contact"].includes(pathname)} />
       <main id="main" ref={main} tabIndex={-1}>
         <Outlet />
       </main>

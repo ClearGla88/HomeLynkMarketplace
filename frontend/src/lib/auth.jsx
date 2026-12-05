@@ -35,7 +35,7 @@ export function AuthProvider({ children }) {
       .catch(() => {
         if (cancelled) return;
         setUser(null);
-        setStatus("anonymous");
+        setStatus("unavailable");
       });
     return () => {
       cancelled = true;
@@ -81,7 +81,7 @@ export function AuthProvider({ children }) {
       /* the cookie expires on its own; carry on */
     }
     setCsrfToken(null);
-    window.location.assign(redirectTo);
+    window.location.assign(`${import.meta.env.BASE_URL.replace(/\/$/, "")}${redirectTo}`);
   }, []);
 
   const refresh = useCallback(async () => {

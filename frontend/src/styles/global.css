@@ -1,38 +1,39 @@
-/* HomeLink design tokens and base styles */
+/* HomeLynk design tokens and base styles */
 
 :root {
-  --ink: #0a0a0a;
-  --ink-2: #131313;
+  --ink: #0e0e0e;
+  --ink-2: #1a1a1a;
   --ink-3: #1a1a1a;
   --ink-4: #232323;
   --line-dark: #2a2a2a;
   --line-dark-2: #363636;
 
-  --paper: #f3f2ee;
+  --paper: #f4f4f3;
   --paper-2: #ebe9e3;
   --white: #ffffff;
   --line: #e3e1da;
   --line-2: #d6d3cb;
 
-  --text: #0a0a0a;
-  --muted: #5e5c56;
+  --text: #141414;
+  --muted: #5a5a58;
   --muted-2: #85827b;
   --muted-dark: #a6a39c;
   --muted-dark-2: #77746e;
 
-  --accent: #ff3b14;
-  --accent-hover: #e52f0a;
+  --accent: #e8521a;
+  --accent-text: #b8400f;
+  --accent-hover: #b8400f;
   --accent-soft: #fff0eb;
   --accent-line: #ffc9bb;
-  --accent-tint: rgba(255, 59, 20, 0.12);
-  --accent-tint-2: rgba(255, 59, 20, 0.22);
+  --accent-tint: rgba(232, 82, 26, 0.12);
+  --accent-tint-2: rgba(232, 82, 26, 0.22);
 
   --success: #17834a;
   --success-soft: #e4f4ea;
   --success-line: #b9e2c9;
 
-  --font-display: "Archivo Black", "Arial Black", "Helvetica Neue", Arial, sans-serif;
-  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-display: "Archivo", "Arial Black", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Public Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --container: 1240px;
@@ -175,7 +176,7 @@ ol {
 .h-section,
 .h-sub {
   font-family: var(--font-display);
-  font-weight: 400;
+  font-weight: 800;
   text-wrap: balance;
 }
 
@@ -221,11 +222,15 @@ ol {
 }
 
 .link-accent {
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 600;
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
+}
+
+.section--dark .link-accent {
+  color: var(--accent);
 }
 
 .link-accent:hover {

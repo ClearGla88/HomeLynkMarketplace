@@ -10,18 +10,18 @@ def test_round_to_rounds_half_up():
     assert pricing.round_to(57_499, 1_000) == 57_000
 
 
-def test_basement_default_matches_design():
+def test_basement_default_includes_fifteen_percent_contingency():
     result = pricing.estimate("basement", 900, "mid", budget=40_000)
-    assert (result["low"], result["high"]) == (57_000, 83_000)
+    assert (result["low"], result["high"]) == (60_000, 87_000)
     assert result["budget_status"] == "short"
-    assert result["shortfall"] == 17_000
-    assert result["financed_amount"] == 30_000
-    assert round(result["monthly"]) == 348
+    assert result["shortfall"] == 20_000
+    assert result["financed_amount"] == 33_500
+    assert round(result["monthly"]) == 389
 
 
 def test_kitchen_default_matches_supplier_mock():
     result = pricing.estimate("kitchen", 150, "mid")
-    assert (result["low"], result["high"]) == (34_000, 66_000)
+    assert (result["low"], result["high"]) == (35_000, 69_000)
 
 
 def test_estimate_without_hst_or_contingency_is_lower():
@@ -42,6 +42,13 @@ def test_budget_that_covers_the_range():
     result = pricing.estimate("basement", 900, "mid", budget=90_000)
     assert result["budget_status"] == "covered"
     assert result["monthly"] == 0
+
+
+def test_budget_between_range_is_tight():
+    result = pricing.estimate("basement", 900, "mid", budget=70_000)
+    assert result["budget_status"] == "partial"
+    assert result["financed_amount"] == 3_500
+    assert result["monthly"] > 0
 
 
 def test_financing_default_matches_design():
@@ -66,6 +73,13 @@ def test_pm_fee_matches_design():
     assert pricing.pm_fee(4_000)["eligible"] is False
 
 
+def test_pm_minimum_is_available_to_the_budget_planner():
+    assert pricing.pm_fee(4_999)["eligible"] is False
+    assert pricing.pm_fee(5_000)["eligible"] is True
+    estimate = pricing.estimate("kitchen", 10, "basic")
+    assert estimate["subtotal_high"] < estimate["pm_minimum_project"] == 5_000
+
+
 @pytest.mark.parametrize(
     ("value", "plan", "fee"),
     [
@@ -74,10 +88,13 @@ def test_pm_fee_matches_design():
         (25_000, "pay_per_bid", 25),
         (25_001, "pay_per_bid", 49),
         (100_000, "pay_per_bid", 49),
-        (100_001, "pay_per_bid", 99),
+        (100_001, "pay_per_bid", 95),
         (25_000, "pro", 0),
+        (25_001, "pro", 25),
         (60_000, "pro", 25),
-        (150_000, "pro", 49),
+        (100_000, "pro", 25),
+        (100_001, "pro", 48),
+        (150_000, "pro", 48),
     ],
 )
 def test_bid_fee_tiers(value, plan, fee):
