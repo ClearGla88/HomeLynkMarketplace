@@ -94,13 +94,13 @@ export default function ProjectManagers() {
       <Hero
         photo="pm-hero"
         photoAlt="A project manager reviewing plans with a contractor on site"
-        eyebrow="HomeLink project management"
+        eyebrow="HomeLynk project management"
         title={
           <>
             Want extra peace of mind? <span className="accent">Put a pro on your side.</span>
           </>
         }
-        lead="A HomeLink project manager works for you, not the contractor. We help scope the job, vet contractors in depth, compare quotes line by line and watch over the work until it's done."
+        lead="A HomeLynk project manager works for you, not the contractor. We help scope the job, vet contractors in depth, compare quotes line by line and watch over the work until it's done."
         actions={
           <>
             <Button to="/project-managers#consult" arrow size="lg">
@@ -115,7 +115,7 @@ export default function ProjectManagers() {
 
       <section className="section section--paper">
         <div className="container">
-          <SectionHeader eyebrow="Two ways to use HomeLink" title="Do it yourself, or have us manage it." />
+          <SectionHeader eyebrow="Two ways to use HomeLynk" title="Do it yourself, or have us manage it." />
           <div className={styles.ways}>
             <Card className={styles.way}>
               <p className={styles.wayTag}>Standard · Free for homeowners</p>
@@ -134,7 +134,7 @@ export default function ProjectManagers() {
             </Card>
             <Card tone="dark" className={cx(styles.way, styles.wayManaged)}>
               <p className={styles.wayTag}>Managed · Paid service</p>
-              <h3 className={styles.wayTitle}>A HomeLink project manager handles it with you</h3>
+              <h3 className={styles.wayTitle}>A HomeLynk project manager handles it with you</h3>
               <CheckList
                 compact
                 items={[
@@ -287,7 +287,7 @@ export default function ProjectManagers() {
             source="project-managers"
             fields={consultFields}
             submitLabel="Request a consultation"
-            consentLabel="Yes, HomeLink can contact me about project management. I can unsubscribe at any time."
+            consentLabel="Yes, HomeLynk can contact me about project management. I can unsubscribe at any time."
             successTitle="Request received."
           />
         </div>

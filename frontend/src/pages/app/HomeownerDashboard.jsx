@@ -219,7 +219,7 @@ function MyProjects({ projects }) {
         <div>
           <p className={styles.bannerTitle}>Want extra peace of mind?</p>
           <p className={styles.bannerBody}>
-            A HomeLink project manager can vet contractors in depth and oversee the work.
+            A HomeLynk project manager can vet contractors in depth and oversee the work.
           </p>
         </div>
         <Button to="/project-managers" size="sm" arrow>

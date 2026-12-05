@@ -77,7 +77,7 @@ def _authenticate(db: Session, email: str, password: str) -> User:
     if not verify_password(password, user.password_hash):
         raise failed()
     if not user.is_active:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "This account is turned off. Contact HomeLink if that's a mistake.")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "This account is turned off. Contact HomeLynk if that's a mistake.")
     limiter.clear("login-fail", email)
     user.last_login_at = datetime.now(timezone.utc)
     return user
@@ -134,8 +134,8 @@ def signup(body: SignupIn, response: Response, background: BackgroundTasks, db: 
         db,
         user,
         event="account.welcome",
-        subject="Welcome to HomeLink",
-        body=f"Your HomeLink account is ready. {next_step}",
+        subject="Welcome to HomeLynk",
+        body=f"Your HomeLynk account is ready. {next_step}",
         path="/app",
     )
     audit.record(db, user, "account.created", "user", user.id, role=user.role)
@@ -184,9 +184,9 @@ def forgot_password(body: ForgotPasswordIn, background: BackgroundTasks, db: Ses
             db,
             user,
             event="account.password_reset",
-            subject="Reset your HomeLink password",
+            subject="Reset your HomeLynk password",
             body=(
-                "Someone asked to reset the password for this HomeLink account. If it was you, "
+                "Someone asked to reset the password for this HomeLynk account. If it was you, "
                 "use the link below within an hour. If it wasn't, ignore this email and your password stays the same."
             ),
             path=f"/reset-password?token={create_reset_token(user)}",

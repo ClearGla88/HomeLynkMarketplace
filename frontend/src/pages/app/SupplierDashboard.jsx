@@ -243,7 +243,7 @@ function Showcase({ products }) {
               />
               <FormField label="Category" placeholder="e.g. Countertops" value={draft.category} onChange={setField("category")} error={errors.category} />
               <FormField
-                label="Offer for HomeLink homeowners"
+                label="Offer for HomeLynk homeowners"
                 placeholder="e.g. Free templating on orders over 40 sq ft"
                 value={draft.offer}
                 onChange={setField("offer")}

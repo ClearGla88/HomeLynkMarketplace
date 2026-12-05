@@ -134,7 +134,7 @@
 .status-accent {
   border-color: var(--accent-line);
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .status-success {
@@ -173,7 +173,7 @@
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 /* Dots */
@@ -267,7 +267,7 @@
 }
 
 .textButton:hover {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .textButton:disabled {
@@ -454,7 +454,7 @@
   background: var(--accent-soft);
   font-size: 0.72rem;
   font-weight: 700;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .jobSide {
@@ -587,7 +587,7 @@
 
 .planActive {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(255, 59, 20, 0.1);
+  box-shadow: 0 0 0 3px rgba(232, 82, 26, 0.1);
 }
 
 .planName {
@@ -692,7 +692,7 @@
 }
 
 .showing {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .showing::before {
@@ -730,6 +730,7 @@
 }
 
 .previewCard {
+  --accent-text: var(--accent); /* dark background: the brighter orange reads better */
   padding: 20px;
   border-top: 4px solid var(--accent);
   border-radius: var(--radius);
@@ -774,7 +775,7 @@
 
 .previewDraft {
   border-style: dashed;
-  border-color: rgba(255, 59, 20, 0.6);
+  border-color: rgba(232, 82, 26, 0.6);
 }
 
 .previewThumb {
@@ -799,7 +800,7 @@
   margin-top: 2px;
   font-size: 0.72rem;
   font-weight: 700;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .previewEmpty {
@@ -948,7 +949,7 @@
 }
 
 .debit {
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 700;
 }
 
@@ -993,7 +994,7 @@
   margin-top: 8px;
   font-size: 0.75rem;
   font-weight: 700;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .filters {
@@ -1179,7 +1180,7 @@
 
 .checkSteps a {
   font-weight: 700;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 @media (max-width: 720px) {

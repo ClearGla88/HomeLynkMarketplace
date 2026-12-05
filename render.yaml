@@ -1,4 +1,4 @@
-# Render Blueprint for HomeLink: one Docker web service (the API and the built
+# Render Blueprint for HomeLynk: one Docker web service (the API and the built
 # React app on one origin) and one PostgreSQL database.
 # Setup guide: docs/deploy/render.md. Spec: https://render.com/docs/blueprint-spec
 #

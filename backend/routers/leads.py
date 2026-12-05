@@ -16,8 +16,8 @@ from security import require_role
 router = APIRouter(prefix="/api/leads", tags=["leads"])
 
 THANK_YOU = {
-    "early_access": "We'll email you as soon as HomeLink opens in your area.",
-    "financing": "Thanks. A HomeLink financing partner will contact you about your project.",
+    "early_access": "We'll email you as soon as HomeLynk opens in your area.",
+    "financing": "Thanks. A HomeLynk financing partner will contact you about your project.",
     "pm_consultation": "Thanks. We'll call you to talk through your project.",
     "bidding_early_access": "Thanks. We'll be in touch before bidding opens in your area.",
     "supplier_inquiry": "Thanks. We'll get back to you about placements.",
@@ -61,10 +61,10 @@ def create_lead(body: LeadCreate, background: BackgroundTasks, db: Session = Dep
         queue_email(
             db,
             to=lead.email,
-            subject=f"HomeLink: {label.lower()} received",
-            body=f"Hi {lead.name.split()[0]},\n\n{THANK_YOU[body.kind]}\n\nIf you didn't fill in a HomeLink form, you can ignore this email.",
+            subject=f"HomeLynk: {label.lower()} received",
+            body=f"Hi {lead.name.split()[0]},\n\n{THANK_YOU[body.kind]}\n\nIf you didn't fill in a HomeLynk form, you can ignore this email.",
             event=f"lead.{body.kind}.ack",
-            reason="You're getting this because you filled in a form on HomeLink.",
+            reason="You're getting this because you filled in a form on HomeLynk.",
         )
     ]
     details = "\n".join(

@@ -15,9 +15,9 @@ from ops import stripe_setup
 from settings import settings
 
 KEY = "sk_test_fake123"
-SITE = "https://homelink.example"
+SITE = "https://homelynk.example"
 WEBHOOK_URL = f"{SITE}/api/billing/stripe/webhook"
-QUESTION = "Set up HomeLink billing in this Stripe account? [y/N] "
+QUESTION = "Set up HomeLynk billing in this Stripe account? [y/N] "
 
 
 def _listed(params: dict, name: str) -> list[str]:
@@ -52,7 +52,7 @@ class FakeStripe:
 
     def __init__(self) -> None:
         self.requests: list[tuple[str, str, dict]] = []
-        self.account = {"id": "acct_stub", "business_profile": {"name": "HomeLink Test"}, "country": "CA", "default_currency": "cad"}
+        self.account = {"id": "acct_stub", "business_profile": {"name": "HomeLynk Test"}, "country": "CA", "default_currency": "cad"}
         self.account_error: str | None = None
         self.fail_post: str | None = None
         self.products: dict[str, dict] = {}
@@ -203,12 +203,12 @@ def test_fresh_account_gets_product_prices_tax_rate_and_webhook(stripe_api):
     assert tax["metadata[app]"] == "homelynk" and tax["description"]
     assert hook["url"] == WEBHOOK_URL  # the trailing slash on --public-url is dropped
     assert _listed(hook, "enabled_events") == list(stripe_setup.WEBHOOK_EVENTS)
-    assert hook["description"] == "HomeLink"
+    assert hook["description"] == "HomeLynk"
 
     lookup = next(params for method, path, params in stripe_api.requests if method == "GET" and path == "/prices")
     assert {lookup["lookup_keys[0]"], lookup["lookup_keys[1]"]} == {"homelynk_pro_monthly", "homelynk_pro_yearly"}
 
-    assert "acct_stub" in out and "HomeLink Test" in out and "Mode: test" in out
+    assert "acct_stub" in out and "HomeLynk Test" in out and "Mode: test" in out
     assert "HOMELYNK_PAYMENTS_PROVIDER=stripe" in out
     assert f"HOMELYNK_STRIPE_PRICE_PRO_MONTHLY={stripe_api.prices[0]['id']}" in out
     assert f"HOMELYNK_STRIPE_PRICE_PRO_YEARLY={stripe_api.prices[1]['id']}" in out
@@ -274,7 +274,7 @@ def test_other_keys_are_refused(stripe_api, monkeypatch, key, words):
     assert stripe_api.requests == []
 
 
-@pytest.mark.parametrize("url", ["http://homelink.example", "homelink.example", "https://homelink.example/?x=1"])
+@pytest.mark.parametrize("url", ["http://homelynk.example", "homelynk.example", "https://homelynk.example/?x=1"])
 def test_public_url_must_be_a_public_https_address(stripe_api, url):
     code, out = run("--public-url", url, "--yes")
     assert code == 1 and "--public-url" in out

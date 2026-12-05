@@ -22,9 +22,9 @@ const FALLBACK_PRICING = {
     { label: "Under $5,000", fee: 10 },
     { label: "$5,000–$25,000", fee: 25 },
     { label: "$25,000–$100,000", fee: 49 },
-    { label: "Over $100,000", fee: 99 },
+    { label: "Over $100,000", fee: 95 },
   ],
-  pro: { monthly: 79, yearly: 790, free_up_to: 25_000, mid_fee: 25, top_fee: 49 },
+  pro: { monthly: 79, yearly: 790, free_up_to: 25_000, mid_fee: 25, top_fee: 48 },
 };
 
 const STEPS = [
@@ -65,7 +65,7 @@ const FAIR_PRICE = [
   {
     tag: "Over time",
     title: "Contractors earn a track record",
-    body: "Contractors whose ranges match what they actually award build a better standing on HomeLink.",
+    body: "Contractors whose ranges match what they actually award build a better standing on HomeLynk.",
   },
 ];
 
@@ -216,7 +216,7 @@ export default function SubTradeBids() {
               features={[
                 {
                   title: `Unlimited bids up to ${money(pro.free_up_to)}`,
-                  body: `Bid on every package under ${money(pro.free_up_to)} at no extra cost.`,
+                  body: `Bid on every package up to ${money(pro.free_up_to)} at no extra cost.`,
                 },
                 {
                   title: "Half price on bigger jobs",
@@ -307,7 +307,7 @@ export default function SubTradeBids() {
           </div>
           <p className={styles.wsib}>
             In Ontario, hiring a sub-trade without a valid WSIB clearance can leave you responsible for their unpaid
-            premiums. HomeLink checks clearance before a sub can bid on your job.
+            premiums. HomeLynk checks clearance before a sub can bid on your job.
           </p>
         </div>
       </section>
@@ -331,7 +331,7 @@ export default function SubTradeBids() {
             ]}
             fields={earlyAccessFields}
             submitLabel="Get early access to bidding"
-            consentLabel="Yes, HomeLink can email me about sub-trade bidding. I can unsubscribe at any time."
+            consentLabel="Yes, HomeLynk can email me about sub-trade bidding. I can unsubscribe at any time."
             successTitle="You're on the list."
           />
         </div>

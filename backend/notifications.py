@@ -13,6 +13,7 @@ Providers are chosen by settings:
 from __future__ import annotations
 
 import logging
+import re
 import smtplib
 import ssl
 from collections.abc import Iterable
@@ -38,8 +39,15 @@ SMS_MAX = 480  # keep texts to a few segments
 # ------------------------------------------------------------------------ providers
 
 
+# The token in a reset, invite or unsubscribe link, up to the next space, quote or "&".
+_LINK_TOKEN = re.compile(r"(token=)[^\s&\"'<>]+")
+
+
 class ConsoleEmail:
     def send(self, to: str, subject: str, body: str, unsubscribe_url: str | None = None) -> None:
+        if settings.console_hides_links:
+            # Anyone who can read the log could use these links; see HOMELYNK_CONSOLE_HIDE_LINKS.
+            body = _LINK_TOKEN.sub(r"\1[hidden]", body)
         log.info("EMAIL to=%s subject=%r\n%s", to, subject, body)
 
 
@@ -126,7 +134,7 @@ def unsubscribe_url(user: User) -> str:
 
 
 def _footer(reason: str, unsubscribe: str | None) -> str:
-    lines = ["", "--", "HomeLink · Barrie, Ontario"]
+    lines = ["", "--", "HomeLynk · Barrie, Ontario"]
     if settings.mailing_address:
         lines.append(settings.mailing_address)
     lines.append(reason)
@@ -157,7 +165,7 @@ def queue_email(
     body: str,
     event: str,
     user: User | None = None,
-    reason: str = "You're getting this because you contacted HomeLink.",
+    reason: str = "You're getting this because you contacted HomeLynk.",
     unsubscribe: str | None = None,
 ) -> Notification:
     notification = Notification(
@@ -205,14 +213,14 @@ def notify_user(
                 body=text,
                 event=event,
                 user=user,
-                reason="You're getting this because you have a HomeLink account.",
+                reason="You're getting this because you have a HomeLynk account.",
                 unsubscribe=None if required else unsubscribe_url(user),
             )
         )
     if sms and user.notify_sms and user.phone:
         number = _normalize_phone(user.phone)
         if number:
-            text = f"HomeLink: {sms.strip()}"
+            text = f"HomeLynk: {sms.strip()}"
             if path:
                 text += f" {link(path)}"
             text += " Reply STOP to opt out."
@@ -241,7 +249,7 @@ def notify_team(db: Session, *, event: str, subject: str, body: str) -> list[Not
             subject=subject,
             body=body,
             event=event,
-            reason="Internal notification for the HomeLink team.",
+            reason="Internal notification for the HomeLynk team.",
         )
     ]
 

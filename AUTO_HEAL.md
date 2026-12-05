@@ -1,6 +1,6 @@
 # ClearGlass Auto-Heal
 
-> Moved here from README.md, which it had replaced in an upload. README.md is the HomeLink app guide again.
+> Moved here from README.md, which it had replaced in an upload. README.md is the HomeLynk app guide again.
 
 This directory contains the repository-local self-healing control plane for GitHub Actions.
 

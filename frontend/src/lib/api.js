@@ -101,9 +101,9 @@ function messageFrom(data, status) {
   if (Array.isArray(detail) && detail.length) {
     return [...new Set(detail.map(readableValidation))].join(" ");
   }
-  if (status >= 500 || status === 0) {
-    return "Can't reach the HomeLink server. Make sure the backend is running, then try again.";
-  }
+  // Visitor-facing wording (Aric's spec): never tell people about servers or backends.
+  if (status === 0) return "We couldn't connect. Check your internet connection, then try again.";
+  if (status >= 500) return "Something went wrong on our side. Please try again in a minute.";
   return "That didn't work. Please check the details and try again.";
 }
 

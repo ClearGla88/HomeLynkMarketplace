@@ -1,6 +1,10 @@
-# HomeLink is not a GitHub Pages site: the app runs on Render (see render.yaml).
-# If Pages is ever switched on with "Deploy from a branch", GitHub builds this
-# repository with Jekyll and publishes every file, source code included, even
-# though the repository is private. Excluding everything keeps that build empty.
+# HomeLynk runs on Render (see render.yaml), not on GitHub Pages.
+# If Pages ever builds this branch with Jekyll, publish only the two pages that
+# send visitors to the live site instead of every file in the repository.
+# The .nojekyll file at the root turns Jekyll off; while it's there, Pages ignores
+# this file and serves every file as-is.
 exclude:
   - "*"
+include:
+  - index.html
+  - 404.html

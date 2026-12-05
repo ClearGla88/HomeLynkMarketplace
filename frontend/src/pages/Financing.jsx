@@ -86,7 +86,7 @@ export default function Financing() {
             Pay for your renovation <span className="accent">with a plan.</span>
           </>
         }
-        lead="See what a monthly payment could look like, compare the common ways Ontario homeowners finance a renovation, and get connected with HomeLink's financing partners."
+        lead="See what a monthly payment could look like, compare the common ways Ontario homeowners finance a renovation, and get connected with HomeLynk's financing partners."
         actions={
           <>
             <Button to="/financing#connect" arrow size="lg">
@@ -180,7 +180,7 @@ export default function Financing() {
         <div className="container">
           <SectionHeader
             eyebrow="Our financing partners"
-            title="Lenders who work with HomeLink."
+            title="Lenders who work with HomeLynk."
             aside={<span className="pill pill--dark">Partner spots open</span>}
           />
           <div className={styles.lenders}>
@@ -200,7 +200,7 @@ export default function Financing() {
             ))}
           </div>
           <p className={styles.disclaimer}>
-            HomeLink is not a lender and doesn't give financial advice. Partners pay to be listed here. Rates, terms and
+            HomeLynk is not a lender and doesn't give financial advice. Partners pay to be listed here. Rates, terms and
             approval are set by each lender.
           </p>
         </div>
@@ -212,7 +212,7 @@ export default function Financing() {
             <EyebrowLabel>Get connected</EyebrowLabel>
             <h2 className="h-section">Talk to a financing partner.</h2>
             <p className="lead">
-              Tell us roughly what you need. With your permission, we'll pass your contact details to a HomeLink financing
+              Tell us roughly what you need. With your permission, we'll pass your contact details to a HomeLynk financing
               partner who will get in touch.
             </p>
             <p className="lead">We don't ask for your income, credit score or banking details here.</p>
@@ -222,8 +222,8 @@ export default function Financing() {
             source="financing"
             fields={connectFields}
             submitLabel="Get connected"
-            consentLabel="I agree that HomeLink may share my name, email, phone and town with a HomeLink financing partner so they can contact me."
-            marketingLabel="Also email me HomeLink updates. I can unsubscribe at any time."
+            consentLabel="I agree that HomeLynk may share my name, email, phone and town with a HomeLynk financing partner so they can contact me."
+            marketingLabel="Also email me HomeLynk updates. I can unsubscribe at any time."
             successTitle="You're connected."
           />
         </div>

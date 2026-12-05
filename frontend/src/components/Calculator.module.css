@@ -16,6 +16,7 @@
 }
 
 .result {
+  --accent-text: var(--accent); /* dark background: the brighter orange reads better */
   display: flex;
   flex-direction: column;
   padding: clamp(24px, 3vw, 34px);

@@ -1,4 +1,5 @@
 .hero {
+  --accent-text: var(--accent); /* dark background: the brighter orange reads better */
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -17,8 +18,8 @@
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(90deg, rgba(10, 10, 10, 0.94) 0%, rgba(10, 10, 10, 0.82) 38%, rgba(10, 10, 10, 0.45) 72%, rgba(10, 10, 10, 0.3) 100%),
-    linear-gradient(0deg, rgba(10, 10, 10, 0.7) 0%, rgba(10, 10, 10, 0) 38%);
+    linear-gradient(90deg, rgba(14, 14, 14, 0.94) 0%, rgba(14, 14, 14, 0.82) 38%, rgba(14, 14, 14, 0.45) 72%, rgba(14, 14, 14, 0.3) 100%),
+    linear-gradient(0deg, rgba(14, 14, 14, 0.7) 0%, rgba(14, 14, 14, 0) 38%);
 }
 
 .inner {
