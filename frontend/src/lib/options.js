@@ -96,7 +96,7 @@ export const SPONSOR_SLOTS = {
     ["Home renovation financing", "Pre-approval in minutes"],
   ],
   bathroom: [
-    ["Plumbing fixtures", "Showroom pricing for HomeLink homeowners"],
+    ["Plumbing fixtures", "Showroom pricing for HomeLynk homeowners"],
     ["Tile & stone", "Free take-off from your drawings"],
     ["Home renovation financing", "Pre-approval in minutes"],
   ],

@@ -1,4 +1,4 @@
-"""Set up Stripe billing for HomeLink with one command. Safe to run again.
+"""Set up Stripe billing for HomeLynk with one command. Safe to run again.
 
     python manage.py stripe-setup --public-url https://homelynk.ca [--tax-rate] [--live] [--yes] [--dry-run]
 
@@ -11,7 +11,7 @@ missing:
     webhook   URL/api/billing/stripe/webhook, sending every event billing.py handles
     tax rate  13% Ontario HST (only with --tax-rate)
 
-It never changes an existing price: if one differs from what HomeLink charges, it
+It never changes an existing price: if one differs from what HomeLynk charges, it
 stops before making any change and says what differs. It ends by printing the
 environment variables to set. --dry-run only reads.
 
@@ -38,7 +38,7 @@ _transport: httpx.BaseTransport | None = None  # tests swap in a mock transport
 
 PRODUCT_ID = "homelynk_pro_bidder"
 PRODUCT_NAME = "Pro Bidder"
-PRODUCT_DESCRIPTION = "HomeLink plan for sub-trades: no bid fee on packages up to $25,000 and lower fees above that."
+PRODUCT_DESCRIPTION = "HomeLynk plan for sub-trades: no bid fee on packages up to $25,000 and lower fees above that."
 APP_TAG = "homelynk"  # metadata[app] on everything this command creates
 # One list for the setup command and the launch check: every event billing.handle_stripe_event
 # acts on (tests fail if they drift apart).
@@ -93,9 +93,9 @@ def price_specs() -> list[PriceSpec]:
 def register(commands) -> None:
     parser = commands.add_parser(
         "stripe-setup",
-        help="create the Stripe product, prices, webhook and tax rate HomeLink needs (safe to rerun)",
+        help="create the Stripe product, prices, webhook and tax rate HomeLynk needs (safe to rerun)",
         description=(
-            "Set up HomeLink billing in the Stripe account that HOMELYNK_STRIPE_SECRET_KEY belongs to: "
+            "Set up HomeLynk billing in the Stripe account that HOMELYNK_STRIPE_SECRET_KEY belongs to: "
             "the Pro Bidder product, its monthly and yearly CAD prices, the webhook endpoint and, with "
             "--tax-rate, a 13% Ontario HST tax rate. Creates only what's missing, never changes an "
             "existing price, and asks before changing anything."
@@ -202,7 +202,7 @@ def _setup(
             )
             raise SetupError(
                 f"The Stripe price {price.get('id')} (lookup key {spec.lookup_key}) {join(problems)}; "
-                f"HomeLink charges {money(spec.dollars * 100)} CAD a {spec.interval}. Nothing was changed. {fix}"
+                f"HomeLynk charges {money(spec.dollars * 100)} CAD a {spec.interval}. Nothing was changed. {fix}"
             )
 
     webhook_url = f"{base_url}{WEBHOOK_PATH}"
@@ -252,7 +252,7 @@ def _setup(
     if changes and not args.yes:
         say()
         try:
-            answer = confirm("Set up HomeLink billing in this Stripe account? [y/N] ")
+            answer = confirm("Set up HomeLynk billing in this Stripe account? [y/N] ")
         except (EOFError, KeyboardInterrupt):
             answer = ""
         if answer.strip().lower() not in ("y", "yes"):
@@ -307,7 +307,7 @@ def _setup(
             {
                 "url": webhook_url,
                 "enabled_events": list(WEBHOOK_EVENTS),
-                "description": "HomeLink",
+                "description": "HomeLynk",
                 "metadata": {"app": APP_TAG},
             },
         )
@@ -407,7 +407,7 @@ def public_base(raw: str, mode: str) -> tuple[str, bool]:
 
 
 def price_problems(price: dict, spec: PriceSpec) -> list[str]:
-    """How an existing price differs from what HomeLink charges, in plain words."""
+    """How an existing price differs from what HomeLynk charges, in plain words."""
     found = []
     if not price.get("active"):
         found.append("is archived")

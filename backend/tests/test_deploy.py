@@ -15,7 +15,7 @@ import settings as settings_module
 from settings import Settings, settings
 from spa import IMMUTABLE, NO_CACHE, SHORT, file_in_dist, mount_frontend
 
-INDEX_HTML = "<!doctype html><html><head><title>HomeLink</title></head><body><div id=root></div></body></html>"
+INDEX_HTML = "<!doctype html><html><head><title>HomeLynk</title></head><body><div id=root></div></body></html>"
 SECRET = "TOP-SECRET-CONTENTS"
 
 
@@ -25,7 +25,7 @@ def dist(tmp_path):
     root = tmp_path / "dist"
     (root / "assets").mkdir(parents=True)
     (root / "index.html").write_text(INDEX_HTML)
-    (root / "assets" / "app-abc123.js").write_text("console.log('homelink');")
+    (root / "assets" / "app-abc123.js").write_text("console.log('homelynk');")
     (root / "favicon.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg"/>')
     (tmp_path / "secret.txt").write_text(SECRET)
     (root / "assets" / "secret.txt").symlink_to(tmp_path / "secret.txt")
@@ -125,7 +125,7 @@ def test_hashed_assets_are_cached_for_a_year(site):
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/javascript")
     assert response.headers["cache-control"] == IMMUTABLE
-    assert "homelink" in response.text
+    assert "homelynk" in response.text
 
 
 def test_missing_asset_is_a_404_not_the_page(site):
@@ -255,6 +255,7 @@ def clean_env(monkeypatch):
         "HOMELYNK_STORAGE_BACKEND",
         "HOMELYNK_FRONTEND_DIST",
         "HOMELYNK_EMAIL_FROM",
+        "HOMELYNK_TEAM_EMAIL",
         "RENDER",
         "RENDER_EXTERNAL_URL",
         "RENDER_GIT_COMMIT",
@@ -320,9 +321,9 @@ def test_deploy_settings(clean_env, tmp_path):
 
 def test_blank_sender_from_a_dashboard_keeps_the_default(clean_env):
     clean_env.setenv("HOMELYNK_EMAIL_FROM", "")  # a sync: false variable left empty on Render
-    assert Settings().email_from == "HomeLink <no-reply@homelynk.example>"
-    clean_env.setenv("HOMELYNK_EMAIL_FROM", "HomeLink <hello@homelynk.ca>")
-    assert Settings().email_from == "HomeLink <hello@homelynk.ca>"
+    assert Settings().email_from == "HomeLynk <no-reply@homelynk.example>"
+    clean_env.setenv("HOMELYNK_EMAIL_FROM", "HomeLynk <hello@homelynk.ca>")
+    assert Settings().email_from == "HomeLynk <hello@homelynk.ca>"
 
 
 def test_warnings_for_demo_seed_and_local_uploads_on_render(clean_env):
@@ -338,3 +339,44 @@ def test_warnings_for_demo_seed_and_local_uploads_on_render(clean_env):
     warnings = " ".join(Settings().warnings())
     assert "homelynk-demo" not in warnings
     assert "uploads are lost" not in warnings
+
+
+def test_warns_on_render_when_no_one_gets_form_submissions(clean_env):
+    assert not any("HOMELYNK_TEAM_EMAIL" in w for w in Settings().warnings())  # quiet in development
+    clean_env.setenv("RENDER", "true")
+    assert any("HOMELYNK_TEAM_EMAIL is empty" in w for w in Settings().warnings())
+    clean_env.setenv("HOMELYNK_TEAM_EMAIL", "team@example.com")
+    assert not any("HOMELYNK_TEAM_EMAIL" in w for w in Settings().warnings())
+
+
+def test_console_email_hides_links_on_render(clean_env):
+    local = Settings()
+    assert local.console_hides_links is False
+    assert not any("HOMELYNK_EMAIL_BACKEND=console" in w for w in local.warnings())
+
+    clean_env.setenv("RENDER", "true")
+    on_render = Settings()
+    assert on_render.console_hides_links is True
+    [warning] = [w for w in on_render.warnings() if "HOMELYNK_EMAIL_BACKEND=console" in w]
+    assert "links in them hidden" in warning and "SMTP" in warning
+
+    clean_env.setenv("HOMELYNK_CONSOLE_HIDE_LINKS", "0")
+    assert Settings().console_hides_links is False
+
+
+def test_console_email_hides_tokens_in_the_log(monkeypatch, caplog):
+    import notifications
+
+    body = "Reset: https://x.onrender.com/reset-password?token=abc.DEF-123_x&next=1\nOff: /unsubscribe?token=zz9"
+    monkeypatch.setattr(settings, "console_hides_links", True)
+    with caplog.at_level(logging.INFO, logger="homelynk"):
+        notifications.ConsoleEmail().send("pat@example.com", "Reset", body)
+    logged = caplog.text
+    assert "token=[hidden]&next=1" in logged and "unsubscribe?token=[hidden]" in logged
+    assert "abc.DEF-123_x" not in logged and "zz9" not in logged
+
+    caplog.clear()
+    monkeypatch.setattr(settings, "console_hides_links", False)
+    with caplog.at_level(logging.INFO, logger="homelynk"):
+        notifications.ConsoleEmail().send("pat@example.com", "Reset", body)
+    assert "token=abc.DEF-123_x" in caplog.text  # local development keeps working links

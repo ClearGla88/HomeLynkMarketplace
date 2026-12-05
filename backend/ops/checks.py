@@ -73,8 +73,8 @@ CHECKS: list[dict] = [
 ]
 NAMES = tuple(check["name"] for check in CHECKS)
 
-EMAIL_SUBJECT = "HomeLink test email"
-SMS_BODY = "HomeLink: test text from the launch checks."
+EMAIL_SUBJECT = "HomeLynk test email"
+SMS_BODY = "HomeLynk: test text from the launch checks."
 WEBHOOK_PATH = "/api/billing/stripe/webhook"
 # Every event billing.handle_stripe_event acts on; the webhook endpoint must send all of them.
 STRIPE_EVENTS = (
@@ -249,8 +249,8 @@ def _check_email(to: str | None) -> dict:
 
     sent_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")
     body = (
-        "This is a test email from HomeLink's launch checks.\n\n"
-        "If you can read it, HomeLink can send email: sign-up confirmations, password resets, "
+        "This is a test email from HomeLynk's launch checks.\n\n"
+        "If you can read it, HomeLynk can send email: sign-up confirmations, password resets, "
         "receipts and job alerts will reach people.\n\n"
         f"Sent {sent_at} UTC."
     )
@@ -261,7 +261,7 @@ def _check_email(to: str | None) -> dict:
             subject=EMAIL_SUBJECT,
             body=body,
             event="check.email",
-            reason="You're getting this because a HomeLink admin ran the launch checks.",
+            reason="You're getting this because a HomeLynk admin ran the launch checks.",
         )
         db.commit()
         send_one(db, notification)  # sends now and records the result in the outbox
@@ -319,7 +319,7 @@ def _check_sms(to: str | None) -> dict:
 
     number = _normalize_phone(to)
     if number is None:
-        return _result("sms", "fail", "That isn't a mobile number HomeLink can text.", **facts)
+        return _result("sms", "fail", "That isn't a mobile number HomeLynk can text.", **facts)
 
     from database import SessionLocal
     from models import Notification
@@ -492,7 +492,7 @@ def _check_stripe(to: str | None) -> dict:
 
     secret = settings.stripe_webhook_secret
     if not secret:
-        problems.append("HOMELYNK_STRIPE_WEBHOOK_SECRET is empty, so HomeLink can't confirm payments")
+        problems.append("HOMELYNK_STRIPE_WEBHOOK_SECRET is empty, so HomeLynk can't confirm payments")
     elif not secret.startswith("whsec_"):
         problems.append("HOMELYNK_STRIPE_WEBHOOK_SECRET should start with whsec_ (the endpoint's signing secret)")
 
@@ -596,7 +596,7 @@ def _check_s3(to: str | None) -> dict:
     facts["region"] = getattr(getattr(storage.client, "meta", None), "region_name", None) or facts["region"]
     name = f"launch-checks/{uuid.uuid4().hex}.txt"
     key = f"{storage.prefix}{name}"
-    body = f"HomeLink launch check {datetime.now(timezone.utc).isoformat(timespec='seconds')}\n".encode()
+    body = f"HomeLynk launch check {datetime.now(timezone.utc).isoformat(timespec='seconds')}\n".encode()
     facts["key"] = key
     try:
         url = storage.save(name, body, "text/plain")

@@ -1,6 +1,7 @@
-import { AirVent, ArrowRight, Bath, CookingPot, DoorOpen, Fence, House, Info, Sofa, SquarePlus } from "lucide-react";
+import { AirVent, ArrowRight, Bath, CookingPot, DoorOpen, Fence, House, Info, Lock, Sofa, SquarePlus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
+import Button from "../components/Button.jsx";
 import Card from "../components/Card.jsx";
 import EstimateCard from "../components/EstimateCard.jsx";
 import EyebrowLabel from "../components/EyebrowLabel.jsx";
@@ -9,6 +10,7 @@ import Hero from "../components/Hero.jsx";
 import SectionHeader from "../components/SectionHeader.jsx";
 import Segmented from "../components/Segmented.jsx";
 import { api, assetUrl } from "../lib/api.js";
+import { useAuth } from "../lib/auth.jsx";
 import cx from "../lib/cx.js";
 import { money, parseAmount } from "../lib/format.js";
 import { useApi, useLiveCalc } from "../lib/hooks.js";
@@ -27,6 +29,8 @@ const ICONS = {
 };
 
 const TERMS = [1, 2, 3, 5, 7, 10, 15, 20, 25].map((y) => ({ value: String(y), label: `${y} year${y === 1 ? "" : "s"}` }));
+
+const DEFAULT_CUSHION_PCT = 15;
 
 const HIDDEN_COSTS = [
   {
@@ -123,7 +127,84 @@ function SupplierCard({ product, slot }) {
   );
 }
 
+function HiddenCosts() {
+  return (
+    <section className="section section--white">
+      <div className="container">
+        <SectionHeader eyebrow="Plan for these" title="Costs that aren't in the price per square foot." width="wide" />
+        <div className={styles.costs}>
+          {HIDDEN_COSTS.map((cost) => (
+            <div key={cost.title} className={styles.cost}>
+              <h3 className={styles.costTitle}>{cost.title}</h3>
+              <p className={styles.costBody}>{cost.body}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** What logged-out visitors see instead of the planner (Aric's spec: the planner is for members). */
+function PlannerGate({ loading }) {
+  const location = useLocation();
+  const from = `${location.pathname}${location.search}`;
+  return (
+    <>
+      <section className={cx("section section--paper", styles.plannerSection)} aria-label="Budget planner">
+        <div className="container">
+          <Card accent="top" shadow className={styles.gate} aria-busy={loading || undefined}>
+            {loading ? (
+              <span className={cx("spinner", styles.gateSpinner)} aria-label="Loading" />
+            ) : (
+              <>
+                <span className={styles.gateIcon} aria-hidden="true">
+                  <Lock size={22} strokeWidth={2} />
+                </span>
+                <h2 className={styles.gateTitle}>Log in to use the budget planner</h2>
+                <p className={styles.gateBody}>
+                  The planner is free with a HomeLynk account. Get your price range, see whether your budget covers it,
+                  and work out a monthly payment.
+                </p>
+                <div className={styles.gateActions}>
+                  <Button to="/login" state={{ mode: "signup", from }} arrow>
+                    Create a free account
+                  </Button>
+                  <Button to="/login" state={{ from }} variant="outline-dark">
+                    Log in
+                  </Button>
+                </div>
+              </>
+            )}
+          </Card>
+        </div>
+      </section>
+      <HiddenCosts />
+    </>
+  );
+}
+
 export default function Budget() {
+  const { user, status } = useAuth();
+  return (
+    <>
+      <Hero
+        photo="budget-hero"
+        photoAlt="Bright, newly renovated living space"
+        eyebrow="Budget planner · Barrie & Simcoe County"
+        title={
+          <>
+            Know your number <span className="accent">before you call anyone.</span>
+          </>
+        }
+        lead="Get a realistic price range for your renovation, see whether your budget covers it, and work out a monthly payment. It takes about two minutes and it's free with a HomeLynk account."
+      />
+      {user ? <Planner /> : <PlannerGate loading={status === "loading"} />}
+    </>
+  );
+}
+
+function Planner() {
   const [params] = useSearchParams();
   const options = useApi("/api/estimate/options");
   const types = options.data?.project_types || [];
@@ -133,13 +214,18 @@ export default function Budget() {
   const [size, setSize] = useState("");
   const [finish, setFinish] = useState("mid");
   const [extras, setExtras] = useState([]);
-  const [contingency, setContingency] = useState(10);
+  const [contingency, setContingency] = useState(DEFAULT_CUSHION_PCT);
   const [hst, setHst] = useState(true);
   const [budget, setBudget] = useState("40,000");
   const [rate, setRate] = useState("7");
   const [years, setYears] = useState("10");
 
   const current = types.find((t) => t.key === type);
+
+  // The server's default cushion wins over the fallback above, so the two can't drift apart.
+  useEffect(() => {
+    if (defaults?.contingency_pct != null) setContingency(defaults.contingency_pct);
+  }, [defaults?.contingency_pct]);
 
   // Fall back to basement if the URL names an unknown type, and set the default size per type.
   useEffect(() => {
@@ -190,18 +276,6 @@ export default function Budget() {
 
   return (
     <>
-      <Hero
-        photo="budget-hero"
-        photoAlt="Bright, newly renovated living space"
-        eyebrow="Budget planner · Barrie & Simcoe County"
-        title={
-          <>
-            Know your number <span className="accent">before you call anyone.</span>
-          </>
-        }
-        lead="Get a realistic price range for your renovation, see whether your budget covers it, and work out a monthly payment. It takes about two minutes and it's free."
-      />
-
       <section className={cx("section section--paper", styles.plannerSection)} aria-label="Budget planner">
         <div className={cx("container", styles.planner)}>
           <div className={styles.steps}>
@@ -369,26 +443,14 @@ export default function Budget() {
         </div>
       </section>
 
-      <section className="section section--white">
-        <div className="container">
-          <SectionHeader eyebrow="Plan for these" title="Costs that aren't in the price per square foot." width="wide" />
-          <div className={styles.costs}>
-            {HIDDEN_COSTS.map((cost) => (
-              <div key={cost.title} className={styles.cost}>
-                <h3 className={styles.costTitle}>{cost.title}</h3>
-                <p className={styles.costBody}>{cost.body}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      <HiddenCosts />
 
       <section className="section section--paper section--tight">
         <div className={cx("container", styles.sources)}>
           <EyebrowLabel>The fine print</EyebrowLabel>
           <h2 className={styles.sourcesTitle}>Where these numbers come from</h2>
           <p>
-            Ranges are HomeLink planning figures for installed work (labour and materials) in Barrie and Simcoe County,
+            Ranges are HomeLynk planning figures for installed work (labour and materials) in Barrie and Simcoe County,
             before contingency and HST. Every home is different, so treat them as a starting point for your budget, not a
             quote.
           </p>
@@ -404,7 +466,8 @@ export default function Budget() {
               );
             })}
             <li>
-              <strong>Contingency</strong> defaults to 10% and <strong>HST</strong> is 13% in Ontario. Totals are rounded to
+              <strong>Contingency</strong> defaults to {defaults?.contingency_pct ?? DEFAULT_CUSHION_PCT}% and{" "}
+              <strong>HST</strong> is 13% in Ontario. Totals are rounded to
               the nearest $1,000.
             </li>
             <li>

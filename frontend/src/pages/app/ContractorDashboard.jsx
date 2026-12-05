@@ -868,7 +868,7 @@ function PlanProfile() {
               Save profile
             </Button>
             <span className={styles.formNote}>
-              Verification badges are added by HomeLink after we check your documents.
+              Verification badges are added by HomeLynk after we check your documents.
             </span>
           </div>
         </form>
@@ -883,7 +883,7 @@ function PlanProfile() {
             <p className={styles.formNote}>No badges yet.</p>
           )}
           <p className={styles.formNote} style={{ marginTop: 12 }}>
-            To get verified, reply to your HomeLink welcome email with your certificate of insurance, WSIB clearance and any trade licence.
+            To get verified, reply to your HomeLynk welcome email with your certificate of insurance, WSIB clearance and any trade licence.
             {user.insurance_expires_on && ` Insurance on file until ${user.insurance_expires_on}.`}
             {user.wsib_expires_on && ` WSIB clearance on file until ${user.wsib_expires_on}.`} Badges come off automatically
             when a document on file lapses.

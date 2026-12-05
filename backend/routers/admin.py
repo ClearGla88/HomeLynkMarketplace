@@ -133,7 +133,7 @@ def create_staff(body: StaffCreate, admin: User = Depends(admin_only), db: Sessi
         password_hash=hash_password(body.password),
         name=body.name,
         role=body.role,
-        company="HomeLink",
+        company="HomeLynk",
         specialties=[],
         service_area=[],
         badges=[],
@@ -186,7 +186,7 @@ def update_user(
                 db,
                 user,
                 event="verification.badge_added",
-                subject="Your HomeLink profile has a new badge",
+                subject="Your HomeLynk profile has a new badge",
                 body=f"We checked your documents. Your profile now shows: {names}.",
                 path="/app/contractor/plan",
             )
@@ -282,7 +282,7 @@ def approve_package(
         raise HTTPException(status.HTTP_409_CONFLICT, "Only held packages can be approved.")
     project.status = "open"
     project.price_check = "passed"
-    project.price_check_note = "Reviewed and approved by HomeLink."
+    project.price_check_note = "Reviewed and approved by HomeLynk."
     project.flagged_by = []
     audit.record(db, admin, "package.approved", "project", project.id)
     queued = notify_user(
@@ -467,7 +467,7 @@ _EMAIL = TypeAdapter(EmailStr)
 
 
 def _mobile(phone: str | None) -> str | None:
-    """A Canadian or US number in +1 form, the kind HomeLink texts, or None."""
+    """A Canadian or US number in +1 form, the kind HomeLynk texts, or None."""
     number = _normalize_phone(phone) if phone else None
     return number if number and number.startswith("+1") and len(number) == 12 else None
 

@@ -24,7 +24,7 @@
   [data-magnetic] { translate: var(--hl-x, 0px) var(--hl-y, 0px); transition: translate .16s ease-out; }
   [data-magnetic]:focus-visible { translate: none; }
   .hl-cursor { position: fixed; inset: 0 auto auto 0; width: 18px; height: 18px; border: 1px solid currentColor;
-    color: #ff704d; border-radius: 50%; pointer-events: none; z-index: 9999; opacity: 0; }
+    color: var(--accent); border-radius: 50%; pointer-events: none; z-index: 9999; opacity: 0; }
 }
 html.hl-lenis { scroll-behavior: auto !important; }
 @media (prefers-reduced-motion: reduce) {

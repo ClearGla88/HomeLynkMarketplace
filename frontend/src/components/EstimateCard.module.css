@@ -1,4 +1,5 @@
 .card {
+  --accent-text: var(--accent); /* dark background: the brighter orange reads better */
   position: relative;
   padding: clamp(22px, 2.6vw, 30px);
   border-radius: var(--radius);
@@ -7,6 +8,7 @@
   color: #fff;
   box-shadow: var(--shadow-dark);
   transition: opacity 0.2s var(--ease);
+  container-type: inline-size; /* the range below sizes itself to this card */
 }
 
 .updating {
@@ -25,7 +27,8 @@
 .range {
   margin-top: 10px;
   font-family: var(--font-display);
-  font-size: clamp(1.9rem, 3vw, 2.45rem);
+  /* Sized to the card, not the window: "$134,000–$191,000" must fit on one line in the wide heading font. */
+  font-size: clamp(1.25rem, 8.5cqi, 2.45rem);
   line-height: 1.05;
   letter-spacing: -0.035em;
   white-space: nowrap;
@@ -112,8 +115,8 @@
 }
 
 .alertShort {
-  background: rgba(255, 59, 20, 0.14);
-  border: 1px solid rgba(255, 59, 20, 0.35);
+  background: rgba(232, 82, 26, 0.14);
+  border: 1px solid rgba(232, 82, 26, 0.35);
   color: #ffc6b8;
 }
 
@@ -200,7 +203,7 @@
   margin-top: 10px;
   font-size: 0.8125rem;
   font-weight: 700;
-  color: var(--accent);
+  color: var(--accent-text);
   text-decoration: none;
 }
 

@@ -28,7 +28,7 @@ def test_estimate_without_hst_or_contingency_is_lower():
     full = pricing.estimate("deck", 300, "mid")
     bare = pricing.estimate("deck", 300, "mid", contingency_pct=0, include_hst=False)
     assert bare["high"] < full["high"]
-    assert bare["low"] == pricing.round_to(300 * 60, 1_000)
+    assert bare["low"] == pricing.round_to(300 * pricing.PROJECT_TYPES["deck"].rates["mid"][0], 1_000)
 
 
 def test_extras_add_to_the_range():
@@ -36,6 +36,11 @@ def test_extras_add_to_the_range():
     with_bath = pricing.estimate("basement", 900, "mid", extras=["full_bathroom"])
     assert with_bath["low"] > base["low"]
     assert any(line["label"] == "Add a full bathroom" for line in with_bath["breakdown"])
+
+
+def test_budget_between_low_and_high_is_tight():
+    result = pricing.estimate("basement", 900, "mid", budget=60_000)  # range $57,000-$83,000
+    assert result["budget_status"] == "tight"
 
 
 def test_budget_that_covers_the_range():
@@ -74,14 +79,30 @@ def test_pm_fee_matches_design():
         (25_000, "pay_per_bid", 25),
         (25_001, "pay_per_bid", 49),
         (100_000, "pay_per_bid", 49),
-        (100_001, "pay_per_bid", 99),
+        (100_001, "pay_per_bid", 95),
         (25_000, "pro", 0),
         (60_000, "pro", 25),
-        (150_000, "pro", 49),
+        (150_000, "pro", 48),
     ],
 )
 def test_bid_fee_tiers(value, plan, fee):
     assert pricing.bid_fee(value, plan) == fee
+
+
+def test_bid_fees_follow_the_published_table():
+    # The amount charged must match the table the pages show (Aric's spec: $10 / $25 / $49 / $95).
+    assert [fee for _label, _limit, fee in pricing.PAY_PER_BID_TIERS] == [10, 25, 49, 95]
+    for _label, limit, fee in pricing.PAY_PER_BID_TIERS:
+        if limit is not None:
+            assert pricing.bid_fee(limit - 1) == fee
+    assert pricing.bid_fee(10_000_000) == pricing.PAY_PER_BID_TIERS[-1][2]
+
+
+def test_default_cushion_is_15_percent_and_keeps_the_design_figures():
+    assert pricing.DEFAULT_CONTINGENCY_PCT == 15
+    result = pricing.estimate("basement", 900, "mid")
+    assert any(line["label"].startswith("Contingency") and "15%" in line["label"] for line in result["breakdown"])
+    assert (result["low"], result["high"]) == (57_000, 83_000)
 
 
 def test_fair_price_check():

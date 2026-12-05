@@ -19,6 +19,9 @@ const DEMO_ACCOUNTS = [
   { role: "admin", label: "Admin", name: "Morgan Lee", email: "admin@homelynk.example" },
 ];
 
+// Members-only pages outside the dashboards that any role returns to after logging in.
+const MEMBER_PAGES = ["/budget"];
+
 const ROLES = [
   { value: "homeowner", label: "Homeowner" },
   { value: "contractor", label: "Contractor" },
@@ -43,7 +46,8 @@ export default function Login() {
   function goHome(user) {
     const from = location.state?.from;
     const home = ROLE_HOME[user.role] || "/";
-    navigate(from && from.startsWith(home) ? from : home, { replace: true });
+    const back = from && (from.startsWith(home) || MEMBER_PAGES.some((page) => from === page || from.startsWith(`${page}?`)));
+    navigate(back ? from : home, { replace: true });
   }
 
   function validate() {
@@ -102,7 +106,7 @@ export default function Login() {
     <section className={styles.page}>
       <div className={cx("container", styles.inner)}>
         <div className={styles.copy}>
-          <EyebrowLabel>Your HomeLink account</EyebrowLabel>
+          <EyebrowLabel>Your HomeLynk account</EyebrowLabel>
           <h1 className="h-hero">
             {mode === "login" ? (
               <>
@@ -110,20 +114,13 @@ export default function Login() {
               </>
             ) : (
               <>
-                Join <span className="accent">HomeLink.</span>
+                Join <span className="accent">HomeLynk.</span>
               </>
             )}
           </h1>
           <p className={styles.lead}>
             Homeowners track their projects and choose who they talk to. Contractors find work and manage bids. Suppliers
             manage the products homeowners see in the budget planner.
-          </p>
-          <p className={styles.small}>
-            Just want a number?{" "}
-            <Link to="/budget" className="link-accent">
-              The budget planner
-            </Link>{" "}
-            works without an account.
           </p>
         </div>
 

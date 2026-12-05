@@ -41,10 +41,10 @@ log = logging.getLogger("homelynk.admin_setup")
 
 INVITE_TTL = timedelta(hours=72)
 INVITE_EVENT = "account.admin_invite"
-INVITE_SUBJECT = "Set your HomeLink admin password"
+INVITE_SUBJECT = "Set your HomeLynk admin password"
 BOOTSTRAP_EMAIL_ENV = "HOMELYNK_BOOTSTRAP_ADMIN_EMAIL"
 BOOTSTRAP_NAME_ENV = "HOMELYNK_BOOTSTRAP_ADMIN_NAME"
-DEFAULT_BOOTSTRAP_NAME = "HomeLink admin"
+DEFAULT_BOOTSTRAP_NAME = "HomeLynk admin"
 NAME_MAX = 120  # users.name column
 STAFF_ROLES = ("pm", "admin")  # accounts only staff can create; see schemas.StaffRole
 
@@ -164,6 +164,8 @@ def _invite_command(args: argparse.Namespace) -> int:
             "The console email backend wrote the email to the log instead of sending it "
             "(HOMELYNK_EMAIL_BACKEND=console)."
         )
+        if settings.console_hides_links and not args.print_link:
+            print("The link in it is hidden there. Run this again with --print-link to see it here.")
     else:
         print(f"Emailed a set-password link to {email}.")
 
@@ -217,14 +219,24 @@ def _bootstrap(raw_email: str, raw_name: str) -> str | None:
                 f"Didn't create an admin: {mask_email(email)} already has an account. "
                 "Make it an admin with python manage.py invite-admin."
             )
+        # The console backend only writes email to the server log, where anyone who can read it
+        # could use the link. Create the account (so nobody else can sign up with this address)
+        # and leave the link to invite-admin --print-link in a shell.
+        console = settings.email_backend == "console"
         try:
-            invite = invite_admin(db, email, name, via="startup bootstrap")
+            invite = invite_admin(db, email, name, via="startup bootstrap", send_email=not console)
             db.commit()
         except IntegrityError:
             db.rollback()  # another worker inserted the same email first
             log.info("Bootstrap admin already created by another process.")
             return "Another process created the bootstrap admin at the same time; nothing more to do."
 
+    if console:
+        return (
+            f"Created admin {mask_email(email)} without a set-password link, because email is set to console "
+            "and the link would only go to this log. Open a shell on the server and run: python manage.py "
+            "invite-admin <their email> \"<their name>\" --print-link. Or set up SMTP, then use Forgot password."
+        )
     try:
         status, _ = send_invite(invite)
     except Exception:  # noqa: BLE001 - the account exists; say so rather than fail startup
@@ -243,10 +255,11 @@ def _bootstrap(raw_email: str, raw_name: str) -> str | None:
 # ------------------------------------------------------------------------- shared
 
 
-def invite_admin(db: Session, email: str, name: str, *, via: str) -> Invite:
+def invite_admin(db: Session, email: str, name: str, *, via: str, send_email: bool = True) -> Invite:
     """Create the admin (or promote the account with this email) and queue the invite email.
 
     `email` must already be normalized. Doesn't commit: commit, then call send_invite().
+    With send_email=False no link is made at all; the invite has an empty link and no emails.
     """
     from sqlalchemy import select
 
@@ -271,10 +284,13 @@ def invite_admin(db: Session, email: str, name: str, *, via: str) -> Invite:
             # owner of the inbox sets a new one through the emailed link.
             user.password_hash = _unusable_password_hash()
             password_cleared = True
-    queued, url = _queue_invite(db, user, promoted=previous_role is not None, password_cleared=password_cleared)
+    queued, url = [], ""
+    if send_email:
+        queued, url = _queue_invite(db, user, promoted=previous_role is not None, password_cleared=password_cleared)
     audit.record(
         db, None, "staff.invited", "user", user.id,
         role="admin", email=email, via=via, previous_role=previous_role, password_cleared=password_cleared,
+        emailed=send_email,
     )
     db.flush()
     return Invite(
@@ -338,7 +354,7 @@ def _new_admin(email: str, name: str) -> User:
         email=email,
         name=name,
         role="admin",
-        company="HomeLink",
+        company="HomeLynk",
         # A random password nobody ever sees. The admin chooses their own through the link.
         password_hash=_unusable_password_hash(),
         specialties=[],
@@ -359,19 +375,19 @@ def _queue_invite(
     path = f"/reset-password?token={create_reset_token(user, ttl=INVITE_TTL)}"
     if password_cleared:
         body = (
-            "Your HomeLink account now has admin access. To keep it safe, you've been signed out "
+            "Your HomeLynk account now has admin access. To keep it safe, you've been signed out "
             "everywhere and your old password no longer works. Use the link below to choose a new "
-            "password; it works once, within 72 hours. If you weren't expecting this, contact HomeLink."
+            "password; it works once, within 72 hours. If you weren't expecting this, contact HomeLynk."
         )
     elif promoted:
         body = (
-            "Your HomeLink account now has admin access, and you've been signed out everywhere. "
+            "Your HomeLynk account now has admin access, and you've been signed out everywhere. "
             "Use the link below to choose a new password; it works once, within 72 hours. "
             "If you don't use it, your current password keeps working."
         )
     else:
         body = (
-            "You've been made an admin of HomeLink. Use the link below to choose your password; "
+            "You've been made an admin of HomeLynk. Use the link below to choose your password; "
             "it works once, within 72 hours. If you weren't expecting this, you can ignore this email."
         )
     queued = notify_user(

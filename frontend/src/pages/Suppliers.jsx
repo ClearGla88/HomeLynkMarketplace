@@ -22,7 +22,7 @@ const PLACEMENTS = [
     icon: Users,
     tag: "Contractor network",
     title: "Preferred supplier",
-    body: "A listing and trade offer for the verified contractors and sub-trades on HomeLink, the people buying materials every week.",
+    body: "A listing and trade offer for the verified contractors and sub-trades on HomeLynk, the people buying materials every week.",
   },
   {
     icon: CalculatorIcon,
@@ -33,7 +33,7 @@ const PLACEMENTS = [
 ];
 
 const MOCK_PRODUCTS = [
-  { slot: "product-cabinets", name: "Your kitchen showroom", offer: "Free in-home design visit for HomeLink homeowners" },
+  { slot: "product-cabinets", name: "Your kitchen showroom", offer: "Free in-home design visit for HomeLynk homeowners" },
   { slot: "product-countertops", name: "Your tile shop", offer: "Backsplash and floor tile, measured and installed" },
   { slot: "product-appliances", name: "Your appliance & lighting store", offer: "Package pricing when you buy the set" },
 ];
@@ -77,10 +77,10 @@ export default function Suppliers() {
             Reach homeowners <span className="accent">while they're setting the budget.</span>
           </>
         }
-        lead="HomeLink homeowners plan their project with our budget planner before they hire anyone. Put your showroom, products or financing in front of them at that moment, and in front of the verified contractors and sub-trades who buy materials every week."
+        lead="HomeLynk homeowners plan their project with our budget planner before they hire anyone. Put your showroom, products or financing in front of them at that moment, and in front of the verified contractors and sub-trades who buy materials every week."
         actions={
           <Button to="/suppliers#partner" arrow size="lg">
-            Partner with HomeLink
+            Partner with HomeLynk
           </Button>
         }
       />
@@ -153,7 +153,7 @@ export default function Suppliers() {
           <SectionHeader
             eyebrow="Our rules"
             title="Advertising that doesn't cost us trust."
-            lead="HomeLink only works if homeowners trust it. These rules protect that, and they protect the value of your placement."
+            lead="HomeLynk only works if homeowners trust it. These rules protect that, and they protect the value of your placement."
           />
           <div className={styles.rules}>
             {RULES.map((rule) => (
@@ -188,7 +188,7 @@ export default function Suppliers() {
             source="suppliers"
             fields={inquiryFields}
             submitLabel="Send inquiry"
-            consentLabel="Yes, HomeLink can email me about supplier partnerships. I can unsubscribe at any time."
+            consentLabel="Yes, HomeLynk can email me about supplier partnerships. I can unsubscribe at any time."
             successTitle="Inquiry sent."
           />
         </div>

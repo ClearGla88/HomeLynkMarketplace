@@ -2,6 +2,53 @@
   padding-top: clamp(40px, 5vw, 64px);
 }
 
+/* Logged-out visitors: the planner is for members (Aric's spec). */
+.gate {
+  max-width: 640px;
+  margin: 0 auto;
+  min-height: 260px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 14px;
+  text-align: center;
+}
+
+.gateIcon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-text, var(--accent));
+}
+
+.gateTitle {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.gateBody {
+  max-width: 46ch;
+  color: var(--muted);
+}
+
+.gateActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.gateSpinner {
+  color: var(--muted);
+}
+
 .planner {
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(320px, 0.75fr);
@@ -86,7 +133,7 @@
 .tileActive:hover:not(:disabled) {
   border-color: var(--accent);
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 @keyframes pulse {
@@ -115,7 +162,7 @@
 }
 
 .fieldLabel strong {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .helper {
@@ -298,7 +345,7 @@
 .supplierOffer {
   font-size: 0.8125rem;
   font-weight: 700;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .supplierBody {
@@ -323,7 +370,7 @@
 }
 
 .supplierLink:hover {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .supplierLinkMuted {
@@ -397,12 +444,13 @@
 
 /* Live total pinned to the bottom of the screen while the inputs are stacked above the card */
 .mobileBar {
+  --accent-text: var(--accent); /* dark background: the brighter orange reads better */
   display: none;
 }
 
 @media (max-width: 1060px) {
   .planner {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr); /* a wide child must not widen the page */
   }
 
   .aside {
@@ -448,7 +496,7 @@
   grid-row: 1 / span 2;
   font-size: 0.8125rem;
   font-weight: 700;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 @media (max-width: 860px) {

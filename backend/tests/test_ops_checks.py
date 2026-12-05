@@ -185,7 +185,7 @@ def test_email_check_sends_one_real_message_through_the_outbox(db_ready, smtp):
 
     message = smtp["messages"][-1]
     assert smtp["connect"][-1] == ("smtp.mailer.example", 587)
-    assert message["To"] == OWNER and message["Subject"] == "HomeLink test email"
+    assert message["To"] == OWNER and message["Subject"] == "HomeLynk test email"
     assert message["List-Unsubscribe"] is None  # a launch check is not a mailing
     content = message.get_content()
     assert "launch checks" in content and "Turn off these emails" not in content
@@ -247,7 +247,7 @@ def test_sms_check_sends_one_real_text(db_ready, twilio):
     assert result["detail"].startswith("Twilio accepted the test text to +17055550123.")
     assert requests[-1].url.path == "/2010-04-01/Accounts/AC123/Messages.json"
     form = parse_qs(requests[-1].content.decode())
-    assert form == {"To": ["+17055550123"], "From": ["+17055550199"], "Body": ["HomeLink: test text from the launch checks."]}
+    assert form == {"To": ["+17055550123"], "From": ["+17055550199"], "Body": ["HomeLynk: test text from the launch checks."]}
     data = result["data"]
     assert data["backend"] == "twilio" and data["from"] == "+17055550199" and data["to"] == "+17055550123"
     with SessionLocal() as db:
@@ -275,7 +275,7 @@ def test_sms_rejects_numbers_it_cannot_text(db_ready, twilio, monkeypatch):
         assert result == {
             "name": "sms",
             "status": "fail",
-            "detail": "That isn't a mobile number HomeLink can text.",
+            "detail": "That isn't a mobile number HomeLynk can text.",
             "data": {"backend": "twilio", "from": "+17055550199", "seconds": result["data"]["seconds"]},
         }
     assert checks.run_check("sms")["detail"] == "Give a mobile number to send the test text to."
@@ -287,7 +287,7 @@ def test_sms_rejects_numbers_it_cannot_text(db_ready, twilio, monkeypatch):
 # ---------------------------------------------------------------------------- stripe
 
 GOOD_STRIPE = {
-    "account": {"id": "acct_123", "charges_enabled": True, "settings": {"dashboard": {"display_name": "HomeLink"}}},
+    "account": {"id": "acct_123", "charges_enabled": True, "settings": {"dashboard": {"display_name": "HomeLynk"}}},
     "prices": {
         "price_month": {
             "id": "price_month",
@@ -356,7 +356,7 @@ def test_stripe_good_test_mode_setup_passes(stripe_api):
         "monthly with Stripe's test card 4242 4242 4242 4242."
     )
     data = result["data"]
-    assert data["mode"] == "test" and data["account"] == "acct_123" and data["account_name"] == "HomeLink"
+    assert data["mode"] == "test" and data["account"] == "acct_123" and data["account_name"] == "HomeLynk"
     assert data["charges_enabled"] is True and data["webhook_endpoint"] == "we_1" and data["webhook_url"] == WEBHOOK_URL
     assert (data["price_monthly"], data["price_yearly"], data["tax_rate"], data["tax_percentage"]) == (
         "price_month",

@@ -11,6 +11,7 @@ from sqlalchemy import func, select
 
 import database
 import manage
+import notifications
 from conftest import token_for
 from database import SessionLocal
 from models import Notification, User
@@ -84,12 +85,12 @@ def test_invite_admin_emails_a_single_use_72_hour_link(client, browser, capsys):
     assert "/reset-password?token=" not in out  # only printed with --print-link
 
     user = _user(email)
-    assert (user.role, user.company, user.name, user.is_active) == ("admin", "HomeLink", "Ivy Admin", True)
+    assert (user.role, user.company, user.name, user.is_active) == ("admin", "HomeLynk", "Ivy Admin", True)
     for guess in ("homelynk-demo", "Ivy Admin", email, "password123"):
         assert client.post("/api/auth/token", json={"email": email, "password": guess}).status_code == 401
 
     [mail] = _mail(email)
-    assert (mail.subject, mail.status, mail.user_id) == ("Set your HomeLink admin password", "sent", user.id)
+    assert (mail.subject, mail.status, mail.user_id) == ("Set your HomeLynk admin password", "sent", user.id)
     assert "Turn off these emails" not in mail.body  # required: no unsubscribe link
     token = LINK.search(mail.body).group(1)
     claims = jwt.decode(token, settings.secret_key, algorithms=["HS256"])
@@ -209,8 +210,19 @@ def test_bootstrap_does_nothing_without_the_env_var(client, monkeypatch):
     assert _counts() == counts
 
 
-@pytest.mark.parametrize("name, expected", [(None, "HomeLink admin"), ("Boot Strapper", "Boot Strapper")])
-def test_bootstrap_creates_the_first_admin_once(no_active_admin, monkeypatch, name, expected):
+@pytest.fixture
+def smtp_outbox(monkeypatch):
+    """Pretend SMTP is set up; collect what would have been sent."""
+    sent = []
+    monkeypatch.setattr(settings, "email_backend", "smtp")
+    monkeypatch.setattr(
+        notifications.SmtpEmail, "send", lambda self, to, subject, body, unsubscribe_url=None: sent.append((to, body))
+    )
+    return sent
+
+
+@pytest.mark.parametrize("name, expected", [(None, "HomeLynk admin"), ("Boot Strapper", "Boot Strapper")])
+def test_bootstrap_creates_the_first_admin_once(no_active_admin, smtp_outbox, monkeypatch, name, expected):
     email = _email("boot")
     monkeypatch.setenv(admin_setup.BOOTSTRAP_EMAIL_ENV, f"  {email.upper()} ")
     if name is None:
@@ -221,13 +233,42 @@ def test_bootstrap_creates_the_first_admin_once(no_active_admin, monkeypatch, na
     message = admin_setup.bootstrap_admin_from_env()
     assert message == f"Created admin {email[0]}***@example.com and emailed a set-password link."
     user = _user(email)
-    assert (user.role, user.name, user.company, user.is_active) == ("admin", expected, "HomeLink", True)
+    assert (user.role, user.name, user.company, user.is_active) == ("admin", expected, "HomeLynk", True)
     [mail] = _mail(email)
     assert mail.status == "sent" and LINK.search(mail.body)
+    assert [to for to, _ in smtp_outbox] == [email]
 
     counts = _counts()
     assert admin_setup.bootstrap_admin_from_env() is None  # runs on every restart
     assert _counts() == counts
+
+
+def test_bootstrap_with_console_email_makes_no_link(client, no_active_admin, monkeypatch, capsys):
+    # Console email only writes to the server log, where anyone who can read it could use a
+    # set-password link. The account is still created, so nobody else can sign up with the address.
+    assert settings.email_backend == "console"
+    email = _email("console")
+    monkeypatch.setenv(admin_setup.BOOTSTRAP_EMAIL_ENV, email)
+    message = admin_setup.bootstrap_admin_from_env()
+    assert "without a set-password link" in message and "--print-link" in message and "Forgot password" in message
+    assert email not in message  # masked in the log
+    user = _user(email)
+    assert (user.role, user.is_active) == ("admin", True)
+    assert _mail(email) == []
+    for guess in ("homelynk-demo", "HomeLynk admin", email):
+        assert client.post("/api/auth/token", json={"email": email, "password": guess}).status_code == 401
+
+    # The shell command then gives the link.
+    assert manage.main(["invite-admin", email, "Boot Strapper", "--print-link"]) == 0
+    assert "/reset-password?token=" in capsys.readouterr().out
+
+
+def test_invite_admin_points_to_print_link_when_the_log_hides_it(client, monkeypatch, capsys):
+    monkeypatch.setattr(settings, "console_hides_links", True)
+    email = _email("hidden")
+    assert manage.main(["invite-admin", email, "Pat Hidden"]) == 0
+    out = capsys.readouterr().out
+    assert "Run this again with --print-link" in out and "/reset-password?token=" not in out
 
 
 def test_bootstrap_leaves_an_existing_account_alone(client, no_active_admin, monkeypatch):
@@ -241,7 +282,7 @@ def test_bootstrap_leaves_an_existing_account_alone(client, no_active_admin, mon
     assert _counts() == counts
 
 
-def test_bootstrap_survives_two_workers_racing(no_active_admin, monkeypatch):
+def test_bootstrap_survives_two_workers_racing(no_active_admin, smtp_outbox, monkeypatch):
     email = _email("race")
     monkeypatch.setenv(admin_setup.BOOTSTRAP_EMAIL_ENV, email)
     real_new_admin = admin_setup._new_admin
