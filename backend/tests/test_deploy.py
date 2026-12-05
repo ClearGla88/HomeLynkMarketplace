@@ -255,6 +255,7 @@ def clean_env(monkeypatch):
         "HOMELYNK_STORAGE_BACKEND",
         "HOMELYNK_FRONTEND_DIST",
         "HOMELYNK_EMAIL_FROM",
+        "HOMELYNK_TEAM_EMAIL",
         "RENDER",
         "RENDER_EXTERNAL_URL",
         "RENDER_GIT_COMMIT",
@@ -338,3 +339,44 @@ def test_warnings_for_demo_seed_and_local_uploads_on_render(clean_env):
     warnings = " ".join(Settings().warnings())
     assert "homelynk-demo" not in warnings
     assert "uploads are lost" not in warnings
+
+
+def test_warns_on_render_when_no_one_gets_form_submissions(clean_env):
+    assert not any("HOMELYNK_TEAM_EMAIL" in w for w in Settings().warnings())  # quiet in development
+    clean_env.setenv("RENDER", "true")
+    assert any("HOMELYNK_TEAM_EMAIL is empty" in w for w in Settings().warnings())
+    clean_env.setenv("HOMELYNK_TEAM_EMAIL", "team@example.com")
+    assert not any("HOMELYNK_TEAM_EMAIL" in w for w in Settings().warnings())
+
+
+def test_console_email_hides_links_on_render(clean_env):
+    local = Settings()
+    assert local.console_hides_links is False
+    assert not any("HOMELYNK_EMAIL_BACKEND=console" in w for w in local.warnings())
+
+    clean_env.setenv("RENDER", "true")
+    on_render = Settings()
+    assert on_render.console_hides_links is True
+    [warning] = [w for w in on_render.warnings() if "HOMELYNK_EMAIL_BACKEND=console" in w]
+    assert "links in them hidden" in warning and "SMTP" in warning
+
+    clean_env.setenv("HOMELYNK_CONSOLE_HIDE_LINKS", "0")
+    assert Settings().console_hides_links is False
+
+
+def test_console_email_hides_tokens_in_the_log(monkeypatch, caplog):
+    import notifications
+
+    body = "Reset: https://x.onrender.com/reset-password?token=abc.DEF-123_x&next=1\nOff: /unsubscribe?token=zz9"
+    monkeypatch.setattr(settings, "console_hides_links", True)
+    with caplog.at_level(logging.INFO, logger="homelynk"):
+        notifications.ConsoleEmail().send("pat@example.com", "Reset", body)
+    logged = caplog.text
+    assert "token=[hidden]&next=1" in logged and "unsubscribe?token=[hidden]" in logged
+    assert "abc.DEF-123_x" not in logged and "zz9" not in logged
+
+    caplog.clear()
+    monkeypatch.setattr(settings, "console_hides_links", False)
+    with caplog.at_level(logging.INFO, logger="homelynk"):
+        notifications.ConsoleEmail().send("pat@example.com", "Reset", body)
+    assert "token=abc.DEF-123_x" in caplog.text  # local development keeps working links

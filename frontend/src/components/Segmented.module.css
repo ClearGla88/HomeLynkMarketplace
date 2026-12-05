@@ -31,7 +31,7 @@
 .active:hover {
   background: #fff;
   color: var(--text);
-  box-shadow: 0 1px 3px rgba(10, 10, 10, 0.12);
+  box-shadow: 0 1px 3px rgba(14, 14, 14, 0.12);
 }
 
 .sm .option {

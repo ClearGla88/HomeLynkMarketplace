@@ -4,6 +4,23 @@ The design came as 48 screenshots in the email "Home Lynk Website". The email ca
 
 So: layout, section order, headings, numbers and component structure follow the screenshots. Paragraph copy was written to fit the layout and the visible word shapes, and should be proofread against the full-size originals.
 
+## From Aric's written spec ("HomeLynk app: instructions for the developer's AI")
+
+These follow Aric's spec, which wins over the thumbnails and the first build.
+
+| Area | Built |
+|---|---|
+| Colours | Orange `#E8521A`; `#B8400F` for small orange text on light backgrounds; black `#141414`; grey text `#5A5A58`; page `#F4F4F3`; white cards; dark sections `#0E0E0E` and `#1A1A1A`. Small orange text on dark sections stays `#E8521A`, because `#B8400F` is only 3.5:1 on `#0E0E0E`. |
+| Fonts | Archivo at width 125 and weight 800 for headings, Public Sans for body text, IBM Plex Mono for labels. "Bold, wide" was read as Archivo's widest width (125); the page files would confirm it. |
+| Heading size | The largest hero size went from 5.6rem to 4.9rem, because wide Archivo runs about 20% wider than Archivo Black. From 1200px wide, the home headline breaks into the six lines of the design. |
+| Top menu | Homeowners, Contractors, Budget, Financing, Project managers, Sub-trade bids, Suppliers, Log in and a filled orange button. |
+| Phones | Only "Contractors" and the orange button show next to the logo; every page is linked from the footer, which now also has "Log in". Tablets (561–1140px) keep a menu button for the other links. On the Project managers page the phone button reads "Consultation", because "Request a consultation" doesn't fit. Below 381px the logo shows the house mark without the word "HomeLynk". |
+| Budget planner | Members only. Logged-out visitors see "Log in to use the budget planner" with "Create a free account" and "Log in"; after logging in they come back to the planner. The cushion defaults to 15%. |
+| Name | HomeLynk everywhere. |
+| Error messages | Visitors never see "server" or "backend": a lost connection reads "We couldn't connect. Check your internet connection, then try again." |
+
+Contrast: white text on the `#E8521A` button is 3.7:1. That passes WCAG AA for large text and for the button's shape, but not the 4.5:1 for small text. If Aric wants AA everywhere, the fix is darker button text or `#B8400F` buttons (5.6:1).
+
 ## Could not match
 
 | Area | What's different | Why |
@@ -11,8 +28,8 @@ So: layout, section order, headings, numbers and component structure follow the 
 | All photos | Art-directed placeholders instead of photographs | Originals not available (Unsplash and OneDrive blocked). Drop JPGs into `frontend/public/photos/`; see README for names. |
 | Footer | "Photos via Unsplash" credit omitted | No Unsplash photos ship. Add it back when you add them. |
 | Paragraph copy | Written to fit, not transcribed | Unreadable at thumbnail size. |
-| Exact sizes, spacing, colours | Estimated by eye | No measurements possible from thumbnails. |
-| Fonts | Archivo (display), Public Sans (body), IBM Plex Mono (labels, step numbers) | Set to the requested fonts; the screenshot fonts couldn't be verified. |
+| Exact sizes and spacing | Estimated by eye | No measurements possible from thumbnails. Colours are exact: they come from Aric's spec (see below). |
+| Fonts | Archivo (width 125, weight 800), Public Sans (body), IBM Plex Mono (labels, step numbers) | Set to the requested fonts; the screenshot fonts couldn't be verified. |
 | Form labels | Small uppercase, per the brief | The screenshots look mixed-case. |
 
 ## Screenshot copy used where the brief differed
@@ -31,6 +48,7 @@ Where a heading was legible in a screenshot and the brief's version read like a 
 | Home | Contractor bullets: Free to show interest, Never more than three, No long-term contract, Win on your work | [placeholder] |
 | Sub-trade bids | Post a trade package. Get serious bids from verified subs. | Get a trade package… |
 | Sub-trade bids | Real jobs, real ranges, real bids. Steps: Contractor posts the package, We check the price range, Verified subs pay to bid, Contractor awards the job | Real jobs, real bids. 01 We check the price range, 02 Verified subs pay to bid, 03 Contractors see the scope, 04 Contractor sees bids |
+| Sub-trade bids | Pay-per-bid tiers $10 / $25 / $49 / $95 (Aric's spec; the screenshots showed $99) | "from about $29 up to $99" |
 | Sub-trade bids | Credit note: fees come back when a package is low-balled | Note on credits for lost bids |
 | Sub-trade bids | No low-ball cards: Before posting, If it's off, After posting, Over time | Start here, Subs can flag a package, Next step |
 | Sub-trade bids | Sub-trade checklist ends with "Fewer bidders, better odds" | …no hidden fees |

@@ -216,7 +216,7 @@ export default function SubTradeBids() {
               features={[
                 {
                   title: `Unlimited bids up to ${money(pro.free_up_to)}`,
-                  body: `Bid on every package under ${money(pro.free_up_to)} at no extra cost.`,
+                  body: `Bid on every package up to ${money(pro.free_up_to)} at no extra cost.`,
                 },
                 {
                   title: "Half price on bigger jobs",

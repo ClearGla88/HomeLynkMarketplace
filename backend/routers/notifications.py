@@ -31,8 +31,9 @@ def _page(title: str, body: str, with_button: bool = False) -> HTMLResponse:
 body{{margin:0;min-height:100vh;display:grid;place-items:center;background:#f4f4f3;color:#141414;
 font:16px/1.6 "Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif}}
 main{{max-width:480px;margin:24px;padding:32px;background:#fff;border-top:4px solid #e8521a;border-radius:8px}}
-h1{{margin:0 0 12px;font:700 1.5rem Archivo,sans-serif}} p{{margin:0 0 16px;color:#5a5a58}}
+h1{{margin:0 0 12px;font-size:1.5rem}} p{{margin:0 0 16px;color:#5a5a58}}
 button{{padding:12px 20px;border:0;border-radius:4px;background:#e8521a;color:#fff;font-weight:700;cursor:pointer}}
+button:hover{{background:#b8400f}}
 a{{color:#b8400f;font-weight:600}}
 </style></head>
 <body><main><h1>{escape(title)}</h1><p>{body}</p>{button}<p><a href="{escape(settings.public_url)}">Back to HomeLynk</a></p></main></body></html>"""
@@ -73,6 +74,8 @@ def confirm_unsubscribe(token: str, db: Session = Depends(get_db)) -> HTMLRespon
     user = _user_for(token, db)
     if user is None:
         return _page("That link didn't work", "The unsubscribe link is invalid. Change your email settings after logging in.")
+    if not user.notify_email:
+        return _page("You're already unsubscribed", "HomeLynk won't send you notification emails.")
     return _page(
         "Stop HomeLynk emails?",
         f"We'll stop sending notification emails to {escape(user.email)}. "

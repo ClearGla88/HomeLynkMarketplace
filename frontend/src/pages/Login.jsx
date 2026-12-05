@@ -20,6 +20,9 @@ const DEMO_ACCOUNTS = [
   { role: "admin", label: "Admin", name: "Morgan Lee", email: "admin@homelynk.example" },
 ];
 
+// Members-only pages outside the dashboards that any role returns to after logging in.
+const MEMBER_PAGES = ["/budget"];
+
 const ROLES = [
   { value: "homeowner", label: "Homeowner" },
   { value: "contractor", label: "Contractor" },
@@ -44,8 +47,8 @@ export default function Login() {
   function goHome(user) {
     const from = location.state?.from;
     const home = ROLE_HOME[user.role] || "/";
-    const returnToBudget = from && /^\/budget(?:\?|$)/.test(from);
-    navigate(from && (returnToBudget || from.startsWith(home)) ? from : home, { replace: true });
+    const back = from && (from.startsWith(home) || MEMBER_PAGES.some((page) => from === page || from.startsWith(`${page}?`)));
+    navigate(back ? from : home, { replace: true });
   }
 
   function validate() {

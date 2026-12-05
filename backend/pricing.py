@@ -6,7 +6,7 @@ Cost ranges are installed prices (labour and materials) before contingency
 and HST. They are PLANNING PLACEHOLDERS chosen so the defaults reproduce the
 figures in the approved design, for example:
 
-    basement, 900 sq ft, mid-range  ->  $60,000-$87,000 with 15% contingency + 13% HST
+    basement, 900 sq ft, mid-range  ->  $57,000-$83,000 with 15% contingency + 13% HST
     $30,000 financed at 7% for 10 years  ->  about $348/month
     $40,000 financed at 7% for 10 years  ->  about $464/month
     $60,000 construction cost  ->  $7,000 project-management fee
@@ -21,7 +21,7 @@ import math
 from dataclasses import dataclass, field
 
 HST_RATE = 0.13  # Ontario harmonized sales tax
-DEFAULT_CONTINGENCY_PCT = 15
+DEFAULT_CONTINGENCY_PCT = 15  # Aric's spec: "Cushion for surprises (default 15%)"
 DEFAULT_RATE_PCT = 7.0
 DEFAULT_TERM_YEARS = 10
 DEFAULT_BUDGET = 40_000
@@ -65,7 +65,7 @@ PROJECT_TYPES: dict[str, ProjectPricing] = {
         size_label="Kitchen size (sq ft)",
         default_size=150,
         max_size=1_500,
-        rates={"basic": (120, 180), "mid": (180, 355), "high": (355, 600)},
+        rates={"basic": (115, 172), "mid": (172, 340), "high": (340, 574)},
         finish_notes={
             "basic": "Stock cabinets, laminate counters, same layout",
             "mid": "Semi-custom cabinets, quartz counters, new lighting",
@@ -84,7 +84,7 @@ PROJECT_TYPES: dict[str, ProjectPricing] = {
         size_label="Bathroom size (sq ft)",
         default_size=50,
         max_size=600,
-        rates={"basic": (250, 400), "mid": (400, 650), "high": (650, 1_000)},
+        rates={"basic": (239, 383), "mid": (383, 622), "high": (622, 957)},
         finish_notes={
             "basic": "Fixture and tile refresh, same layout",
             "mid": "New tub or shower, tile surround and vanity",
@@ -103,7 +103,7 @@ PROJECT_TYPES: dict[str, ProjectPricing] = {
         size_label="Area to finish (sq ft)",
         default_size=900,
         max_size=5_000,
-        rates={"basic": (35, 51), "mid": (51, 74), "high": (74, 120)},
+        rates={"basic": (33, 49), "mid": (49, 71), "high": (71, 115)},
         finish_notes={
             "basic": "Drywall, vinyl or carpet, basic lighting",
             "mid": "Better flooring and lighting, a bathroom or an office",
@@ -124,7 +124,7 @@ PROJECT_TYPES: dict[str, ProjectPricing] = {
         size_label="Roof area (sq ft)",
         default_size=1_800,
         max_size=10_000,
-        rates={"basic": (5, 7), "mid": (7, 10), "high": (13, 20)},
+        rates={"basic": (5, 7), "mid": (7, 10), "high": (12, 19)},
         finish_notes={
             "basic": "Basic asphalt shingles",
             "mid": "Architectural shingles and new underlayment",
@@ -143,7 +143,7 @@ PROJECT_TYPES: dict[str, ProjectPricing] = {
         size_label="Deck size (sq ft)",
         default_size=300,
         max_size=3_000,
-        rates={"basic": (40, 60), "mid": (60, 90), "high": (90, 140)},
+        rates={"basic": (38, 57), "mid": (57, 86), "high": (86, 134)},
         finish_notes={
             "basic": "Pressure-treated lumber, simple shape",
             "mid": "Composite decking and aluminum railings",
@@ -162,7 +162,7 @@ PROJECT_TYPES: dict[str, ProjectPricing] = {
         size_label="Number of windows and doors",
         default_size=10,
         max_size=80,
-        rates={"basic": (800, 1_200), "mid": (1_200, 1_900), "high": (1_900, 3_200)},
+        rates={"basic": (765, 1_148), "mid": (1_148, 1_817), "high": (1_817, 3_061)},
         finish_notes={
             "basic": "Vinyl double-pane, standard sizes",
             "mid": "Triple-pane or upgraded frames",
@@ -181,7 +181,7 @@ PROJECT_TYPES: dict[str, ProjectPricing] = {
         size_label="Home size (sq ft)",
         default_size=2_000,
         max_size=10_000,
-        rates={"basic": (3, 5), "mid": (5, 8), "high": (8, 13)},
+        rates={"basic": (3, 5), "mid": (5, 8), "high": (8, 12)},
         finish_notes={
             "basic": "Mid-efficiency furnace and standard A/C",
             "mid": "High-efficiency furnace and A/C",
@@ -200,7 +200,7 @@ PROJECT_TYPES: dict[str, ProjectPricing] = {
         size_label="Addition size (sq ft)",
         default_size=400,
         max_size=3_000,
-        rates={"basic": (250, 350), "mid": (350, 500), "high": (500, 750)},
+        rates={"basic": (239, 335), "mid": (335, 478), "high": (478, 717)},
         finish_notes={
             "basic": "Single storey, simple finishes",
             "mid": "Single storey, mid-range finishes",
@@ -263,7 +263,9 @@ PM_FIRST_RATE = 0.15
 PM_REST_RATE = 0.10
 PM_MIN_PROJECT = 5_000
 
-# Sub-trade bid fees by estimated contract value (midpoint of the posted range).
+# Sub-trade bid fees by estimated contract value (midpoint of the posted range), from Aric's spec:
+# $10 under $5,000, $25 for $5,000-$25,000, $49 for $25,000-$100,000 and $95 over $100,000.
+# Pro Bidder: $79/month or $790/year, unlimited bids up to $25,000, then $25 and $48 per bid.
 PAY_PER_BID_TIERS: list[tuple[str, int | None, int]] = [
     ("Under $5,000", 5_000, 10),
     ("$5,000–$25,000", 25_000, 25),
@@ -274,7 +276,7 @@ PRO_MONTHLY = 79
 PRO_YEARLY = 790
 PRO_FREE_UP_TO = 25_000
 PRO_MID_FEE = 25  # $25,000–$100,000
-PRO_TOP_FEE = 48  # over $100,000
+PRO_TOP_FEE = 48  # over $100,000: half the $95 fee, rounded up
 
 
 def round_to(value: float, step: int) -> int:
@@ -336,13 +338,15 @@ def bid_fee(contract_value: float, plan: str = "pay_per_bid") -> int:
         if contract_value <= 100_000:
             return PRO_MID_FEE
         return PRO_TOP_FEE
-    if contract_value < 5_000:
-        return 10
-    if contract_value <= 25_000:
-        return 25
-    if contract_value <= 100_000:
-        return 49
-    return 95
+    # One source of truth with the table the pages show: the first tier is "under" its limit,
+    # the others run up to and including theirs.
+    (_label, first_limit, first_fee), *rest = PAY_PER_BID_TIERS
+    if contract_value < first_limit:
+        return first_fee
+    for _label, limit, fee in rest:
+        if limit is None or contract_value <= limit:
+            return fee
+    raise AssertionError("PAY_PER_BID_TIERS must end with an open-ended tier")
 
 
 def contract_value(low: int, high: int) -> float:
@@ -415,7 +419,8 @@ def estimate(
     else:
         financed = max(midpoint - budget, 0)
         shortfall = max(low - budget, 0)
-        status = "covered" if budget >= high else ("partial" if budget >= low else "short")
+        # Aric's spec names the three states: covers, tight, short.
+        status = "covered" if budget >= high else ("tight" if budget >= low else "short")
 
     monthly = round(amortized_payment(financed, rate, years), 2) if financed > 0 else 0.0
 

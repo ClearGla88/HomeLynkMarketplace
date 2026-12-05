@@ -2,6 +2,8 @@
 
 import uuid
 
+import pytest
+
 from conftest import auth_headers, token_for
 
 PNG_1PX = bytes.fromhex(
@@ -78,30 +80,42 @@ def test_profile_update_rules(client, jordan, sam):
 # ----------------------------------------------------------------------- tools
 
 
-def test_estimate_endpoint(client, sam):
+@pytest.fixture
+def member(client):
+    return token_for(client, "sam@homelynk.example")
+
+
+def test_budget_planner_is_members_only(client):
+    # Aric's spec: logged-out visitors are asked to log in or create a free account.
+    assert client.get("/api/estimate/options").status_code == 401
+    r = client.post("/api/estimate", json={"project_type": "basement", "sqft": 900, "finish": "mid"})
+    assert r.status_code == 401
+    # The calculators on the public pages stay open.
+    assert client.post("/api/pm/fee", json={"cost": 30000}).status_code == 200
+
+
+def test_estimate_endpoint(client, member):
     payload = {"project_type": "basement", "sqft": 900, "finish": "mid", "region": "barrie", "budget": 40000}
-    assert client.post("/api/estimate", json=payload).status_code == 401
-    r = client.post("/api/estimate", json=payload, headers=sam)
+    r = client.post("/api/estimate", json=payload, headers=member)
     assert r.status_code == 200, r.text
     body = r.json()
-    assert (body["low"], body["high"], round(body["monthly"])) == (60000, 87000, 389)
+    assert (body["low"], body["high"], round(body["monthly"])) == (57000, 83000, 348)
     assert body["contingency_pct"] == 15
     assert body["pm_minimum_project"] == 5_000
     assert body["breakdown"][-1]["label"] == "HST (13%)"
 
 
-def test_estimate_validation(client, sam):
-    r = client.post("/api/estimate", json={"project_type": "basement", "sqft": 900, "finish": "mid", "extras": ["island"]}, headers=sam)
+def test_estimate_validation(client, member):
+    r = client.post("/api/estimate", headers=member, json={"project_type": "basement", "sqft": 900, "finish": "mid", "extras": ["island"]})
     assert r.status_code == 422
-    r = client.post("/api/estimate", json={"project_type": "bathroom", "sqft": 5000, "finish": "mid"}, headers=sam)
+    r = client.post("/api/estimate", headers=member, json={"project_type": "bathroom", "sqft": 5000, "finish": "mid"})
     assert r.status_code == 422
-    r = client.post("/api/estimate", json={"project_type": "pool", "sqft": 100, "finish": "mid"}, headers=sam)
+    r = client.post("/api/estimate", headers=member, json={"project_type": "pool", "sqft": 100, "finish": "mid"})
     assert r.status_code == 422
 
 
-def test_estimate_options(client, sam):
-    assert client.get("/api/estimate/options").status_code == 401
-    body = client.get("/api/estimate/options", headers=sam).json()
+def test_estimate_options(client, member):
+    body = client.get("/api/estimate/options", headers=member).json()
     assert body["defaults"]["project_type"] == "basement"
     assert len(body["project_types"]) == 8
     assert body["defaults"]["contingency_pct"] == 15

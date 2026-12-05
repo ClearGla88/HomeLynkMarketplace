@@ -28,7 +28,7 @@
 }
 
 .wayManaged .wayTag {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .wayTitle {
@@ -59,7 +59,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: var(--accent);
+  color: var(--accent-text);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -166,7 +166,7 @@
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .cellTitle {

@@ -1,4 +1,8 @@
-"""Calculators: renovation estimate, loan payment and project-management fee."""
+"""Calculators: renovation estimate, loan payment and project-management fee.
+
+The budget planner (the estimate endpoints) is for members only, per Aric's spec; the loan and
+project-management calculators on the public pages stay open.
+"""
 
 from __future__ import annotations
 
@@ -13,13 +17,13 @@ router = APIRouter(prefix="/api", tags=["tools"])
 
 
 @router.get("/estimate/options")
-def estimate_options(_: User = Depends(get_current_user)) -> dict:
+def estimate_options(_user: User = Depends(get_current_user)) -> dict:
     """Project types, finish levels, add-ons, regions and defaults for the budget planner."""
     return pricing.options()
 
 
 @router.post("/estimate", response_model=EstimateOut)
-def estimate(body: EstimateIn, _: User = Depends(get_current_user)) -> dict:
+def estimate(body: EstimateIn, _user: User = Depends(get_current_user)) -> dict:
     return pricing.estimate(**body.model_dump())
 
 

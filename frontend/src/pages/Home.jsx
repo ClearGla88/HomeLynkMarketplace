@@ -209,7 +209,15 @@ export default function Home() {
         eyebrow="Barrie & Simcoe County"
         title={
           <>
-            We connect you with the right contractor. <span className="accent">Verified before you ever meet.</span>
+            {/* Line breaks from Aric's design, on wide screens only (global.css .br-wide). */}
+            We connect <br className="br-wide" />
+            you with <br className="br-wide" />
+            the right <br className="br-wide" />
+            contractor.{" "}
+            <span className="accent">
+              Verified before <br className="br-wide" />
+              you ever meet.
+            </span>
           </>
         }
         lead={

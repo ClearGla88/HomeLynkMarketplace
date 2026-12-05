@@ -1,4 +1,5 @@
 .footer {
+  --accent-text: var(--accent); /* dark background: the brighter orange reads better */
   background: var(--ink);
   color: #fff;
   border-top: 1px solid #1d1d1d;
@@ -47,5 +48,5 @@
 }
 
 .link:hover {
-  color: var(--accent);
+  color: var(--accent-text);
 }

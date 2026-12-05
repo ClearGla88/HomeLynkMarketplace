@@ -9,7 +9,8 @@ import styles from "./Nav.module.css";
 
 const LINKS = [
   { label: "Homeowners", to: "/", isActive: (l) => l.pathname === "/" && l.hash !== "#contractors" },
-  { label: "Contractors", to: "/#contractors", isActive: (l) => l.pathname === "/" && l.hash === "#contractors" },
+  // Aric's spec: on phones the bar shows only "Contractors" and the orange button.
+  { label: "Contractors", to: "/#contractors", phone: true, isActive: (l) => l.pathname === "/" && l.hash === "#contractors" },
   { label: "Budget", to: "/budget" },
   { label: "Financing", to: "/financing" },
   { label: "Project managers", to: "/project-managers" },
@@ -52,7 +53,7 @@ export default function Nav({ cta, solid = false }) {
               <Link viewTransition
                 key={link.label}
                 to={link.to}
-                className={cx(styles.link, active && styles.active)}
+                className={cx(styles.link, active && styles.active, link.phone && styles.keep)}
                 aria-current={active ? "page" : undefined}
               >
                 {link.label}
@@ -62,13 +63,16 @@ export default function Nav({ cta, solid = false }) {
           <Link viewTransition to={account.to} className={cx(styles.link, location.pathname === account.to && styles.active)}>
             {account.label}
           </Link>
-          <Link viewTransition to={cta.to} className={styles.cta}>
-            {cta.label}
+          <Link viewTransition to={cta.to} className={cx(styles.cta, styles.keep)}>
+            {cta.short ? (
+              <>
+                <span className={styles.ctaFull}>{cta.label}</span>
+                <span className={styles.ctaShort}>{cta.short}</span>
+              </>
+            ) : (
+              cta.label
+            )}
           </Link>
-        </nav>
-        <nav className={styles.mobileLinks} aria-label="Quick links">
-          <Link to="/#contractors" className={styles.link}>Contractors</Link>
-          <Link to={cta.to} className={styles.cta}>Get started</Link>
         </nav>
         <button
           type="button"

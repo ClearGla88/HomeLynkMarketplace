@@ -47,7 +47,7 @@
 }
 
 .good {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .watch {
@@ -82,7 +82,7 @@
   place-items: center;
   border: 1.5px solid var(--accent);
   border-radius: 6px;
-  color: var(--accent);
+  color: var(--accent-text);
   font-family: var(--font-mono);
   font-size: 0.72rem;
   font-weight: 700;
@@ -104,7 +104,7 @@
 .lenderOffer {
   font-size: 0.875rem;
   font-weight: 700;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .lenderBody {

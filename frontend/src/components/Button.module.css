@@ -61,7 +61,7 @@
 
 .primary:hover:not(:disabled) {
   background: var(--accent-hover);
-  box-shadow: 0 10px 24px -12px rgba(255, 59, 20, 0.7);
+  box-shadow: 0 10px 24px -12px rgba(232, 82, 26, 0.7);
 }
 
 .dark {
@@ -97,7 +97,7 @@
 
 .outline-accent {
   background: transparent;
-  color: var(--accent);
+  color: var(--accent-text);
   border-color: var(--accent);
 }
 

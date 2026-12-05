@@ -13,6 +13,7 @@ Providers are chosen by settings:
 from __future__ import annotations
 
 import logging
+import re
 import smtplib
 import ssl
 from collections.abc import Iterable
@@ -38,8 +39,15 @@ SMS_MAX = 480  # keep texts to a few segments
 # ------------------------------------------------------------------------ providers
 
 
+# The token in a reset, invite or unsubscribe link, up to the next space, quote or "&".
+_LINK_TOKEN = re.compile(r"(token=)[^\s&\"'<>]+")
+
+
 class ConsoleEmail:
     def send(self, to: str, subject: str, body: str, unsubscribe_url: str | None = None) -> None:
+        if settings.console_hides_links:
+            # Anyone who can read the log could use these links; see HOMELYNK_CONSOLE_HIDE_LINKS.
+            body = _LINK_TOKEN.sub(r"\1[hidden]", body)
         log.info("EMAIL to=%s subject=%r\n%s", to, subject, body)
 
 

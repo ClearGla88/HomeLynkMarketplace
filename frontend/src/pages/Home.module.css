@@ -81,8 +81,8 @@
 }
 
 .matchRowOn {
-  border-color: rgba(255, 59, 20, 0.75);
-  background: linear-gradient(90deg, rgba(255, 59, 20, 0.16), rgba(255, 59, 20, 0.06));
+  border-color: rgba(232, 82, 26, 0.75);
+  background: linear-gradient(90deg, rgba(232, 82, 26, 0.16), rgba(232, 82, 26, 0.06));
 }
 
 .avatar {
@@ -125,7 +125,7 @@
 
 .tag {
   padding: 1px 7px;
-  border: 1px solid rgba(255, 59, 20, 0.5);
+  border: 1px solid rgba(232, 82, 26, 0.5);
   border-radius: 999px;
   font-family: var(--font-mono);
   font-size: 0.58rem;
@@ -149,7 +149,7 @@
 }
 
 .choose:hover {
-  background: rgba(255, 59, 20, 0.15);
+  background: rgba(232, 82, 26, 0.15);
 }
 
 .chosen,
@@ -329,7 +329,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(180deg, rgba(10, 10, 10, 0) 40%, rgba(10, 10, 10, 0.82) 100%);
+  background: linear-gradient(180deg, rgba(14, 14, 14, 0) 40%, rgba(14, 14, 14, 0.82) 100%);
 }
 
 .categoryText {
@@ -392,6 +392,7 @@
 }
 
 .quote {
+  --accent-text: var(--accent); /* dark background: the brighter orange reads better */
   margin: 0;
   padding: 26px 26px 28px;
   border-left: 3px solid var(--accent);

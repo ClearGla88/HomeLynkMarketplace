@@ -12,23 +12,23 @@ def test_round_to_rounds_half_up():
 
 def test_basement_default_includes_fifteen_percent_contingency():
     result = pricing.estimate("basement", 900, "mid", budget=40_000)
-    assert (result["low"], result["high"]) == (60_000, 87_000)
+    assert (result["low"], result["high"]) == (57_000, 83_000)
     assert result["budget_status"] == "short"
-    assert result["shortfall"] == 20_000
-    assert result["financed_amount"] == 33_500
-    assert round(result["monthly"]) == 389
+    assert result["shortfall"] == 17_000
+    assert result["financed_amount"] == 30_000
+    assert round(result["monthly"]) == 348
 
 
 def test_kitchen_default_matches_supplier_mock():
     result = pricing.estimate("kitchen", 150, "mid")
-    assert (result["low"], result["high"]) == (35_000, 69_000)
+    assert (result["low"], result["high"]) == (34_000, 66_000)
 
 
 def test_estimate_without_hst_or_contingency_is_lower():
     full = pricing.estimate("deck", 300, "mid")
     bare = pricing.estimate("deck", 300, "mid", contingency_pct=0, include_hst=False)
     assert bare["high"] < full["high"]
-    assert bare["low"] == pricing.round_to(300 * 60, 1_000)
+    assert bare["low"] == pricing.round_to(300 * pricing.PROJECT_TYPES["deck"].rates["mid"][0], 1_000)
 
 
 def test_extras_add_to_the_range():
@@ -38,17 +38,22 @@ def test_extras_add_to_the_range():
     assert any(line["label"] == "Add a full bathroom" for line in with_bath["breakdown"])
 
 
+def test_budget_between_low_and_high_is_tight():
+    result = pricing.estimate("basement", 900, "mid", budget=60_000)  # range $57,000-$83,000
+    assert result["budget_status"] == "tight"
+
+
 def test_budget_that_covers_the_range():
     result = pricing.estimate("basement", 900, "mid", budget=90_000)
     assert result["budget_status"] == "covered"
     assert result["monthly"] == 0
 
 
-def test_budget_between_range_is_tight():
+def test_budget_at_the_midpoint_covers_the_estimated_midpoint():
     result = pricing.estimate("basement", 900, "mid", budget=70_000)
-    assert result["budget_status"] == "partial"
-    assert result["financed_amount"] == 3_500
-    assert result["monthly"] > 0
+    assert result["budget_status"] == "tight"
+    assert result["financed_amount"] == 0
+    assert result["monthly"] == 0
 
 
 def test_financing_default_matches_design():
@@ -99,6 +104,22 @@ def test_pm_minimum_is_available_to_the_budget_planner():
 )
 def test_bid_fee_tiers(value, plan, fee):
     assert pricing.bid_fee(value, plan) == fee
+
+
+def test_bid_fees_follow_the_published_table():
+    # The amount charged must match the table the pages show (Aric's spec: $10 / $25 / $49 / $95).
+    assert [fee for _label, _limit, fee in pricing.PAY_PER_BID_TIERS] == [10, 25, 49, 95]
+    for _label, limit, fee in pricing.PAY_PER_BID_TIERS:
+        if limit is not None:
+            assert pricing.bid_fee(limit - 1) == fee
+    assert pricing.bid_fee(10_000_000) == pricing.PAY_PER_BID_TIERS[-1][2]
+
+
+def test_default_cushion_is_15_percent_and_keeps_the_design_figures():
+    assert pricing.DEFAULT_CONTINGENCY_PCT == 15
+    result = pricing.estimate("basement", 900, "mid")
+    assert any(line["label"].startswith("Contingency") and "15%" in line["label"] for line in result["breakdown"])
+    assert (result["low"], result["high"]) == (57_000, 83_000)
 
 
 def test_fair_price_check():

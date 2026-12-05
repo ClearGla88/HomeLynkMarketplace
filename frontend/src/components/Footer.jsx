@@ -14,6 +14,7 @@ const LINKS = [
   ["Contact", "/contact"],
   ["Privacy policy", "/privacy"],
   ["Terms", "/terms"],
+  ["Log in", "/login"],
 ];
 
 export default function Footer() {
