@@ -1,6 +1,6 @@
 """A small client for the Stripe REST API, plus webhook signature verification.
 
-Only the calls HomeLink needs: Checkout Sessions, subscription updates and the
+Only the calls HomeLynk needs: Checkout Sessions, subscription updates and the
 billing portal. Requests are form-encoded with Stripe's bracket notation and sent
 with an Idempotency-Key, so a retried request never creates a second checkout.
 """

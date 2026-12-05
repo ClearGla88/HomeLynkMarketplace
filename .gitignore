@@ -132,7 +132,7 @@ four_d_dominance/output/
 # generator walks *.html and will otherwise pick these reports up as pages)
 .lighthouseci/
 
-# ── HomeLink app ─────────────────────────────────────────────────────────────
+# ── HomeLynk app ─────────────────────────────────────────────────────────────
 # Restored after the shared .gitignore replaced the app's own entries.
 # Local SQLite databases hold accounts and password hashes.
 backend/*.db

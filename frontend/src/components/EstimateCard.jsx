@@ -86,9 +86,9 @@ export default function EstimateCard({ estimate, loading, error, ctaTo, classNam
           <p>Try a lower finish level or smaller size, split the work into phases, or look at financing the difference below.</p>
         </div>
       )}
-      {status === "partial" && (
+      {status === "tight" && (
         <div className={cx(styles.alert, styles.alertOk)}>
-          <p className={styles.alertTitle}>Your budget covers the low end</p>
+          <p className={styles.alertTitle}>Tight: your budget covers the low end</p>
           <p>Keep the scope tight, or plan to finance part of it if quotes come in high.</p>
         </div>
       )}
@@ -146,7 +146,7 @@ export default function EstimateCard({ estimate, loading, error, ctaTo, classNam
         <p>
           Want an expert on your side?{" "}
           <Link to="/project-managers" className={styles.pmLink}>
-            Hire a HomeLink project manager
+            Hire a HomeLynk project manager
           </Link>
           . Estimated fee for this project: {money(feeLow)}–{money(feeHigh)} plus HST.
         </p>

@@ -1,4 +1,4 @@
-# HomeLink runs on Render (see render.yaml), not on GitHub Pages.
+# HomeLynk runs on Render (see render.yaml), not on GitHub Pages.
 # If Pages ever builds this branch with Jekyll, publish only the two pages that
 # send visitors to the live site instead of every file in the repository.
 # The .nojekyll file at the root turns Jekyll off; while it's there, Pages ignores

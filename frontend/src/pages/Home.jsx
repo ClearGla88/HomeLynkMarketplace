@@ -151,7 +151,7 @@ const BADGES = [
   {
     icon: Star,
     title: "Customer Reviewed",
-    body: "Reviews only from homeowners who actually hired that contractor through HomeLink.",
+    body: "Reviews only from homeowners who actually hired that contractor through HomeLynk.",
   },
 ];
 
@@ -203,7 +203,15 @@ export default function Home() {
         eyebrow="Barrie & Simcoe County"
         title={
           <>
-            We connect you with the right contractor. <span className="accent">Verified before you ever meet.</span>
+            {/* Line breaks from Aric's design, on wide screens only (global.css .br-wide). */}
+            We connect <br className="br-wide" />
+            you with <br className="br-wide" />
+            the right <br className="br-wide" />
+            contractor.{" "}
+            <span className="accent">
+              Verified before <br className="br-wide" />
+              you ever meet.
+            </span>
           </>
         }
         lead={
@@ -248,7 +256,7 @@ export default function Home() {
             <EyebrowLabel>For homeowners</EyebrowLabel>
             <h2 className="h-section">Matched with contractors you can trust.</h2>
             <p className={cx("lead", styles.matchedLead)}>
-              Every contractor on HomeLink is checked before they can bid on your project: business registration,
+              Every contractor on HomeLynk is checked before they can bid on your project: business registration,
               liability insurance, licences where the trade needs them, and real past work.
             </p>
             <StepList steps={STEPS} className={styles.steps} />
@@ -267,7 +275,7 @@ export default function Home() {
               <div>
                 <p className={styles.noteTitle}>Want a second pair of eyes?</p>
                 <p className={styles.noteBody}>
-                  A HomeLink project manager can vet contractors in depth, compare quotes and oversee the work for you.
+                  A HomeLynk project manager can vet contractors in depth, compare quotes and oversee the work for you.
                 </p>
               </div>
               <ArrowRight size={18} className={styles.noteArrow} aria-hidden="true" />
@@ -322,7 +330,7 @@ export default function Home() {
               <p className={styles.quoteLink}>
                 Need reliable sub-trades for your own jobs?{" "}
                 <Link to="/sub-trade-bids" className="link-accent">
-                  See the HomeLink sub-trade network.
+                  See the HomeLynk sub-trade network.
                 </Link>
               </p>
               <p className={styles.quoteNote}>
@@ -361,10 +369,10 @@ export default function Home() {
           <div className={styles.earlyCopy}>
             <EyebrowLabel>Early access</EyebrowLabel>
             <h2 className="h-section">Be one of the first.</h2>
-            <p className="lead">Homeowners get early access to post their project when HomeLink opens in Barrie.</p>
+            <p className="lead">Homeowners get early access to post their project when HomeLynk opens in Barrie.</p>
             <p className="lead">
               Contractors apply to join a limited founding group. Founding contractors get help building their profile and
-              have a say in how HomeLink works.
+              have a say in how HomeLynk works.
             </p>
           </div>
           <LeadForm
@@ -378,7 +386,7 @@ export default function Home() {
             initialTab={audience}
             fields={(tab) => (tab === "contractor" ? contractorFields : homeownerFields)}
             submitLabel={(tab) => (tab === "contractor" ? "Apply as a founding contractor" : "Get matched")}
-            consentLabel="Yes, HomeLink can email me about the launch and early access. I can unsubscribe at any time."
+            consentLabel="Yes, HomeLynk can email me about the launch and early access. I can unsubscribe at any time."
             successTitle="You're on the list."
           />
         </div>

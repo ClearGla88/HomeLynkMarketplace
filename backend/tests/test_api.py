@@ -2,6 +2,8 @@
 
 import uuid
 
+import pytest
+
 from conftest import auth_headers, token_for
 
 PNG_1PX = bytes.fromhex(
@@ -78,25 +80,39 @@ def test_profile_update_rules(client, jordan, sam):
 # ----------------------------------------------------------------------- tools
 
 
-def test_estimate_endpoint(client):
-    r = client.post("/api/estimate", json={"project_type": "basement", "sqft": 900, "finish": "mid", "region": "barrie", "budget": 40000})
+@pytest.fixture
+def member(client):
+    return token_for(client, "sam@homelynk.example")
+
+
+def test_budget_planner_is_members_only(client):
+    # Aric's spec: logged-out visitors are asked to log in or create a free account.
+    assert client.get("/api/estimate/options").status_code == 401
+    r = client.post("/api/estimate", json={"project_type": "basement", "sqft": 900, "finish": "mid"})
+    assert r.status_code == 401
+    # The calculators on the public pages stay open.
+    assert client.post("/api/pm/fee", json={"cost": 30000}).status_code == 200
+
+
+def test_estimate_endpoint(client, member):
+    r = client.post("/api/estimate", headers=member, json={"project_type": "basement", "sqft": 900, "finish": "mid", "region": "barrie", "budget": 40000})
     assert r.status_code == 200, r.text
     body = r.json()
     assert (body["low"], body["high"], round(body["monthly"])) == (57000, 83000, 348)
     assert body["breakdown"][-1]["label"] == "HST (13%)"
 
 
-def test_estimate_validation(client):
-    r = client.post("/api/estimate", json={"project_type": "basement", "sqft": 900, "finish": "mid", "extras": ["island"]})
+def test_estimate_validation(client, member):
+    r = client.post("/api/estimate", headers=member, json={"project_type": "basement", "sqft": 900, "finish": "mid", "extras": ["island"]})
     assert r.status_code == 422
-    r = client.post("/api/estimate", json={"project_type": "bathroom", "sqft": 5000, "finish": "mid"})
+    r = client.post("/api/estimate", headers=member, json={"project_type": "bathroom", "sqft": 5000, "finish": "mid"})
     assert r.status_code == 422
-    r = client.post("/api/estimate", json={"project_type": "pool", "sqft": 100, "finish": "mid"})
+    r = client.post("/api/estimate", headers=member, json={"project_type": "pool", "sqft": 100, "finish": "mid"})
     assert r.status_code == 422
 
 
-def test_estimate_options(client):
-    body = client.get("/api/estimate/options").json()
+def test_estimate_options(client, member):
+    body = client.get("/api/estimate/options", headers=member).json()
     assert body["defaults"]["project_type"] == "basement"
     assert len(body["project_types"]) == 8
 
@@ -345,7 +361,7 @@ def test_public_products_and_supplier_crud(client, alex):
 
     created = client.post(
         "/api/products",
-        json={"name": "Porcelain tile sale", "category": "Tile", "project_type": "bathroom", "offer": "15% off for HomeLink homeowners", "link_url": "https://example.com/tile"},
+        json={"name": "Porcelain tile sale", "category": "Tile", "project_type": "bathroom", "offer": "15% off for HomeLynk homeowners", "link_url": "https://example.com/tile"},
         headers=alex,
     )
     assert created.status_code == 201, created.text

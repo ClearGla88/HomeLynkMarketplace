@@ -49,7 +49,7 @@ ContractorTrade = Literal[
 FinishKey = Literal["basic", "mid", "high"]
 RegionKey = Literal["barrie", "simcoe-county"]
 Role = Literal["homeowner", "contractor", "supplier", "pm", "admin"]
-# Anyone can sign up as one of these. Project managers and admins are HomeLink staff,
+# Anyone can sign up as one of these. Project managers and admins are HomeLynk staff,
 # created by an admin (or `python manage.py create-admin`).
 SignupRole = Literal["homeowner", "contractor", "supplier"]
 StaffRole = Literal["pm", "admin"]

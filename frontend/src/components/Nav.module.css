@@ -1,4 +1,5 @@
 .nav {
+  --accent-text: var(--accent); /* dark background: the brighter orange reads better */
   position: fixed;
   inset: 0 0 auto 0;
   z-index: 60;
@@ -10,7 +11,7 @@
 }
 
 .solid {
-  background: rgba(10, 10, 10, 0.94);
+  background: rgba(14, 14, 14, 0.94);
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.07);
   -webkit-backdrop-filter: saturate(140%) blur(10px);
   backdrop-filter: saturate(140%) blur(10px);
@@ -68,21 +69,31 @@
   color: var(--accent);
 }
 
+/* Aric's spec: a filled orange button. */
 .cta {
   margin-left: 4px;
   padding: 9px 15px;
   border: 1.5px solid var(--accent);
   border-radius: var(--radius-sm);
+  background: var(--accent);
   font-size: 0.8125rem;
   font-weight: 700;
   color: #fff;
   text-decoration: none;
   white-space: nowrap;
-  transition: background-color 0.18s var(--ease);
+  transition:
+    background-color 0.18s var(--ease),
+    border-color 0.18s var(--ease);
 }
 
 .cta:hover {
-  background: var(--accent);
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
+}
+
+/* Only one of these is displayed, so only one is read out. */
+.ctaShort {
+  display: none;
 }
 
 .burger {
@@ -138,12 +149,58 @@
   text-decoration: none;
 }
 
+/* Not enough room for every link: keep "Contractors" and the button; the rest are in the menu. */
 @media (max-width: 1140px) {
-  .links {
+  .links > :not(.keep) {
     display: none;
   }
 
   .burger {
     display: inline-flex;
+  }
+}
+
+/* Phones, per Aric's spec: only "Contractors" and the button. The footer links to every page. */
+@media (max-width: 560px) {
+  .inner {
+    gap: 10px;
+  }
+
+  .links {
+    gap: 10px;
+  }
+
+  .logo span {
+    font-size: 1.08rem;
+  }
+
+  .link {
+    font-size: 0.78rem;
+  }
+
+  .cta {
+    margin-left: 0;
+    padding: 8px 10px;
+    font-size: 0.78rem;
+  }
+
+  .ctaFull {
+    display: none;
+  }
+
+  .ctaShort {
+    display: inline;
+  }
+
+  .burger,
+  .drawer {
+    display: none;
+  }
+}
+
+/* The smallest phones: the house mark without the wordmark, so "Contractors" and the button fit. */
+@media (max-width: 380px) {
+  .logo span {
+    display: none;
   }
 }

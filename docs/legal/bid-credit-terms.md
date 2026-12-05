@@ -1,6 +1,6 @@
 DRAFT - not legal advice. For review by an Ontario lawyer (and an accountant for tax points) before publishing.
 
-# HomeLink Bid Credit and Pro Bidder Terms
+# HomeLynk Bid Credit and Pro Bidder Terms
 
 Effective date: [EFFECTIVE DATE]
 
@@ -11,19 +11,19 @@ Effective date: [EFFECTIVE DATE]
 > 1. **Refunds of unused credit (section 5.4).** Recommended: refund a top-up within 30 days if you haven't bid since buying it, and refund all unused credit when an account closes. Other options are in `decisions.md`, item 6.
 > 2. **Expiry (section 6).** Recommended: credit never expires, which is how the code works today. LEGAL VERIFICATION REQUIRED on whether Ontario's gift card rules could apply.
 > 3. **Fees on packages that are pulled (section 5.1).** Recommended: credit back the fee whenever a package is closed, deleted or put on hold before it's awarded. Today the code does this only when three contractors flag a package (C10). Either make C10 or narrow section 5.1 to match the code.
-> 4. **HST (section 8).** Whether HomeLink is registered for GST/HST at launch, and whether HST belongs on the top-up or on each bid fee. TAX VERIFICATION REQUIRED.
+> 4. **HST (section 8).** Whether HomeLynk is registered for GST/HST at launch, and whether HST belongs on the top-up or on each bid fee. TAX VERIFICATION REQUIRED.
 > 5. **Prices.** Confirm $79 a month and $790 a year for Pro Bidder, the credit packs ($50, $100, $250) and the bid fee tiers.
 > 6. **Notice of price changes (section 9).** Recommended: 30 days' email notice for Pro Bidder price changes.
 > 7. **Disputes (section 10).** Confirm the approach. The code doesn't yet handle refunds or chargebacks from Stripe (C11).
 > 8. **Auto-renewal notice at checkout (section 7).** The plan page doesn't yet say that Pro Bidder renews automatically (C12). Add this before taking real payments.
-> 9. **Shutdown promise (section 5.6).** Recommended: promise to refund unused credit if HomeLink stops operating.
-> 10. **Suppliers.** Supplier accounts can't buy credit today. Decide whether suppliers will ever pay HomeLink, for example for sponsored placements. If they will, write separate terms for that.
+> 9. **Shutdown promise (section 5.6).** Recommended: promise to refund unused credit if HomeLynk stops operating.
+> 10. **Suppliers.** Supplier accounts can't buy credit today. Decide whether suppliers will ever pay HomeLynk, for example for sponsored placements. If they will, write separate terms for that.
 
 ## 1. About these terms
 
-These terms explain how bid credit, bid fees and the Pro Bidder plan work on HomeLink. They apply to contractor accounts: general contractors and sub-trades. "HomeLink", "we" and "us" mean [LEGAL ENTITY NAME], a business incorporated in [PROVINCE OF INCORPORATION], at [MAILING ADDRESS].
+These terms explain how bid credit, bid fees and the Pro Bidder plan work on HomeLynk. They apply to contractor accounts: general contractors and sub-trades. "HomeLynk", "we" and "us" mean [LEGAL ENTITY NAME], a business incorporated in [PROVINCE OF INCORPORATION], at [MAILING ADDRESS].
 
-Posting a homeowner project or a trade package on HomeLink is free. Only bidding on trade packages costs money.
+Posting a homeowner project or a trade package on HomeLynk is free. Only bidding on trade packages costs money.
 
 Supplier accounts can't buy bid credit or Pro Bidder. If we start charging suppliers for anything, we'll publish separate terms first.
 
@@ -31,10 +31,10 @@ All prices are in Canadian dollars.
 
 ## 2. What bid credit is
 
-Bid credit is a prepaid balance you use to pay bid fees on HomeLink.
+Bid credit is a prepaid balance you use to pay bid fees on HomeLynk.
 
 - One dollar of credit pays one dollar of bid fees. Credit is counted in whole dollars.
-- You can use credit only for bid fees on HomeLink. It isn't a bank deposit, it doesn't earn interest, and you can't transfer it to another account.
+- You can use credit only for bid fees on HomeLynk. It isn't a bank deposit, it doesn't earn interest, and you can't transfer it to another account.
 - You can't cash out credit, except as section 5 explains.
 - Plan & profile shows your balance and your 25 most recent credit changes and payments. Ask us for your full history at any time.
 
@@ -50,7 +50,7 @@ A bid fee pays for sending your bid. It doesn't guarantee you'll win the work.
 | $100 | $100 of bid credit |
 | $250 | $250 of bid credit |
 
-HST is added to these prices if HomeLink is registered for GST/HST (section 8).
+HST is added to these prices if HomeLynk is registered for GST/HST (section 8).
 
 ### Bid fees: pay per bid
 
@@ -61,11 +61,11 @@ The fee depends on the package's contract value. That's the midpoint of the pric
 | Under $5,000 | $10 |
 | $5,000 to $25,000 | $25 |
 | Over $25,000, up to $100,000 | $49 |
-| Over $100,000 | $99 |
+| Over $100,000 | $95 |
 
 ### Pro Bidder
 
-Pro Bidder costs **$79 a month** or **$790 a year**. The yearly price is the same as 10 monthly payments, so you get two months free. HST is added if HomeLink is registered (section 8).
+Pro Bidder costs **$79 a month** or **$790 a year**. The yearly price is the same as 10 monthly payments, so you get two months free. HST is added if HomeLynk is registered (section 8).
 
 On Pro Bidder, your bid fees are:
 
@@ -73,11 +73,11 @@ On Pro Bidder, your bid fees are:
 |---|---|
 | Up to $25,000 | No fee, for as many bids as you like |
 | Over $25,000, up to $100,000 | $25 |
-| Over $100,000 | $49 |
+| Over $100,000 | $48 |
 
 Pro Bidder fees on bigger jobs are about half the pay-per-bid fees.
 
-> **Owner note (remove before publishing):** Sources: `backend/billing.py` (`CREDIT_PACKS`, `PRO_PRICES`), `backend/pricing.py` (`PAY_PER_BID_TIERS`, `bid_fee`, `contract_value`, `PRO_FREE_UP_TO`, `PRO_MID_FEE`, `PRO_TOP_FEE`). A contract value of exactly $25,000 is "up to $25,000" in the code, so it costs $25 pay per bid and nothing on Pro. Exactly $100,000 is in the $49 (pay per bid) and $25 (Pro) tier. Some site copy says "under $25,000" for the Pro Bidder limit (`frontend/src/pages/SubTradeBids.jsx`), and some says "Half price on bigger jobs", although $25 is 51% of $49. Code change C17 brings the copy in line with these terms.
+> **Owner note (remove before publishing):** Sources: `backend/billing.py` (`CREDIT_PACKS`, `PRO_PRICES`), `backend/pricing.py` (`PAY_PER_BID_TIERS`, `bid_fee`, `contract_value`, `PRO_FREE_UP_TO`, `PRO_MID_FEE`, `PRO_TOP_FEE`). A contract value of exactly $25,000 is "up to $25,000" in the code, so it costs $25 pay per bid and nothing on Pro. Exactly $100,000 is in the $49 (pay per bid) and $25 (Pro) tier. The site copy now says "up to $25,000" for the Pro Bidder limit, matching these terms. "Half price on bigger jobs" means half the pay-per-bid fee rounded up to the dollar: $25 against $49 and $48 against $95.
 
 ## 4. When we charge
 
@@ -109,7 +109,7 @@ You can get a refund of a top-up within 30 days of buying it, as long as you hav
 
 We refund the full amount you paid for the credit, including any HST, to the card you paid with. We aim to process refunds within [PROPOSED: 10 business days] of your request. Your bank may take a few more days.
 
-> **Owner note (remove before publishing):** This is the recommended policy. The other options are no refunds of unused credit, refunds of unused credit at any time, or refunds only when an account closes (see `decisions.md`, item 6). Refunds are manual today: refund the payment in Stripe, then remove the credit in the admin console with a note (README, "Not built yet"). A Stripe refund doesn't change HomeLink's records by itself, and a `Payment` is never marked "refunded" (`backend/models.py`, `backend/billing.py`). Code change C11 fixes this.
+> **Owner note (remove before publishing):** This is the recommended policy. The other options are no refunds of unused credit, refunds of unused credit at any time, or refunds only when an account closes (see `decisions.md`, item 6). Refunds are manual today: refund the payment in Stripe, then remove the credit in the admin console with a note (README, "Not built yet"). A Stripe refund doesn't change HomeLynk's records by itself, and a `Payment` is never marked "refunded" (`backend/models.py`, `backend/billing.py`). Code change C11 fixes this.
 
 ### 5.5 Closing your account
 
@@ -119,9 +119,9 @@ If we close your account because you broke our rules, for example by placing fak
 
 > **Owner note (remove before publishing):** There's no self-serve account closure yet. Admins can only turn an account off (`backend/routers/admin.py`). Handle closures by hand until code change C8 is made. Ask your lawyer whether you can keep credit from accounts closed for fraud (LEGAL VERIFICATION REQUIRED). The recommendation is to refund it, to keep things simple and avoid disputes.
 
-### 5.6 If HomeLink stops operating
+### 5.6 If HomeLynk stops operating
 
-If we stop operating HomeLink, we'll refund all unused paid credit.
+If we stop operating HomeLynk, we'll refund all unused paid credit.
 
 ### 5.7 Pro Bidder
 
@@ -143,7 +143,7 @@ Your bid credit doesn't expire.
 >
 > CONFIRMED FACT: The Consumer Protection Act, 2023 (S.O. 2023, c. 23, Sched. 1) received royal assent on December 6, 2023, but e-Laws shows it as not yet in force, and no proclamation was found as of 2026-12-03 ([CPA 2023](https://www.ontario.ca/laws/statute/23c23)). The 2002 Act still applies.
 >
-> INTERPRETATION: Contractors and suppliers buy credit to win work, which is a business purpose. So the purchase likely isn't a consumer agreement, and the gift card rules likely don't apply, even to sole proprietors. Credit used only for HomeLink bid fees may also fall outside the "gift card" definition altogether. LEGAL VERIFICATION REQUIRED, including whether the answer changes once the 2023 Act comes into force.
+> INTERPRETATION: Contractors and suppliers buy credit to win work, which is a business purpose. So the purchase likely isn't a consumer agreement, and the gift card rules likely don't apply, even to sole proprietors. Credit used only for HomeLynk bid fees may also fall outside the "gift card" definition altogether. LEGAL VERIFICATION REQUIRED, including whether the answer changes once the 2023 Act comes into force.
 >
 > RECOMMENDATION: Don't expire credit. It matches the code, it avoids the gift card question entirely, and the balances are small. If you want expiry later, expire credit only after [PROPOSED: 24 months] with no account activity, give 30 days' email notice, and get your lawyer's sign-off first. That would need a code change. Ask your accountant how to carry unused credit on the books (TAX VERIFICATION REQUIRED).
 
@@ -157,13 +157,13 @@ Your bid credit doesn't expire.
 
 **Failed payments.** If a renewal payment fails, Pro Bidder stays on while Stripe tries the payment again. If it still can't be paid, Pro Bidder ends, you go back to pay per bid, and we email you.
 
-> **Owner note (remove before publishing):** Confirmed in `backend/billing.py`: cancelling calls Stripe's `cancel_at_period_end` and records the end date (`cancel_subscription`). The `past_due` status counts as active. `canceled`, `unpaid` and `incomplete_expired` end the plan and send the "Your Pro Bidder plan has ended" email (`handle_stripe_event`). Stripe [keeps a subscription active to the end of the period](https://docs.stripe.com/billing/subscriptions/cancel) when it's cancelled at period end, and [invoices subscriptions automatically](https://docs.stripe.com/billing/subscriptions/payment) each period. Two gaps: the plan page (`frontend/src/pages/app/Billing.jsx`) doesn't say Pro Bidder renews automatically before someone pays, and HomeLink only emails a receipt for the first payment (`complete_payment`). Code change C12 adds the renewal notice and a link to these terms. Also turn on Stripe's emailed receipts for renewal payments in your Stripe settings, and consider a reminder before each yearly renewal. In demo mode, cancelling switches to pay per bid at once, but demo mode is only for testing.
+> **Owner note (remove before publishing):** Confirmed in `backend/billing.py`: cancelling calls Stripe's `cancel_at_period_end` and records the end date (`cancel_subscription`). The `past_due` status counts as active. `canceled`, `unpaid` and `incomplete_expired` end the plan and send the "Your Pro Bidder plan has ended" email (`handle_stripe_event`). Stripe [keeps a subscription active to the end of the period](https://docs.stripe.com/billing/subscriptions/cancel) when it's cancelled at period end, and [invoices subscriptions automatically](https://docs.stripe.com/billing/subscriptions/payment) each period. Two gaps: the plan page (`frontend/src/pages/app/Billing.jsx`) doesn't say Pro Bidder renews automatically before someone pays, and HomeLynk only emails a receipt for the first payment (`complete_payment`). Code change C12 adds the renewal notice and a link to these terms. Also turn on Stripe's emailed receipts for renewal payments in your Stripe settings, and consider a reminder before each yearly renewal. In demo mode, cancelling switches to pay per bid at once, but demo mode is only for testing.
 
 ## 8. Taxes
 
 Our prices don't include HST.
 
-Once HomeLink is registered for GST/HST, we add 13% Ontario HST at checkout on credit top-ups and Pro Bidder, and show it separately on your receipt with our GST/HST registration number. Until then, we don't charge HST. Bid fees paid from credit don't have tax added again.
+Once HomeLynk is registered for GST/HST, we add 13% Ontario HST at checkout on credit top-ups and Pro Bidder, and show it separately on your receipt with our GST/HST registration number. Until then, we don't charge HST. Bid fees paid from credit don't have tax added again.
 
 > **Owner note (remove before publishing). TAX VERIFICATION REQUIRED for this whole section.**
 >
@@ -193,7 +193,7 @@ If you dispute a card payment with your bank instead, the payment is frozen whil
 
 ## 11. The prices we show
 
-The prices on HomeLink are the full prices you pay. The only thing we add is HST, once we're registered. We don't add booking, processing or service fees.
+The prices on HomeLynk are the full prices you pay. The only thing we add is HST, once we're registered. We don't add booking, processing or service fees.
 
 > **Owner note (remove before publishing):** Under the Competition Act, a price that can't actually be paid because of fixed, obligatory charges or fees is false or misleading, unless the extra amounts are imposed by law, such as sales tax ([Competition Act, section 74.01(1.1)](https://laws-lois.justice.gc.ca/eng/acts/C-34/section-74.01.html); [Competition Bureau guidance on drip pricing](https://competition-bureau.canada.ca/en/node/662)). The criminal provision has a matching rule (section not verified). So "plus HST" is fine, but don't add any other mandatory fee unless it's included in the price shown. A 2026 Federal Court decision, Kuling v Ticketmaster, found the Act doesn't require a single all-in price, as long as no mandatory fees are hidden ([Gowling WLG summary](https://gowlingwlg.com/insights-resources/articles/2026/drip-pricing-after-kuling-v-ticketmaster)). That is a secondary source. LEGAL VERIFICATION REQUIRED.
 

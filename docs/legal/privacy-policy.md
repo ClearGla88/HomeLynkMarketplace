@@ -1,6 +1,6 @@
 DRAFT - not legal advice. For review by an Ontario lawyer (and an accountant for tax points) before publishing.
 
-# HomeLink Privacy Policy
+# HomeLynk Privacy Policy
 
 Effective date: [EFFECTIVE DATE]
 
@@ -8,9 +8,9 @@ Effective date: [EFFECTIVE DATE]
 
 ## 1. Who we are
 
-HomeLink is a renovation marketplace for Barrie and Simcoe County, Ontario. It connects homeowners with contractors, lets general contractors post trade packages for sub-trades to bid on, and shows suppliers' products to people planning a renovation.
+HomeLynk is a renovation marketplace for Barrie and Simcoe County, Ontario. It connects homeowners with contractors, lets general contractors post trade packages for sub-trades to bid on, and shows suppliers' products to people planning a renovation.
 
-HomeLink is run by [LEGAL ENTITY NAME], a business incorporated in [PROVINCE OF INCORPORATION]. In this policy, "HomeLink", "we" and "us" mean [LEGAL ENTITY NAME]. Our mailing address is [MAILING ADDRESS].
+HomeLynk is run by [LEGAL ENTITY NAME], a business incorporated in [PROVINCE OF INCORPORATION]. In this policy, "HomeLynk", "we" and "us" mean [LEGAL ENTITY NAME]. Our mailing address is [MAILING ADDRESS].
 
 Our privacy officer is [PRIVACY OFFICER NAME AND TITLE]. They are responsible for how we handle personal information. You can reach them at [PRIVACY CONTACT EMAIL] or by mail at the address above.
 
@@ -18,18 +18,18 @@ We follow Canada's private-sector privacy law, the Personal Information Protecti
 
 ## 2. What this policy covers
 
-This policy covers the HomeLink website and app, the forms on it, and the emails and text messages we send. It explains what we collect, why, who we share it with, how long we keep it, and the choices you have.
+This policy covers the HomeLynk website and app, the forms on it, and the emails and text messages we send. It explains what we collect, why, who we share it with, how long we keep it, and the choices you have.
 
 ## 3. What we collect
 
-We collect only what we need to run HomeLink. What that is depends on how you use it.
+We collect only what we need to run HomeLynk. What that is depends on how you use it.
 
 ### Everyone who visits
 
 - **Technical logs.** Like most websites, our servers and our hosting provider record technical details of each visit: your IP address, the time, the page requested and your browser type.
 - **Abuse limits.** To stop people guessing passwords or flooding our forms, we count recent requests by IP address, and for sign-in and password reset, by email address. These counts are kept in memory only, for up to about 24 hours, and are wiped whenever the server restarts.
 - **Product views.** When a supplier's product is shown on the budget page, we add one to that product's view count. We use your IP address only to make sure reloading a page can't inflate the count. We don't store the IP address with the count. Clicks are counted with no IP address at all.
-- **Calculators.** You can use the budget and financing calculators without an account. We don't save what you type into them.
+- **Calculators.** The financing and project-management calculators work without an account. The budget planner needs a free account. We don't save what you type into any of them.
 - **Fonts.** Our pages load fonts from Google Fonts. This means Google receives your IP address and basic browser details when you visit. See section 7.
 
 > **Owner note (remove before publishing):** Code change C15 (self-host the fonts) removes the Google Fonts request. If you make it, delete the "Fonts" bullet here and the Google rows in sections 5 and 7. Also confirm how long Render keeps server logs on your plan, and add that period to section 9.
@@ -38,7 +38,7 @@ We collect only what we need to run HomeLink. What that is depends on how you us
 
 - **Your account:** name, email address, password (stored only in hashed form, never in plain text), town, and phone number if you give one.
 - **Your projects:** the title, type of project, size, town, description, budget range and timeline you enter. Don't put your street address or other private details in the description. Contractors you're matched with can read it.
-- **Your matches:** which contractors were invited to your project, which you chose, and messages sent through HomeLink.
+- **Your matches:** which contractors were invited to your project, which you chose, and messages sent through HomeLynk.
 - **Your settings:** whether you want emails and texts from us.
 - **Account activity:** when you created the account and when you last signed in.
 
@@ -94,7 +94,7 @@ We use personal information to:
 - check contractors' insurance, WSIB clearance, licences and business registration;
 - send messages about your account, projects, bids and payments;
 - answer forms you send us, and send updates if you asked for them;
-- protect HomeLink and its users from fraud, abuse and low-balled job postings;
+- protect HomeLynk and its users from fraud, abuse and low-balled job postings;
 - meet our legal, tax and accounting obligations.
 
 We don't use advertising trackers or analytics tools. We don't sell personal information.
@@ -110,21 +110,21 @@ If we want to use your information for a new purpose, we'll tell you first and a
 - **Contractor profiles.** Homeowners matched with a contractor see the contractor's name, company, trade, town, years in business, case studies, reply time and badges. The contractor's phone number and email address are shown only once the homeowner chooses them.
 - **Trade packages.** Contractors who can view a package see the general contractor's name and company and the package details. The general contractor sees each bidder's profile, bid amount and message. When a bid is awarded, we send the general contractor's phone number and email address to the winning sub-trade, and the general contractor can see the winner's contact details.
 
-> **Owner note (remove before publishing):** This matches the code (`backend/routers/projects.py`: `MAX_INVITES = 5`, `MAX_CHOSEN = 3`, `choose_contractor`). The home page says "Pick up to three. Only they get your name, number and address" (`frontend/src/pages/Home.jsx:105`). HomeLink never collects a street address, only the town. The home page also doesn't mention that up to five invited contractors read the project details first. Code change C17 fixes the copy.
+> **Owner note (remove before publishing):** This matches the code (`backend/routers/projects.py`: `MAX_INVITES = 5`, `MAX_CHOSEN = 3`, `choose_contractor`). The home page says "Pick up to three. Only they get your name, number and address" (`frontend/src/pages/Home.jsx:105`). HomeLynk never collects a street address, only the town. The home page also doesn't mention that up to five invited contractors read the project details first. Code change C17 fixes the copy.
 
 ### With a financing partner, only if you ask
 
-If you fill in our financing form and agree, we pass the details from that form to [FINANCING PARTNER NAME] so they can contact you about a loan. They handle your information under their own privacy policy. HomeLink isn't a lender.
+If you fill in our financing form and agree, we pass the details from that form to [FINANCING PARTNER NAME] so they can contact you about a loan. They handle your information under their own privacy policy. HomeLynk isn't a lender.
 
 > **Owner note (remove before publishing):** No partner is named on the site yet. Today the form's consent box lists "name, email, phone and town", but the form also collects the amount, project and timing (`frontend/src/pages/Financing.jsx`). Name the partner and list every field you'll share in the consent box (code change C2), or share only the four fields listed. Don't send any referrals until a partner agreement is signed.
 
-### Inside HomeLink
+### Inside HomeLynk
 
-Our staff can see account and project information when they need it to run HomeLink: to verify contractors, review flagged packages, answer questions and fix problems. Our project managers see project management requests. Form submissions are also emailed to our team inbox.
+Our staff can see account and project information when they need it to run HomeLynk: to verify contractors, review flagged packages, answer questions and fix problems. Our project managers see project management requests. Form submissions are also emailed to our team inbox.
 
 ### With our service providers
 
-We use these companies to run HomeLink. They may handle your information only to provide their service to us. We list a provider here only once we use it.
+We use these companies to run HomeLynk. They may handle your information only to provide their service to us. We list a provider here only once we use it.
 
 | What they do for us | Provider | Where the information is stored and processed |
 |---|---|---|
@@ -150,7 +150,7 @@ We may disclose information when the law requires it, for example to answer a co
 
 ## 6. Storage outside Canada
 
-HomeLink's website, app and database are hosted by Render in Ohio, in the United States. Render has no Canadian region. That means your information is stored and processed in the United States, and US courts, law enforcement and national security authorities may be able to access it under US law. Other service providers in section 5 may also process information outside Canada. When your browser loads our fonts, Google in the United States receives your IP address (section 7).
+HomeLynk's website, app and database are hosted by Render in Ohio, in the United States. Render has no Canadian region. That means your information is stored and processed in the United States, and US courts, law enforcement and national security authorities may be able to access it under US law. Other service providers in section 5 may also process information outside Canada. When your browser loads our fonts, Google in the United States receives your IP address (section 7).
 
 We stay responsible for your information when a provider handles it for us. We use contracts to require providers to protect it, though no contract can override another country's laws. This follows the Office of the Privacy Commissioner of Canada's (OPC) [Guidelines for processing personal data across borders](https://www.priv.gc.ca/en/privacy-topics/airports-and-borders/gl_dab_090127/). They treat sending information to a provider for processing as a use of the information, not a disclosure. They also expect the organization to stay accountable and to tell people their information may be processed abroad.
 
@@ -165,11 +165,11 @@ We use two cookies. Both are needed for the site to work, and we don't use any o
 | `homelynk_session` | Keeps you signed in. Scripts on the page can't read it. | Up to 7 days, or until you sign out |
 | `homelynk_csrf` | Protects your account from forged requests sent by other websites. | Up to 7 days |
 
-Both cookies are sent only to HomeLink. Neither is used for advertising or tracking.
+Both cookies are sent only to HomeLynk. Neither is used for advertising or tracking.
 
 We don't use analytics, advertising or social media tracking tools. Google Fonts doesn't set cookies, but Google does receive your IP address, the address of the page and your browser details when your browser loads the fonts. Google says it doesn't use this to profile you or show ads ([Google Fonts privacy FAQ](https://developers.google.com/fonts/faq/privacy)).
 
-We don't store anything in your browser's local storage. The app only removes a sign-in token that an older version of HomeLink left there.
+We don't store anything in your browser's local storage. The app only removes a sign-in token that an older version of HomeLynk left there.
 
 > **Owner note (remove before publishing):** The cookies' lifetime comes from `HOMELYNK_TOKEN_TTL_HOURS` (168 hours by default, `backend/settings.py`). Keep `HOMELYNK_COOKIE_SECURE` on for the live site so the cookies only travel over HTTPS. The app warns at startup if it's off.
 
@@ -181,7 +181,7 @@ We don't store anything in your browser's local storage. The app only removes a 
 
 **Text messages.** Texts are off unless you turn them on in Notification settings and give us a mobile number. We text only about important events, such as being chosen for a project or winning a bid. Reply STOP to any text to stop them. Message and data rates may apply.
 
-> **Owner note (remove before publishing):** When someone replies STOP, Twilio stops delivering texts to that number (see [Twilio's opt-out keywords](https://support.twilio.com/hc/en-us/articles/223134027-Twilio-Support-for-Opt-Out-Keywords-SMS-STOP-Filtering)). HomeLink doesn't hear about it, so the person's setting still shows texts as on (`backend/notifications.py`). Code change C5 updates the setting.
+> **Owner note (remove before publishing):** When someone replies STOP, Twilio stops delivering texts to that number (see [Twilio's opt-out keywords](https://support.twilio.com/hc/en-us/articles/223134027-Twilio-Support-for-Opt-Out-Keywords-SMS-STOP-Filtering)). HomeLynk doesn't hear about it, so the person's setting still shows texts as on (`backend/notifications.py`). Code change C5 updates the setting.
 
 **Form confirmations.** When you send us a form, we email you a confirmation. We contact you about your request.
 
@@ -194,7 +194,7 @@ Every email we send says who it's from and gives our mailing address.
 > - Form confirmations (`backend/routers/leads.py`) and receipts have no unsubscribe link. Code change C4 adds one.
 > - There's no way yet to unsubscribe someone who gave a form and ticked "updates", and no code sends them updates. If you email them from another tool, that tool must handle unsubscribes (C4).
 > - The site stores only "yes/no" for consent, not the wording the person saw. Code change C3 records the wording.
-> - Texts carry no sender identification beyond "HomeLink" and a link (C4). LEGAL VERIFICATION REQUIRED on what CASL needs in a text.
+> - Texts carry no sender identification beyond "HomeLynk" and a link (C4). LEGAL VERIFICATION REQUIRED on what CASL needs in a text.
 
 ## 9. How long we keep it
 
@@ -266,7 +266,7 @@ The OPC's [guidance on responding to a breach](https://www.priv.gc.ca/en/privacy
 
 ## 13. Children
 
-HomeLink is for adults planning renovations and for businesses. It isn't directed at children, and you must be 18 or older to create an account. We don't knowingly collect information from children. If we learn we have, we'll delete it.
+HomeLynk is for adults planning renovations and for businesses. It isn't directed at children, and you must be 18 or older to create an account. We don't knowingly collect information from children. If we learn we have, we'll delete it.
 
 > **Owner note (remove before publishing):** Sign-up doesn't ask people to confirm they're 18 or older (`backend/routers/auth.py`, `frontend/src/pages/Login.jsx`). Code change C3 adds the confirmation.
 

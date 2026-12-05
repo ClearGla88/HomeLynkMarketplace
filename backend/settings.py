@@ -80,7 +80,7 @@ class Settings:
         # Email: "console" logs messages instead of sending them.
         self.email_backend = _env("HOMELYNK_EMAIL_BACKEND", "console").lower()
         # A blank value (a host dashboard field left empty) also means the default.
-        self.email_from = _env("HOMELYNK_EMAIL_FROM") or "HomeLink <no-reply@homelynk.example>"
+        self.email_from = _env("HOMELYNK_EMAIL_FROM") or "HomeLynk <no-reply@homelynk.example>"
         self.smtp_host = _env("HOMELYNK_SMTP_HOST")
         self.smtp_port = _int("HOMELYNK_SMTP_PORT", 587)
         self.smtp_user = _env("HOMELYNK_SMTP_USER")
@@ -157,6 +157,11 @@ class Settings:
             found.append(
                 f"HOMELYNK_EMAIL_BACKEND=console on Render: emails go to the log instead of being sent{hidden}. "
                 "Password resets and invites can't reach anyone until you set up SMTP."
+            )
+        if self.on_render and not self.team_email:
+            found.append(
+                "HOMELYNK_TEAM_EMAIL is empty: form submissions are saved, but nobody is emailed about them. "
+                "Set it to the inbox that should get them (with SMTP set up, so the emails are actually sent)."
             )
         if self.storage_backend == "local" and self.on_render:
             found.append(

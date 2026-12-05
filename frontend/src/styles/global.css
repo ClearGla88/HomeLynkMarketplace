@@ -1,38 +1,45 @@
-/* HomeLink design tokens and base styles */
+/* HomeLynk design tokens and base styles */
 
 :root {
-  --ink: #0a0a0a;
-  --ink-2: #131313;
+  /* Aric's spec: orange #E8521A, #B8400F for small orange text, black #141414, grey text #5A5A58,
+     page #F4F4F3, white cards, dark sections #0E0E0E and #1A1A1A. */
+  --ink: #0e0e0e;
+  --ink-2: #141414;
   --ink-3: #1a1a1a;
   --ink-4: #232323;
   --line-dark: #2a2a2a;
   --line-dark-2: #363636;
 
-  --paper: #f3f2ee;
-  --paper-2: #ebe9e3;
+  --paper: #f4f4f3;
+  --paper-2: #ebebea;
   --white: #ffffff;
-  --line: #e3e1da;
-  --line-2: #d6d3cb;
+  --line: #e2e2e0;
+  --line-2: #d4d4d1;
 
-  --text: #0a0a0a;
-  --muted: #5e5c56;
-  --muted-2: #85827b;
-  --muted-dark: #a6a39c;
-  --muted-dark-2: #77746e;
+  --text: #141414;
+  --muted: #5a5a58;
+  --muted-2: #828280;
+  --muted-dark: #a6a6a3;
+  --muted-dark-2: #777775;
 
-  --accent: #ff3b14;
-  --accent-hover: #e52f0a;
-  --accent-soft: #fff0eb;
-  --accent-line: #ffc9bb;
-  --accent-tint: rgba(255, 59, 20, 0.12);
-  --accent-tint-2: rgba(255, 59, 20, 0.22);
+  --accent: #e8521a;
+  --accent-hover: #b8400f;
+  /* Small orange text: #E8521A is 3.4:1 on the page colour, under the 4.5:1 that small text needs.
+     #B8400F is 5.1:1 there. Dark sections switch this back to #E8521A (5.2:1 on #0E0E0E). */
+  --accent-text-on-light: #b8400f;
+  --accent-text: var(--accent-text-on-light);
+  --accent-soft: #fdf0ea;
+  --accent-line: #f8cbba;
+  --accent-tint: rgba(232, 82, 26, 0.12);
+  --accent-tint-2: rgba(232, 82, 26, 0.22);
 
   --success: #17834a;
   --success-soft: #e4f4ea;
   --success-line: #b9e2c9;
 
-  --font-display: "Archivo Black", "Arial Black", "Helvetica Neue", Arial, sans-serif;
-  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  /* Archivo is loaded at width 125 and weight 800 only (index.html), so every heading is bold and wide. */
+  --font-display: "Archivo", "Arial Black", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Public Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --container: 1240px;
@@ -45,7 +52,7 @@
   --radius: 8px;
   --radius-lg: 12px;
 
-  --shadow-card: 0 24px 60px -28px rgba(10, 10, 10, 0.32), 0 2px 6px rgba(10, 10, 10, 0.04);
+  --shadow-card: 0 24px 60px -28px rgba(14, 14, 14, 0.32), 0 2px 6px rgba(14, 14, 14, 0.04);
   --shadow-dark: 0 30px 80px -30px rgba(0, 0, 0, 0.8);
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
@@ -147,16 +154,19 @@ ol {
 }
 
 .section--paper {
+  --accent-text: var(--accent-text-on-light);
   background: var(--paper);
   color: var(--text);
 }
 
 .section--white {
+  --accent-text: var(--accent-text-on-light);
   background: var(--white);
   color: var(--text);
 }
 
 .section--dark {
+  --accent-text: var(--accent); /* dark background: the brighter orange reads better */
   background: var(--ink);
   color: var(--white);
 }
@@ -180,7 +190,9 @@ ol {
 }
 
 .h-hero {
-  font-size: clamp(2.7rem, 6.3vw, 5.6rem);
+  /* Capped at 4.9rem: Archivo at width 125 runs about 20% wider than Archivo Black did, and at this
+     size the home headline keeps the six lines of Aric's design ("Verified before" on one line). */
+  font-size: clamp(2.7rem, 6.3vw, 4.9rem);
   line-height: 0.96;
   letter-spacing: -0.035em;
 }
@@ -212,6 +224,13 @@ ol {
   color: var(--accent);
 }
 
+/* A line break from Aric's desktop design. Narrower screens wrap the heading naturally. */
+@media (max-width: 1199px) {
+  .br-wide {
+    display: none;
+  }
+}
+
 .muted {
   color: var(--muted);
 }
@@ -221,7 +240,7 @@ ol {
 }
 
 .link-accent {
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 600;
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -279,7 +298,7 @@ ol {
   border-radius: 999px;
   border: 1px solid var(--accent-line);
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
   font-family: var(--font-mono);
   font-size: 0.68rem;
   font-weight: 600;
@@ -290,7 +309,7 @@ ol {
 
 .pill--dark {
   background: transparent;
-  border-color: rgba(255, 59, 20, 0.55);
+  border-color: rgba(232, 82, 26, 0.55);
 }
 
 .pill--success {

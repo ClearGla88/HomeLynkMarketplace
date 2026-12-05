@@ -1,6 +1,6 @@
 DRAFT - not legal advice. For review by an Ontario lawyer (and an accountant for tax points) before publishing.
 
-# HomeLink launch decisions
+# HomeLynk launch decisions
 
 Prepared 2026-12-03 for the owner, your Ontario lawyer and your accountant. This memo covers launch step 4: deciding the README's "Verify before launch" items. It drafts and recommends. Every decision is yours.
 
@@ -30,13 +30,13 @@ Prepared 2026-12-03 for the owner, your Ontario lawyer and your accountant. This
 
 1. **Cost tables (item 1).** RECOMMENDATION: switch to dated public-source ranges now, fix windows, bathrooms and furnace/A/C first, then calibrate with local quotes within 90 days.
 2. **Project-management fee (item 2).** RECOMMENDATION: keep 15% of the first $20,000 and 10% after, as designed and already shown on the site. Show HST only once registered.
-3. **Bid fees and Pro Bidder prices (item 3).** RECOMMENDATION: keep $10 / $25 / $49 / $99, and Pro Bidder at $79 a month or $790 a year. Fix the copy that says "under $25,000" and "half price".
+3. **Bid fees and Pro Bidder prices (item 3).** DECIDED in Aric's spec and built: $10 / $25 / $49 / $95, and Pro Bidder at $79 a month or $790 a year with no fee up to $25,000, then $25 and $48. The "under $25,000" copy now says "up to".
 4. **Sample businesses (item 4).** RECOMMENDATION: give the three home-page names clearly made-up replacements, label the card "Example", and rename Keystone Builds and Barrie Kitchen & Cabinet in the seed data.
 5. **Contractor verification (item 5).** RECOMMENDATION: before launch, delete or rewrite every "checked" claim the code doesn't enforce, starting with the false WSIB sentence. Then enforce checks in code (C9).
 6. **Regulatory wording (item 5).** RECOMMENDATION: adopt the rewrites in item 5's table, after your lawyer reviews them.
-7. **CASL consent boxes and email identification (item 5).** RECOMMENDATION: add HomeLink's mailing address and contact details under every consent box and in every email footer, and record consent wording, before launch.
+7. **CASL consent boxes and email identification (item 5).** RECOMMENDATION: add HomeLynk's mailing address and contact details under every consent box and in every email footer, and record consent wording, before launch.
 8. **Financing referrals (item 5).** RECOMMENDATION: send no referrals until a partner is signed, named on the form and covered by the consent wording.
-9. **Unused bid credit (item 6).** RECOMMENDATION: refund a top-up within 30 days if no bid has been placed since. Refund all unused paid credit when an account closes or HomeLink shuts down.
+9. **Unused bid credit (item 6).** RECOMMENDATION: refund a top-up within 30 days if no bid has been placed since. Refund all unused paid credit when an account closes or HomeLynk shuts down.
 10. **Credit expiry (item 6).** RECOMMENDATION: credit never expires. That's how the code works today.
 11. **Fees on pulled packages (item 6).** RECOMMENDATION: credit back the fee whenever a package is closed, deleted or held before award (C10), not only after three flags.
 12. **Pro Bidder renewal (item 6).** RECOMMENDATION: keep automatic renewal. Say so at checkout (C12), and give 30 days' notice of price changes.
@@ -55,18 +55,20 @@ Prepared 2026-12-03 for the owner, your Ontario lawyer and your accountant. This
 
 ### Current state
 
-`backend/pricing.py` holds placeholder rates, marked `[verify]`. They were chosen so the defaults reproduce the design's figures. The budget page calls them "HomeLink planning figures for installed work (labour and materials) in Barrie and Simcoe County, before contingency and HST" (`frontend/src/pages/Budget.jsx:391`). Estimates add `DEFAULT_CONTINGENCY_PCT = 10` and `HST_RATE = 0.13` on top (`pricing.estimate`). That's how a 900 sq ft mid-range basement comes to $57,000 to $83,000.
+`backend/pricing.py` holds placeholder rates, marked `[verify]`. They were chosen so the defaults reproduce the design's figures. The budget page calls them "HomeLynk planning figures for installed work (labour and materials) in Barrie and Simcoe County, before contingency and HST" (`frontend/src/pages/Budget.jsx:453`). Estimates add `DEFAULT_CONTINGENCY_PCT = 15` and `HST_RATE = 0.13` on top (`pricing.estimate`). That's how a 900 sq ft mid-range basement comes to $57,000 to $83,000.
+
+Aric's spec raised the default cushion from 10% to 15%. To keep the design's figures ($57,000 to $83,000 for the basement, $34,000 to $66,000 for a 150 sq ft kitchen, $348 a month), every per-unit rate below was multiplied by 1.10 / 1.15 (about 4.3% lower) and rounded to the dollar. Add-on amounts did not change. Confirm with Aric that the design figures, not the old rates, are what he wants kept.
 
 | Type (unit) | Basic | Mid | High | Default size | Add-ons |
 |---|---|---|---|---|---|
-| Kitchen (per sq ft) | $120–$180 | $180–$355 | $355–$600 | 150 | island $4,000–$9,000; move plumbing $5,000–$15,000 |
-| Bathroom (per sq ft) | $250–$400 | $400–$650 | $650–$1,000 | 50 | move drains $2,500–$6,000; heated floor $1,200–$2,800 |
-| Basement (per sq ft) | $35–$51 | $51–$74 | $74–$120 | 900 | full bathroom $15,000–$25,000; legal rental suite $20,000–$40,000 |
-| Roofing (per sq ft of roof) | $5–$7 | $7–$10 | $13–$20 (metal) | 1,800 | second layer $1,500–$3,500; skylight $1,500–$3,500 |
-| Deck (per sq ft) | $40–$60 | $60–$90 | $90–$140 | 300 | glass railing $3,000–$7,000; stairs $1,500–$3,500 |
-| Windows and doors (per opening) | $800–$1,200 | $1,200–$1,900 | $1,900–$3,200 | 10 | patio door $3,000–$6,500; entry door $2,500–$6,000 |
-| Furnace and A/C (per sq ft of home) | $3–$5 | $5–$8 | $8–$13 | 2,000 | heat pump $4,000–$9,000; ductwork $1,500–$5,000 |
-| Addition (per sq ft) | $250–$350 | $350–$500 | $500–$750 | 400 | bathroom $20,000–$35,000; kitchen $30,000–$60,000 |
+| Kitchen (per sq ft) | $115–$172 | $172–$340 | $340–$574 | 150 | island $4,000–$9,000; move plumbing $5,000–$15,000 |
+| Bathroom (per sq ft) | $239–$383 | $383–$622 | $622–$957 | 50 | move drains $2,500–$6,000; heated floor $1,200–$2,800 |
+| Basement (per sq ft) | $33–$49 | $49–$71 | $71–$115 | 900 | full bathroom $15,000–$25,000; legal rental suite $20,000–$40,000 |
+| Roofing (per sq ft of roof) | $5–$7 | $7–$10 | $12–$19 (metal) | 1,800 | second layer $1,500–$3,500; skylight $1,500–$3,500 |
+| Deck (per sq ft) | $38–$57 | $57–$86 | $86–$134 | 300 | glass railing $3,000–$7,000; stairs $1,500–$3,500 |
+| Windows and doors (per opening) | $765–$1,148 | $1,148–$1,817 | $1,817–$3,061 | 10 | patio door $3,000–$6,500; entry door $2,500–$6,000 |
+| Furnace and A/C (per sq ft of home) | $3–$5 | $5–$8 | $8–$12 | 2,000 | heat pump $4,000–$9,000; ductwork $1,500–$5,000 |
+| Addition (per sq ft) | $239–$335 | $335–$478 | $478–$717 | 400 | bathroom $20,000–$35,000; kitchen $30,000–$60,000 |
 
 Also placeholders:
 - `REGIONS`: Barrie and Simcoe County both use a 1.0 multiplier.
@@ -74,22 +76,22 @@ Also placeholders:
 
 ### Confirmed facts (sourced)
 
-All amounts are before the 10% contingency and HST, the same basis as `pricing.py`. Most sources don't say whether they include HST. "Mid, default job" is the `pricing.py` mid rate times the default size.
+All amounts are before the 15% contingency and HST, the same basis as `pricing.py`. Most sources don't say whether they include HST. "Mid, default job" is the `pricing.py` mid rate times the default size.
 
 | Type | pricing.py (mid, default job) | Public source and date | What the source says | Fit |
 |---|---|---|---|---|
-| Kitchen | $180–$355/sq ft. 150 sq ft: $27,000–$53,250 | [HomeStars kitchen cost guide](https://www.homestars.com/kitchen/price-guides/kitchen-cost) (page undated) | Mid-range $20,000–$39,000. Reported costs $16,402–$45,618. | Top of the range is above this guide |
-| | | [HomeStars home renovation cost, 2026](https://www.homestars.com/home-constructions-renovations/price-guides/home-renovation-cost) | Mid-range kitchen $30,000–$60,000 | Within range |
-| Bathroom | $400–$650/sq ft. 50 sq ft: $20,000–$32,500 | [HomeStars Barrie bathroom costs](https://www.homestars.com/bathroom-sanitary/price-guides/bathroom-renovation-cost-barrie) (date not shown, 37 reviews) | Complete bathrooms $1,000–$50,000 | Too wide to test |
+| Kitchen | $172–$340/sq ft. 150 sq ft: $25,800–$51,000 | [HomeStars kitchen cost guide](https://www.homestars.com/kitchen/price-guides/kitchen-cost) (page undated) | Mid-range $20,000–$39,000. Reported costs $16,402–$45,618. | Top of the range is above this guide |
+| | | [HomeStars home renovation cost, 2026](https://www.homestars.com/home-constructions-renovations/price-guides/home-renovation-cost) | Mid-range kitchen $30,000–$60,000 | Overlaps; our low end is below it |
+| Bathroom | $383–$622/sq ft. 50 sq ft: $19,150–$31,100 | [HomeStars Barrie bathroom costs](https://www.homestars.com/bathroom-sanitary/price-guides/bathroom-renovation-cost-barrie) (date not shown, 37 reviews) | Complete bathrooms $1,000–$50,000 | Too wide to test |
 | | | HomeStars national figure (search result only; page not confirmed) | Average $7,785–$19,338 | Placeholder looks high |
-| Basement | $51–$74/sq ft. 900 sq ft: $45,900–$66,600 | [HomeStars basement renovation cost](https://www.homestars.com/home-constructions-renovations/price-guides/basement-renovation-cost) (page undated) | Average $50–$100/sq ft, or $35,000–$100,000 for 700–1,000 sq ft | Low end of the range |
-| Roofing | $7–$10/sq ft (high tier, metal: $13–$20) | [HomeStars roof replacement](https://www.homestars.com/roofing/price-guides/roof-replacement) (page undated) | Asphalt $4–$7, metal shingles $10–$20, steel $7–$15 per sq ft | Consistent |
-| Deck | $60–$90/sq ft (basic $40–$60, high $90–$140) | [HomeStars deck costs](https://www.homestars.com/gardening-outdoors/price-guides/deck-construction-costs) (page undated) | Pressure-treated $35–$60, composite $65–$95, PVC $80–$130 per sq ft | Consistent |
-| Windows and doors | $1,200–$1,900 per opening (basic $800–$1,200, high $1,900–$3,200) | [HomeStars window installation](https://www.homestars.com/windows-doors/price-guides/cost-window-installation) (page undated) | Typically $450–$900 per window installed | High in every tier |
+| Basement | $49–$71/sq ft. 900 sq ft: $44,100–$63,900 | [HomeStars basement renovation cost](https://www.homestars.com/home-constructions-renovations/price-guides/basement-renovation-cost) (page undated) | Average $50–$100/sq ft, or $35,000–$100,000 for 700–1,000 sq ft | Low end of the range |
+| Roofing | $7–$10/sq ft (high tier, metal: $12–$19) | [HomeStars roof replacement](https://www.homestars.com/roofing/price-guides/roof-replacement) (page undated) | Asphalt $4–$7, metal shingles $10–$20, steel $7–$15 per sq ft | Consistent |
+| Deck | $57–$86/sq ft (basic $38–$57, high $86–$134) | [HomeStars deck costs](https://www.homestars.com/gardening-outdoors/price-guides/deck-construction-costs) (page undated) | Pressure-treated $35–$60, composite $65–$95, PVC $80–$130 per sq ft | Consistent |
+| Windows and doors | $1,148–$1,817 per opening (basic $765–$1,148, high $1,817–$3,061) | [HomeStars window installation](https://www.homestars.com/windows-doors/price-guides/cost-window-installation) (page undated) | Typically $450–$900 per window installed | High in every tier |
 | | | [Magic Window, 2026 guide](https://www.magicwindow.ca/blog/window-replacement-cost-in-canada-2025) (a window seller) | Vinyl $450–$950, fibreglass $800–$1,500 per window installed | High |
-| Furnace and A/C | $5–$8 per sq ft of home. 2,000 sq ft: $10,000–$16,000 (basic $6,000–$10,000, high $16,000–$26,000) | [Builders Ontario, Ottawa furnace prices](https://buildersontario.com/furnace-replacement-cost-ottawa/) (checked Nov 2026) | Furnace alone $4,500–$6,500 installed | n/a, as the placeholder covers furnace plus A/C |
+| Furnace and A/C | $5–$8 per sq ft of home. 2,000 sq ft: $10,000–$16,000 (basic $6,000–$10,000, high $16,000–$24,000) | [Builders Ontario, Ottawa furnace prices](https://buildersontario.com/furnace-replacement-cost-ottawa/) (checked Nov 2026) | Furnace alone $4,500–$6,500 installed | n/a, as the placeholder covers furnace plus A/C |
 | | | [Get a Better Quote, Ontario HVAC guide](https://getabetterquote.pages.dev/guides/hvac-replacement-cost-ontario/) (2026, lead-generation site, single source) | Furnace plus central A/C $8,500–$18,000. Cold-climate heat pump $14,000–$25,000. | Basic tier low. Mid and high plausible. |
-| Addition | $350–$500/sq ft. 400 sq ft: $140,000–$200,000 | [HomeStars home extension cost](https://www.homestars.com/home-constructions-renovations/price-guides/home-extension-cost) (page undated) | Toronto storey addition about $360–$432/sq ft | At Toronto level |
+| Addition | $335–$478/sq ft. 400 sq ft: $134,000–$191,200 | [HomeStars home extension cost](https://www.homestars.com/home-constructions-renovations/price-guides/home-extension-cost) (page undated) | Toronto storey addition about $360–$432/sq ft | At Toronto level |
 | | | [Caliber Contracting, Kitchener-Waterloo](https://calibercontracting.ca/home-addition-cost-guide-kitchener-waterloo) (2026, a contractor) | $200–$400+/sq ft | Mid-to-high |
 
 Cost trend: Statistics Canada reports that residential building construction costs rose 0.8% in the third quarter of 2026. The 15-city composite was 111.4 (2023 = 100), up 2.7% on a year earlier ([The Daily, Q3 2026](https://www150.statcan.gc.ca/n1/daily-quotidien/261029/dq261029e-eng.pdf); [table 18-10-0289-01](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1810028901)). We didn't confirm whether Barrie is one of the 15 cities.
@@ -152,13 +154,13 @@ The brief had suggested 10% and 5%.
 ### Confirmed facts (sourced)
 
 - On a $60,000 project, 15% / 10% gives $3,000 + $4,000 = $7,000, an effective rate of 11.7%. That's the design's example (`pricing.py` docstring). 10% / 5% would give $2,000 + $2,000 = $4,000, or 6.7%.
-- HomeLink doesn't take or hold project payments. There's no payment code for project management. The service is booked through the `pm_consultation` form (`backend/routers/leads.py`).
+- HomeLynk doesn't take or hold project payments. There's no payment code for project management. The service is booked through the `pm_consultation` form (`backend/routers/leads.py`).
 - We didn't verify any public benchmark for Ontario renovation project-management fees in this session.
 - A business can charge HST only once it's registered (see item 6). TAX VERIFICATION REQUIRED.
 
 ### Interpretation
 
-15% / 10% matches every number already on the site. Changing it means changing copy and tests. "Drawings, engineering and permit fees are extra, at cost" is probably not drip pricing, because those costs vary and aren't charged by HomeLink. LEGAL VERIFICATION REQUIRED.
+15% / 10% matches every number already on the site. Changing it means changing copy and tests. "Drawings, engineering and permit fees are extra, at cost" is probably not drip pricing, because those costs vary and aren't charged by HomeLynk. LEGAL VERIFICATION REQUIRED.
 
 ### Options
 
@@ -186,15 +188,15 @@ Option A for launch. Review it after the first five project-management clients. 
 
 ### Current state
 
-- **Pay per bid** (`backend/pricing.py`, `PAY_PER_BID_TIERS` and `bid_fee`): under $5,000, $10; $5,000 to $25,000, $25; over $25,000 up to $100,000, $49; over $100,000, $99. The value used is the midpoint of the posted range (`contract_value`).
-- **Pro Bidder**: $79 a month or $790 a year (`PRO_MONTHLY`, `PRO_YEARLY`). On Pro, bids are free up to and including $25,000 (`PRO_FREE_UP_TO`), then $25 (`PRO_MID_FEE`) and $49 (`PRO_TOP_FEE`).
+- **Pay per bid** (`backend/pricing.py`, `PAY_PER_BID_TIERS`, which `bid_fee` now reads, so the charged fee can't drift from the published table): under $5,000, $10; $5,000 to $25,000, $25; over $25,000 up to $100,000, $49; over $100,000, $95 (Aric's spec; the design screenshots showed $99). The value used is the midpoint of the posted range (`contract_value`).
+- **Pro Bidder**: $79 a month or $790 a year (`PRO_MONTHLY`, `PRO_YEARLY`). On Pro, bids are free up to and including $25,000 (`PRO_FREE_UP_TO`), then $25 (`PRO_MID_FEE`) and $48 (`PRO_TOP_FEE`).
 - **Credit packs**: $50, $100 and $250 (`backend/billing.py`, `CREDIT_PACKS`).
 
 ### Confirmed facts (sourced)
 
 - $790 is exactly 10 × $79, so "two months free" is accurate (`frontend/src/pages/app/Billing.jsx:111` and `:213`).
-- "Half price on bigger jobs" (`Billing.jsx:222`): $25 is 51% of $49, and $49 is 49.5% of $99. That's about half, not exactly half.
-- The code gives Pro a $0 fee at exactly $25,000, but `frontend/src/pages/SubTradeBids.jsx:219` says "every package under $25,000".
+- "Half price on bigger jobs" (`SubTradeBids.jsx`): $25 is half of $49 and $48 is half of $95, each rounded up to the dollar ($24.50 and $47.50).
+- The code gives Pro a $0 fee at exactly $25,000. The page said "every package under $25,000"; it now says "up to", matching the code and Aric's spec.
 - We verified no market benchmark for bid fees in this session.
 
 ### Interpretation
@@ -215,7 +217,8 @@ Option A, optionally with C. Fix "under $25,000" to "up to $25,000" and "Half pr
 
 ### Owner decision needed
 
-- [ ] Confirm the $10 / $25 / $49 / $99 tiers, Pro Bidder at $79 and $790, the credit packs, and whether to give a welcome credit.
+- [x] Tiers $10 / $25 / $49 / $95 and Pro Bidder at $79 and $790 with $25 and $48 above $25,000 (Aric's spec).
+- [ ] Confirm the credit packs, and whether to give a welcome credit.
 
 ### Where it lives
 
@@ -227,7 +230,7 @@ Option A, optionally with C. Fix "under $25,000" to "up to $25,000" and "Half pr
 
 ### Current state
 
-- `backend/seed.py` creates 18 sample businesses, plus two staff accounts, HomeLink's Riley Chen (pm) and Morgan Lee (admin). All are marked `is_sample=True`, use 555-01xx phone numbers and use `@homelynk.example` email addresses.
+- `backend/seed.py` creates 18 sample businesses, plus two staff accounts, HomeLynk's Riley Chen (pm) and Morgan Lee (admin). All are marked `is_sample=True`, use 555-01xx phone numbers and use `@homelynk.example` email addresses.
 - Seeding runs only on an empty SQLite database by default (`backend/settings.py`, `HOMELYNK_SEED`), so production Postgres doesn't get these businesses.
 - But the public home page hard-codes three of them in a "Sample project" card, each tagged "Verified" and "Insured" with years in business and case-study counts (`frontend/src/pages/Home.jsx:18–22`). These appear on the live site.
 
@@ -256,7 +259,7 @@ Each name was searched on 2026-12-03 with a general web search, with Barrie, Sim
 | Flowpoint Plumbing (sub-trade) | No match | none |
 | Barrie Kitchen & Cabinet (supplier) | **No exact match, but similar Barrie names** | "Barrie Kitchen Saver" appeared in Barrie directory results (link not captured). Barlow Cabinet Works, Barrie ([Yellow Pages](https://www.yellowpages.ca/bus/Ontario/Barrie/Barlow-Cabinet-Works/156937.html)). |
 
-We didn't search the staff names, the people's names in `seed.py`, or "HomeLink" itself.
+We didn't search the staff names, the people's names in `seed.py`, or "HomeLynk" itself.
 
 ### Interpretation
 
@@ -307,28 +310,28 @@ The code doesn't enforce any check before a contractor is matched or bids:
 | 2 | "Licences where the trade needs them. Electrical, gas and other regulated trades checked against the right registry." | `frontend/src/pages/SubTradeBids.jsx:82–83` | As row 1. Plumbing and electrical work are compulsory trades: workers need a Certificate of Qualification or must be registered apprentices ([Skilled Trades Ontario](https://skilledtradesontario.ca/about-trades/work-in-the-compulsory-trades); [Ontario](https://ontario.ca/page/compulsory-trades-and-enforcement)). | The law is right. Not enforced. |
 | 3 | "Licensed electrical contractors"; "Licensed plumbers, rough-in to finish" | `SubTradeBids.jsx:73–74` | As row 2 | Electrical: right term. Plumbers hold a certificate, not a provincial "licence". Say "certified plumbers". |
 | 4 | "100% of contractors checked for business registration and insurance" | `Home.jsx:88` | Code above. There's no business-registration field, only a hand-set badge. | **Not true today.** |
-| 5 | "Every contractor on HomeLink is checked before they can bid on your project: business registration, liability insurance, licences where the trade needs them, and real past work." | `Home.jsx:250–252` | Code above. Homeowner projects use invitations, not bids. | **Not true today.** |
+| 5 | "Every contractor on HomeLynk is checked before they can bid on your project: business registration, liability insurance, licences where the trade needs them, and real past work." | `Home.jsx:250–252` | Code above. Homeowner projects use invitations, not bids. | **Not true today.** |
 | 6 | "licensed, insured local contractors"; welcome email: "up to three verified contractors" | `Home.jsx:211`, `ProjectManagers.jsx:126`, `backend/routers/auth.py:129` | Code above | **Not true today.** |
 | 7 | "Reference calls, visits to past jobs where possible, and licence, insurance and WSIB status confirmed directly." | `ProjectManagers.jsx:28` | Describes a manual service | True only if staff do it for every project. |
-| 8 | "We check each stage before a payment goes out, including the 10% holdback under Ontario's Construction Act, and walk the final deficiency list with you." | `ProjectManagers.jsx:48` | "Holdback" means 10% of the value of the services or materials supplied, required to be withheld under Part IV ([Construction Act, s. 1(1)](https://www.ontario.ca/laws/statute/90c30)). Release rules: section not verified. HomeLink handles no project payments. | The 10% is right. LEGAL VERIFICATION REQUIRED on the homeowner's duties and on HomeLink's liability for "checking". |
-| 9 | "In Ontario, hiring a sub-trade without a valid WSIB clearance can leave you responsible for their unpaid premiums. HomeLink checks clearance before a sub can bid on your job." | `SubTradeBids.jsx:308–310` | Without a valid clearance, a principal may be liable for the contractor's WSIB payment obligations, up to the labour portion of the contract. A valid clearance relieves that liability for its validity period ([WSIB clearances](https://www.wsib.ca/en/clearances)). Workplace Safety and Insurance Act, section 141 (section not verified). | First sentence: right in substance. **Second sentence: false.** `place_bid` has no WSIB check. |
+| 8 | "We check each stage before a payment goes out, including the 10% holdback under Ontario's Construction Act, and walk the final deficiency list with you." | `ProjectManagers.jsx:48` | "Holdback" means 10% of the value of the services or materials supplied, required to be withheld under Part IV ([Construction Act, s. 1(1)](https://www.ontario.ca/laws/statute/90c30)). Release rules: section not verified. HomeLynk handles no project payments. | The 10% is right. LEGAL VERIFICATION REQUIRED on the homeowner's duties and on HomeLynk's liability for "checking". |
+| 9 | "In Ontario, hiring a sub-trade without a valid WSIB clearance can leave you responsible for their unpaid premiums. HomeLynk checks clearance before a sub can bid on your job." | `SubTradeBids.jsx:308–310` | Without a valid clearance, a principal may be liable for the contractor's WSIB payment obligations, up to the labour portion of the contract. A valid clearance relieves that liability for its validity period ([WSIB clearances](https://www.wsib.ca/en/clearances)). Workplace Safety and Insurance Act, section 141 (section not verified). | First sentence: right in substance. **Second sentence: false.** `place_bid` has no WSIB check. |
 | 10 | "WSIB clearance on file. Checked when they join and tracked, so you know it's current." | `SubTradeBids.jsx:79` | `models.py` tracks `wsib_expires_on` and hides expired badges | Tracking is true. "Checked when they join" is optional and done by hand. |
 | 11 | "Licensed, insured, WSIB-cleared sub-trades pay per bid or join Pro Bidder" | `SubTradeBids.jsx:150` | Code above. Sole proprietors and independent operators doing only home renovation directly for homeowners are exempt from mandatory coverage ([WSIB construction FAQ](https://www.wsib.ca/en/faq-mandatory-coverage-construction)). | **Not true today.** |
 | 12 | "WSIB clearance is shown too, where it applies." | `Home.jsx:355` | Homeowners hiring for residential renovation don't need a clearance ([WSIB clearances](https://www.wsib.ca/en/clearances)) | True |
-| 13 | "Customer Reviewed. Reviews only from homeowners who actually hired that contractor through HomeLink."; "reviews from other contractors"; "credentials, reviews, a short video"; "add a few photos" | `Home.jsx:153–154`, `SubTradeBids.jsx:45`, `Home.jsx:101`, `Home.jsx:97` | No reviews, video or project-photo feature exists (`backend/models.py`) | **Not true today.** |
+| 13 | "Customer Reviewed. Reviews only from homeowners who actually hired that contractor through HomeLynk."; "reviews from other contractors"; "credentials, reviews, a short video"; "add a few photos" | `Home.jsx:153–154`, `SubTradeBids.jsx:45`, `Home.jsx:101`, `Home.jsx:97` | No reviews, video or project-photo feature exists (`backend/models.py`) | **Not true today.** |
 | 14 | "Pick up to three. Only they get your name, number and address." | `Home.jsx:105` | `projects.py` shares name, phone, email and town with chosen contractors. No address is collected. | Mostly true. Say "name, phone, email and town". |
-| 15 | Consent boxes: "Yes, HomeLink can email me about the launch and early access. I can unsubscribe at any time." (and the same pattern for sub-trade bidding, supplier partnerships and project management) | `Home.jsx:381`, `SubTradeBids.jsx:334`, `Suppliers.jsx:191`, `ProjectManagers.jsx:290` | A consent request must state the purpose and who is asking ([CASL s. 10(1)](https://laws-lois.justice.gc.ca/eng/acts/E-1.6/section-10.html)). It must include the sender's name, a mailing address plus a phone number, email or web address, and a statement that consent can be withdrawn ([SOR/2012-36](https://laws-lois.justice.gc.ca/eng/regulations/SOR-2012-36/FullText.html)). The sender has to prove consent ([CRTC record-keeping advisory](https://www.canada.ca/en/radio-television-telecommunications/news/2016/07/enforcement-advisory-notice-for-businesses-and-individuals-on-how-to-keep-records-of-consent.html)). | Partly. Purpose, name and withdrawal are there. **Mailing address and contact details are missing.** Only yes/no is stored, not the wording (`backend/models.py`, Lead). The optional updates box is separate, which is good. |
-| 16 | "I agree that HomeLink may share my name, email, phone and town with a HomeLink financing partner so they can contact me." | `Financing.jsx:225` | The form also collects amount, project and timing (`Financing.jsx:55–62`), and they're emailed to the team. The OPC's [meaningful consent guidelines](https://www.priv.gc.ca/en/privacy-topics/business-privacy/collecting-personal-information/consent/gl_omc_201805/) stress telling people which parties get their information. | **Incomplete.** No partner is named, and not every shared field is listed. |
+| 15 | Consent boxes: "Yes, HomeLynk can email me about the launch and early access. I can unsubscribe at any time." (and the same pattern for sub-trade bidding, supplier partnerships and project management) | `Home.jsx:381`, `SubTradeBids.jsx:334`, `Suppliers.jsx:191`, `ProjectManagers.jsx:290` | A consent request must state the purpose and who is asking ([CASL s. 10(1)](https://laws-lois.justice.gc.ca/eng/acts/E-1.6/section-10.html)). It must include the sender's name, a mailing address plus a phone number, email or web address, and a statement that consent can be withdrawn ([SOR/2012-36](https://laws-lois.justice.gc.ca/eng/regulations/SOR-2012-36/FullText.html)). The sender has to prove consent ([CRTC record-keeping advisory](https://www.canada.ca/en/radio-television-telecommunications/news/2016/07/enforcement-advisory-notice-for-businesses-and-individuals-on-how-to-keep-records-of-consent.html)). | Partly. Purpose, name and withdrawal are there. **Mailing address and contact details are missing.** Only yes/no is stored, not the wording (`backend/models.py`, Lead). The optional updates box is separate, which is good. |
+| 16 | "I agree that HomeLynk may share my name, email, phone and town with a HomeLynk financing partner so they can contact me." | `Financing.jsx:225` | The form also collects amount, project and timing (`Financing.jsx:55–62`), and they're emailed to the team. The OPC's [meaningful consent guidelines](https://www.priv.gc.ca/en/privacy-topics/business-privacy/collecting-personal-information/consent/gl_omc_201805/) stress telling people which parties get their information. | **Incomplete.** No partner is named, and not every shared field is listed. |
 | 17 | "Password resets and payment receipts are always emailed. Every email has a one-click unsubscribe link." | `frontend/src/pages/app/NotificationSettings.jsx:93` | Required emails carry no unsubscribe link (`backend/notifications.py`, `notify_user`), and neither do form confirmations (`backend/routers/leads.py`). CASL s. 6(6) lifts only the consent requirement for listed transactional messages ([CASL s. 6](https://laws-lois.justice.gc.ca/eng/acts/E-1.6/section-6.html)). Commentary says identification and unsubscribe still apply, but the [CRTC FAQ](https://crtc.gc.ca/eng/com500/faq500.htm) didn't confirm it. | **Second sentence not true.** LEGAL VERIFICATION REQUIRED on whether these messages need the link. |
-| 18 | "We only use your details to contact you about HomeLink." | `frontend/src/components/Footer.jsx:23` | Details go to chosen contractors (`projects.py`), winning bidders (`bids.py`), a financing partner (`leads.py`) and service providers | **Not true.** Replace with a privacy policy link. |
-| 19 | Email footer: "HomeLink · Barrie, Ontario", then the mailing address if set, then "Turn off these emails" | `backend/notifications.py:129–134` | Messages must identify the sender and include an unsubscribe mechanism ([CASL s. 6](https://laws-lois.justice.gc.ca/eng/acts/E-1.6/section-6.html)). Identification means a mailing address plus a phone number, email or web address (SOR/2012-36). | Compliant once `HOMELYNK_MAILING_ADDRESS` is set and a contact method is added. |
-| 20 | Text messages: "HomeLink: … Reply STOP to opt out." | `notifications.py:218` | Twilio honours STOP and blocks later sends ([Twilio opt-out keywords](https://support.twilio.com/hc/en-us/articles/223134027-Twilio-Support-for-Opt-Out-Keywords-SMS-STOP-Filtering)). HomeLink doesn't record it. | The opt-out works at Twilio. Sender identification in texts: LEGAL VERIFICATION REQUIRED. |
+| 18 | "We only use your details to contact you about HomeLynk." | `frontend/src/components/Footer.jsx:23` | Details go to chosen contractors (`projects.py`), winning bidders (`bids.py`), a financing partner (`leads.py`) and service providers | **Not true.** Replace with a privacy policy link. |
+| 19 | Email footer: "HomeLynk · Barrie, Ontario", then the mailing address if set, then "Turn off these emails" | `backend/notifications.py:129–134` | Messages must identify the sender and include an unsubscribe mechanism ([CASL s. 6](https://laws-lois.justice.gc.ca/eng/acts/E-1.6/section-6.html)). Identification means a mailing address plus a phone number, email or web address (SOR/2012-36). | Compliant once `HOMELYNK_MAILING_ADDRESS` is set and a contact method is added. |
+| 20 | Text messages: "HomeLynk: … Reply STOP to opt out." | `notifications.py:218` | Twilio honours STOP and blocks later sends ([Twilio opt-out keywords](https://support.twilio.com/hc/en-us/articles/223134027-Twilio-Support-for-Opt-Out-Keywords-SMS-STOP-Filtering)). HomeLynk doesn't record it. | The opt-out works at Twilio. Sender identification in texts: LEGAL VERIFICATION REQUIRED. |
 | 21 | Unsubscribe link never expires and takes effect at once | `backend/security.py` (`create_unsubscribe_token`), `backend/routers/notifications.py` | The mechanism must stay valid for at least 60 days, and requests must be honoured within 10 business days (CASL s. 11, [ISED explanation](https://ised-isde.canada.ca/site/canada-anti-spam-legislation/en/node/7)) | Compliant |
 
 ### Interpretation
 
 - The legal statements (ESA, TSSA, holdback, WSIB liability) are broadly right.
-- The problems are HomeLink's own promises. The site says contractors are checked before they're matched or bid, and the code doesn't enforce that.
+- The problems are HomeLynk's own promises. The site says contractors are checked before they're matched or bid, and the code doesn't enforce that.
 - Row 9's second sentence is the most serious. A general contractor who relies on it and hires an uncleared sub could face the WSIB liability the same paragraph warns about.
 - Unenforced claims like rows 4–6, 9, 11 and 13 risk being false or misleading representations under the Competition Act ([s. 74.01](https://laws-lois.justice.gc.ca/eng/acts/C-34/section-74.01.html)). LEGAL VERIFICATION REQUIRED.
 - The CASL gaps (rows 15, 17, 19, 20) are cheap to fix.
@@ -349,7 +352,7 @@ Option C.
 - Delete the second sentence of row 9.
 - Remove the "100%" stat.
 - Remove the reviews, video and photos claims, and fix rows 6 and 14.
-- Add identification under every consent box: "HomeLink ([LEGAL ENTITY NAME]), [MAILING ADDRESS], [PRIVACY CONTACT EMAIL]. You can withdraw consent at any time."
+- Add identification under every consent box: "HomeLynk ([LEGAL ENTITY NAME]), [MAILING ADDRESS], [PRIVACY CONTACT EMAIL]. You can withdraw consent at any time."
 - Fix rows 17 and 18.
 - Hold financing referrals.
 
@@ -379,7 +382,7 @@ Full draft: `docs/legal/bid-credit-terms.md`.
 - **Fees come back as credit** only when three contractors flag a package (`projects.py`, `flag_package`). Withdrawing a bid deletes it with no refund (`bids.py`).
 - **Pro Bidder renews automatically** through Stripe until cancelled. Cancelling keeps Pro to the end of the paid period (`billing.cancel_subscription`, `cancel_at_period_end`), with no partial refund.
 - **HST** is added at checkout only if `HOMELYNK_STRIPE_TAX_RATE_ID` is set (`billing._tax_rates`). `stripe-setup --tax-rate` creates an exclusive 13% rate.
-- **Refunds are manual**: refund the payment in Stripe, then an admin removes the credit in the admin console with a note (README, "Not built yet"). A Stripe refund or chargeback doesn't change HomeLink's records by itself, and no payment is ever marked "refunded".
+- **Refunds are manual**: refund the payment in Stripe, then an admin removes the credit in the admin console with a note (README, "Not built yet"). A Stripe refund or chargeback doesn't change HomeLynk's records by itself, and no payment is ever marked "refunded".
 
 ### Confirmed facts (sourced)
 
@@ -428,7 +431,7 @@ Full draft: `docs/legal/privacy-policy.md`.
 
 ### Current state
 
-HomeLink stores:
+HomeLynk stores:
 - accounts, projects, bids and leads, with consent stored only as yes/no;
 - full copies of every email and text sent, including password reset links;
 - payments (no card numbers), the credit ledger and an audit log (no IP addresses).
@@ -456,7 +459,7 @@ Hosting is on Render in Ohio (US East), for both the web service and the Postgre
 
 ### Interpretation
 
-- The policy can honestly describe what HomeLink does today, but its retention and rights sections are only true if you delete and export data by hand until C7 and C8 exist.
+- The policy can honestly describe what HomeLynk does today, but its retention and rights sections are only true if you delete and export data by hand until C7 and C8 exist.
 - On the GitHub Pages exposure (step 0): the repository has been public since 2026-12-02, so its files and history are public whether or not Pages is on. The files are code and fictional sample data. If no real person's information was in them, it likely isn't a "breach of security safeguards" involving personal information. Even so, writing up the assessment costs nothing. LEGAL VERIFICATION REQUIRED.
 
 ### Options
@@ -493,10 +496,10 @@ From all three documents. "Before launch" means before the privacy policy or ter
 
 | # | Change | Files | Needed for | When |
 |---|---|---|---|---|
-| C1 | Add privacy policy and terms pages, link them from the footer and sign-up, and replace "We only use your details to contact you about HomeLink." | `frontend/src/components/Footer.jsx`, `frontend/src/App.jsx`, new pages | Privacy policy, sections 1, 4; item 5 row 18 | Before launch |
+| C1 | Add privacy policy and terms pages, link them from the footer and sign-up, and replace "We only use your details to contact you about HomeLynk." | `frontend/src/components/Footer.jsx`, `frontend/src/App.jsx`, new pages | Privacy policy, sections 1, 4; item 5 row 18 | Before launch |
 | C2 | Add identification (name, mailing address, contact) and a withdrawal statement under every consent box. On the financing form, name the partner and list every field shared. | `frontend/src/components/LeadForm.jsx`, `frontend/src/pages/Home.jsx`, `SubTradeBids.jsx`, `Suppliers.jsx`, `ProjectManagers.jsx`, `Financing.jsx` | Privacy policy, sections 5, 8; item 5 rows 15–16 | Before launch |
 | C3 | Record consent: the wording shown, the form and the time, for leads and sign-up. At sign-up, add terms and privacy acceptance, an optional updates box and an 18+ confirmation. | `backend/models.py` (Lead, User), `backend/schemas.py` (`LeadCreate`, `SignupIn`), `backend/routers/leads.py`, `backend/routers/auth.py`, `frontend/src/components/LeadForm.jsx`, `frontend/src/pages/Login.jsx` | Privacy policy, sections 8, 9, 13 | Before launch |
-| C4 | Emails: add a contact method to the footer, and add an unsubscribe link to form confirmations and receipts. Add an unsubscribe route for leads who opted into updates. In texts, link to a page with HomeLink's identification. | `backend/notifications.py` (`queue_email`, `notify_user`), `backend/routers/leads.py`, `backend/routers/notifications.py` | Privacy policy, section 8; item 5 rows 17, 19, 20 | Before launch |
+| C4 | Emails: add a contact method to the footer, and add an unsubscribe link to form confirmations and receipts. Add an unsubscribe route for leads who opted into updates. In texts, link to a page with HomeLynk's identification. | `backend/notifications.py` (`queue_email`, `notify_user`), `backend/routers/leads.py`, `backend/routers/notifications.py` | Privacy policy, section 8; item 5 rows 17, 19, 20 | Before launch |
 | C5 | Sync STOP/START: set `notify_sms` off when Twilio reports an opted-out number (error 21610) or on an inbound STOP | `backend/notifications.py` (`send_one`), new inbound webhook router, `backend/main.py` | Privacy policy, section 8 | Before texts are turned on |
 | C6 | Remove password reset and admin invite links from the stored copy once sent | `backend/notifications.py` (`send_one`), `backend/routers/auth.py`, `backend/ops/admin_setup.py` | Privacy policy, sections 3, 9 | Before launch |
 | C7 | Retention job: delete or anonymize per the privacy policy, section 9 (messages, leads, audit log, inactive accounts, projects and bids). Keep payments and the ledger for 6 years. | new `backend/ops/retention.py`, `backend/manage.py`, `backend/models.py` | Privacy policy, section 9 | Within 90 days; by hand until then |
@@ -521,22 +524,22 @@ From all three documents. "Before launch" means before the privacy policy or ter
 2. Can we enforce "no refund of unused credit after 30 days" against businesses? Can we keep credit from an account closed for fraud?
 3. CASL: are password resets, payment receipts, match notices and form confirmations commercial electronic messages at all? If they are, do they need an unsubscribe link under s. 6(6)?
 4. CASL: what identification must a text message carry? Is a link to a page with our details enough?
-5. CASL and PIPEDA: can HomeLink collect consent for a financing partner to contact someone, or does the partner need its own? What must the consent box say? (CASL s. 10(2), section not verified.)
+5. CASL and PIPEDA: can HomeLynk collect consent for a financing partner to contact someone, or does the partner need its own? What must the consent box say? (CASL s. 10(2), section not verified.)
 6. PIPEDA: is choosing a contractor enough consent to send them the homeowner's name, phone, email and town, or should the choose button say so explicitly?
 7. Is our cross-border disclosure (Render, Stripe, Twilio, Google in the US) adequate under the OPC's guidance?
 8. Competition Act: do the "Verified", "Insured" and "100% checked" claims, and sample contractors shown with stats, create misleading-representation risk? Please approve the rewrites in item 5.
-9. Construction Act: what are a homeowner's holdback duties on a renovation contract? Does a HomeLink project manager "checking each stage before a payment goes out" create liability? What agreement should project-management clients sign?
+9. Construction Act: what are a homeowner's holdback duties on a renovation contract? Does a HomeLynk project manager "checking each stage before a payment goes out" create liability? What agreement should project-management clients sign?
 10. WSIB: please confirm the principal-liability wording and the statutory section. Should we require clearances from every sub bidding on general contractors' packages, given the sole-proprietor exemption for work done directly for homeowners?
 11. ESA and TSSA: must electrical contractors' profiles or ads show their ECRA/ESA licence number? What checks are reasonable for gas contractors?
-12. We have no general terms of use: HomeLink's role as a platform, no agency, limits on liability, contracts being between homeowners and contractors. Please draft them.
-13. Should we run an Ontario Business Registry search on the sample names and on "HomeLink" itself, and check for trademark conflicts?
+12. We have no general terms of use: HomeLynk's role as a platform, no agency, limits on liability, contracts being between homeowners and contractors. Please draft them.
+13. Should we run an Ontario Business Registry search on the sample names and on "HomeLynk" itself, and check for trademark conflicts?
 14. Is "Drawings, engineering and permit fees are extra, at cost" acceptable under the drip pricing rules?
 15. Was the GitHub Pages exposure a breach of security safeguards that needs a record, if no personal information was published?
 16. Beyond the 6-year tax rule, is there any reason to keep projects, bids or messages longer, for example limitation periods?
 
 ## Questions for your accountant
 
-1. Should HomeLink register for GST/HST voluntarily before launch or wait for the $30,000 threshold? Consider the input tax credits on Render, Stripe and Twilio costs, and the fact that most contractors can claim back the HST they pay.
+1. Should HomeLynk register for GST/HST voluntarily before launch or wait for the $30,000 threshold? Consider the input tax credits on Render, Stripe and Twilio costs, and the fact that most contractors can claim back the HST they pay.
 2. Is bid credit a "gift certificate" for HST purposes (Excise Tax Act s. 181.2)? Should HST be charged on top-ups, as the code does, or on each bid fee when credit is used?
 3. How should refunds of credit that included HST, and fees credited back, be handled? Are credit notes needed?
 4. How should unused credit be carried (deferred revenue), given it never expires? When, if ever, can unused credit be recognized as income?

@@ -423,7 +423,7 @@ def flag_package(
             subject=f"“{project.title}” was pulled for review",
             body=(
                 "Several sub-trades flagged that the scope doesn't match the price range, so the package is off the "
-                "bid board while HomeLink reviews it. Updating the range sends it back through the fair-price check."
+                "bid board while HomeLynk reviews it. Updating the range sends it back through the fair-price check."
             ),
             path="/app/contractor/packages",
         )

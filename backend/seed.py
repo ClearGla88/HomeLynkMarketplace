@@ -157,8 +157,8 @@ def seed(db: Session) -> None:
     alex = user(
         "alex", name="Alex Morgan", role="supplier", company="Barrie Kitchen & Cabinet", town="Barrie", phone="705-555-0118"
     )
-    user("riley", name="Riley Chen", role="pm", company="HomeLink", town="Barrie", phone="705-555-0119")
-    user("admin", name="Morgan Lee", role="admin", company="HomeLink", town="Barrie", phone="705-555-0120")
+    user("riley", name="Riley Chen", role="pm", company="HomeLynk", town="Barrie", phone="705-555-0119")
+    user("admin", name="Morgan Lee", role="admin", company="HomeLynk", town="Barrie", phone="705-555-0120")
     jordan.credit_balance = DEMO_CREDIT
 
     db.flush()

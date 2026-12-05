@@ -15,7 +15,7 @@ export default function PmDashboard() {
     <AppShell tabs={tabs}>
       <PageHeader
         title="Consultation requests"
-        sub="Homeowners who asked for a HomeLink project manager. Call them to scope the job and quote the fee."
+        sub="Homeowners who asked for a HomeLynk project manager. Call them to scope the job and quote the fee."
       />
       {leads.loading && !leads.data && <Loading />}
       {leads.error && <Notice tone="error">{leads.error.message}</Notice>}

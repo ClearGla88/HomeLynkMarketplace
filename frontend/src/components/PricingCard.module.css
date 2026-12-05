@@ -7,9 +7,9 @@
 .featured {
   border: 2px solid var(--accent);
   background:
-    linear-gradient(180deg, rgba(255, 59, 20, 0.11) 0%, rgba(255, 59, 20, 0.03) 60%),
+    linear-gradient(180deg, rgba(232, 82, 26, 0.11) 0%, rgba(232, 82, 26, 0.03) 60%),
     var(--ink-2);
-  box-shadow: 0 30px 70px -40px rgba(255, 59, 20, 0.55);
+  box-shadow: 0 30px 70px -40px rgba(232, 82, 26, 0.55);
 }
 
 .eyebrow {
@@ -19,7 +19,7 @@
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .title {

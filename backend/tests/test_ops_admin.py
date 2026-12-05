@@ -85,12 +85,12 @@ def test_invite_admin_emails_a_single_use_72_hour_link(client, browser, capsys):
     assert "/reset-password?token=" not in out  # only printed with --print-link
 
     user = _user(email)
-    assert (user.role, user.company, user.name, user.is_active) == ("admin", "HomeLink", "Ivy Admin", True)
+    assert (user.role, user.company, user.name, user.is_active) == ("admin", "HomeLynk", "Ivy Admin", True)
     for guess in ("homelynk-demo", "Ivy Admin", email, "password123"):
         assert client.post("/api/auth/token", json={"email": email, "password": guess}).status_code == 401
 
     [mail] = _mail(email)
-    assert (mail.subject, mail.status, mail.user_id) == ("Set your HomeLink admin password", "sent", user.id)
+    assert (mail.subject, mail.status, mail.user_id) == ("Set your HomeLynk admin password", "sent", user.id)
     assert "Turn off these emails" not in mail.body  # required: no unsubscribe link
     token = LINK.search(mail.body).group(1)
     claims = jwt.decode(token, settings.secret_key, algorithms=["HS256"])
@@ -221,7 +221,7 @@ def smtp_outbox(monkeypatch):
     return sent
 
 
-@pytest.mark.parametrize("name, expected", [(None, "HomeLink admin"), ("Boot Strapper", "Boot Strapper")])
+@pytest.mark.parametrize("name, expected", [(None, "HomeLynk admin"), ("Boot Strapper", "Boot Strapper")])
 def test_bootstrap_creates_the_first_admin_once(no_active_admin, smtp_outbox, monkeypatch, name, expected):
     email = _email("boot")
     monkeypatch.setenv(admin_setup.BOOTSTRAP_EMAIL_ENV, f"  {email.upper()} ")
@@ -233,7 +233,7 @@ def test_bootstrap_creates_the_first_admin_once(no_active_admin, smtp_outbox, mo
     message = admin_setup.bootstrap_admin_from_env()
     assert message == f"Created admin {email[0]}***@example.com and emailed a set-password link."
     user = _user(email)
-    assert (user.role, user.name, user.company, user.is_active) == ("admin", expected, "HomeLink", True)
+    assert (user.role, user.name, user.company, user.is_active) == ("admin", expected, "HomeLynk", True)
     [mail] = _mail(email)
     assert mail.status == "sent" and LINK.search(mail.body)
     assert [to for to, _ in smtp_outbox] == [email]
@@ -255,7 +255,7 @@ def test_bootstrap_with_console_email_makes_no_link(client, no_active_admin, mon
     user = _user(email)
     assert (user.role, user.is_active) == ("admin", True)
     assert _mail(email) == []
-    for guess in ("homelynk-demo", "HomeLink admin", email):
+    for guess in ("homelynk-demo", "HomeLynk admin", email):
         assert client.post("/api/auth/token", json={"email": email, "password": guess}).status_code == 401
 
     # The shell command then gives the link.

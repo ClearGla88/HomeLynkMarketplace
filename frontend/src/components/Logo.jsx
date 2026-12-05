@@ -14,9 +14,9 @@ export function LogoMark({ size = 26 }) {
 
 export default function Logo({ to = "/", className, tone = "light" }) {
   return (
-    <Link to={to} className={cx(styles.logo, tone === "dark" && styles.dark, className)} aria-label="HomeLink home">
+    <Link to={to} className={cx(styles.logo, tone === "dark" && styles.dark, className)} aria-label="HomeLynk home">
       <LogoMark />
-      <span className={styles.word}>HomeLink</span>
+      <span className={styles.word}>HomeLynk</span>
     </Link>
   );
 }

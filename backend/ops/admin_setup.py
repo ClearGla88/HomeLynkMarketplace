@@ -41,10 +41,10 @@ log = logging.getLogger("homelynk.admin_setup")
 
 INVITE_TTL = timedelta(hours=72)
 INVITE_EVENT = "account.admin_invite"
-INVITE_SUBJECT = "Set your HomeLink admin password"
+INVITE_SUBJECT = "Set your HomeLynk admin password"
 BOOTSTRAP_EMAIL_ENV = "HOMELYNK_BOOTSTRAP_ADMIN_EMAIL"
 BOOTSTRAP_NAME_ENV = "HOMELYNK_BOOTSTRAP_ADMIN_NAME"
-DEFAULT_BOOTSTRAP_NAME = "HomeLink admin"
+DEFAULT_BOOTSTRAP_NAME = "HomeLynk admin"
 NAME_MAX = 120  # users.name column
 STAFF_ROLES = ("pm", "admin")  # accounts only staff can create; see schemas.StaffRole
 
@@ -354,7 +354,7 @@ def _new_admin(email: str, name: str) -> User:
         email=email,
         name=name,
         role="admin",
-        company="HomeLink",
+        company="HomeLynk",
         # A random password nobody ever sees. The admin chooses their own through the link.
         password_hash=_unusable_password_hash(),
         specialties=[],
@@ -375,19 +375,19 @@ def _queue_invite(
     path = f"/reset-password?token={create_reset_token(user, ttl=INVITE_TTL)}"
     if password_cleared:
         body = (
-            "Your HomeLink account now has admin access. To keep it safe, you've been signed out "
+            "Your HomeLynk account now has admin access. To keep it safe, you've been signed out "
             "everywhere and your old password no longer works. Use the link below to choose a new "
-            "password; it works once, within 72 hours. If you weren't expecting this, contact HomeLink."
+            "password; it works once, within 72 hours. If you weren't expecting this, contact HomeLynk."
         )
     elif promoted:
         body = (
-            "Your HomeLink account now has admin access, and you've been signed out everywhere. "
+            "Your HomeLynk account now has admin access, and you've been signed out everywhere. "
             "Use the link below to choose a new password; it works once, within 72 hours. "
             "If you don't use it, your current password keeps working."
         )
     else:
         body = (
-            "You've been made an admin of HomeLink. Use the link below to choose your password; "
+            "You've been made an admin of HomeLynk. Use the link below to choose your password; "
             "it works once, within 72 hours. If you weren't expecting this, you can ignore this email."
         )
     queued = notify_user(

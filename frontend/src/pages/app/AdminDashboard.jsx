@@ -769,7 +769,7 @@ function Messages({ onChanged }) {
       <PageHeader
         eyebrow="Admin"
         title="Email & text outbox"
-        sub="Every email and text HomeLink sends. Failed messages keep their error so you can fix settings and retry."
+        sub="Every email and text HomeLynk sends. Failed messages keep their error so you can fix settings and retry."
         action={
           <Button size="sm" variant="ghost" loading={busy} onClick={flush}>
             Send queued messages
