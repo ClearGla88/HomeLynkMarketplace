@@ -1,0 +1,1045 @@
+openapi: 3.1.0
+info:
+  title: HomeLink API - architecture proposal
+  version: 0.1.0
+  description: >
+    Proposed same-origin API. x-blocked-by identifies unresolved Phase 1 questions.
+    No gated operation is enabled until its policies and dependencies are approved.
+    Money values are non-negative CAD cents encoded as decimal strings.
+    All list responses are cursor-paginated. Errors use the common Error schema.
+    State-changing requests require a session-bound CSRF token and origin validation.
+x-deferred-contracts:
+  Q04: Lead charging, contact collection requirements and selection reversal consequences.
+  Q06: Operator price-review decisions and bid-credit application.
+  Q07: Credential verification decisions and WSIB exemptions.
+  Q08: Review submission and moderation, award changes and standing calculation.
+  Q10: Supplier placement approval, terms and analytics definitions.
+  Q11: Unsubscribe, delivery and retention mechanisms.
+security:
+  - session: []
+paths:
+  /auth/csrf:
+    get:
+      operationId: getCsrfToken
+      security: []
+      responses:
+        '200':
+          description: CSRF token bound to the anonymous or authenticated session context.
+          headers:
+            Set-Cookie:
+              schema: {type: string}
+              description: Secure, HttpOnly, SameSite session-context cookie when needed.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CsrfToken'}
+        default: {$ref: '#/components/responses/Error'}
+  /accounts:
+    post:
+      operationId: createAccount
+      x-blocked-by: [Q03]
+      security: [{context: [], csrf: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AccountCreate'}
+      responses:
+        '201':
+          description: Account created.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ResourceId'}
+        default: {$ref: '#/components/responses/Error'}
+  /auth/session:
+    get:
+      operationId: getSession
+      responses:
+        '200':
+          description: Current authenticated user and authorized role.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Session'}
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      operationId: createSession
+      x-blocked-by: [Q03]
+      security: [{context: [], csrf: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Login'}
+      responses:
+        '204':
+          description: Signed in; rotate the session and obtain a new CSRF token.
+          headers:
+            Set-Cookie: {schema: {type: string}}
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: deleteSession
+      security: [{session: [], csrf: []}]
+      responses:
+        '204': {description: Session revoked.}
+        default: {$ref: '#/components/responses/Error'}
+  /inquiries:
+    post:
+      operationId: submitInquiry
+      x-blocked-by: [Q11]
+      security: [{context: [], csrf: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Inquiry'}
+      responses:
+        '202':
+          description: Durably accepted for processing, not a claim that email was delivered.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ResourceId'}
+        default: {$ref: '#/components/responses/Error'}
+  /projects:
+    get:
+      operationId: listMyProjects
+      parameters: [{$ref: '#/components/parameters/Cursor'}]
+      responses:
+        '200':
+          description: Projects owned by the authenticated homeowner.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProjectPage'}
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      operationId: createProject
+      x-blocked-by: [Q04]
+      security: [{session: [], csrf: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProjectInput'}
+      responses:
+        '201':
+          description: Homeowner project created without a posting fee.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ResourceId'}
+        default: {$ref: '#/components/responses/Error'}
+  /projects/{projectId}/interests:
+    parameters:
+      - {$ref: '#/components/parameters/ProjectId'}
+    get:
+      operationId: listProjectInterests
+      parameters: [{$ref: '#/components/parameters/Cursor'}]
+      responses:
+        '200':
+          description: Interested contractor profiles, available to the project owner.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/InterestPage'}
+        default: {$ref: '#/components/responses/Error'}
+  /projects/{projectId}/selections/{businessId}:
+    parameters:
+      - {$ref: '#/components/parameters/ProjectId'}
+      - {$ref: '#/components/parameters/BusinessId'}
+    put:
+      operationId: selectContractor
+      x-blocked-by: [Q04]
+      description: Atomic, idempotent selection of an interested contractor; at most three active selections.
+      security: [{session: [], csrf: []}]
+      responses:
+        '204': {description: Contractor selected or already selected.}
+        '409': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: undoContractorSelection
+      x-blocked-by: [Q04]
+      description: Reversal, disclosure and billing consequences require approval.
+      security: [{session: [], csrf: []}]
+      responses:
+        '204': {description: Selection removed or already absent.}
+        default: {$ref: '#/components/responses/Error'}
+  /projects/{projectId}/contact:
+    parameters:
+      - {$ref: '#/components/parameters/ProjectId'}
+    get:
+      operationId: getProjectContact
+      x-blocked-by: [Q04]
+      responses:
+        '200':
+          description: Available only to the project owner and authorized selected contractors.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Contact'}
+        default: {$ref: '#/components/responses/Error'}
+    put:
+      operationId: setProjectContact
+      x-blocked-by: [Q04, Q11]
+      description: Only the project owner can provide contact information.
+      security: [{session: [], csrf: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Contact'}
+      responses:
+        '204': {description: Contact details stored under the approved privacy policy.}
+        default: {$ref: '#/components/responses/Error'}
+  /homeowner-leads:
+    get:
+      operationId: listHomeownerLeads
+      x-blocked-by: [Q04]
+      parameters: [{$ref: '#/components/parameters/Cursor'}]
+      responses:
+        '200':
+          description: Matched leads for the authorized trade; no homeowner contact details.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/LeadPage'}
+        default: {$ref: '#/components/responses/Error'}
+  /homeowner-leads/{projectId}/interest:
+    parameters:
+      - {$ref: '#/components/parameters/ProjectId'}
+    put:
+      operationId: expressLeadInterest
+      x-blocked-by: [Q04]
+      description: Idempotent and free; interest alone never creates a charge.
+      security: [{session: [], csrf: []}]
+      responses:
+        '204': {description: Interest recorded or already present.}
+        default: {$ref: '#/components/responses/Error'}
+  /trade-packages:
+    get:
+      operationId: listTradePackages
+      parameters: [{$ref: '#/components/parameters/Cursor'}]
+      responses:
+        '200':
+          description: Only live packages available to the authorized trade.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PackagePage'}
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      operationId: createTradePackage
+      x-blocked-by: [Q06]
+      security: [{session: [], csrf: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PackageInput'}
+      responses:
+        '201':
+          description: Created free of charge; publication requires a passed price check.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ResourceId'}
+        default: {$ref: '#/components/responses/Error'}
+  /my-trade-packages:
+    get:
+      operationId: listMyTradePackages
+      parameters: [{$ref: '#/components/parameters/Cursor'}]
+      responses:
+        '200':
+          description: The contractor's own packages, including held and review-pending packages.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PackagePage'}
+        default: {$ref: '#/components/responses/Error'}
+  /trade-packages/{packageId}:
+    parameters:
+      - {$ref: '#/components/parameters/PackageId'}
+    get:
+      operationId: getTradePackage
+      responses:
+        '200':
+          description: Live package, or the owner's own package.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Package'}
+        default: {$ref: '#/components/responses/Error'}
+    patch:
+      operationId: updateTradePackage
+      x-blocked-by: [Q06, Q08]
+      description: >
+        Only the owner may correct a package. Material changes require a new
+        price check; consequences for existing bids require approval.
+      security: [{session: [], csrf: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PackageUpdate'}
+      responses:
+        '202': {description: Correction accepted for review.}
+        default: {$ref: '#/components/responses/Error'}
+  /trade-packages/{packageId}/bid-fee-estimates:
+    parameters:
+      - {$ref: '#/components/parameters/PackageId'}
+    post:
+      operationId: estimateBidFee
+      x-blocked-by: [Q05]
+      description: >
+        Server determines the fee from approved pricing policy, not a client-supplied fee.
+        For example, pay-as-you-go values of $4,000, $10,000, $50,000 and $110,000
+        have pre-tax fees of $10, $25, $49 and $95. Pro costs $79/month or $790/year;
+        those last three example values have pre-tax Pro fees of $0, $25 and $48.
+        The $25,000 boundary, the value used for the fee band, and tax rules remain unresolved.
+      security: [{session: [], csrf: []}]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                bid_price_cents: {$ref: '#/components/schemas/Cents'}
+      responses:
+        '200':
+          description: Pre-tax bid fee; HST is additional.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FeeEstimate'}
+        '409': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /trade-packages/{packageId}/bids:
+    parameters:
+      - {$ref: '#/components/parameters/PackageId'}
+    get:
+      operationId: comparePackageBids
+      x-blocked-by: [Q08]
+      parameters: [{$ref: '#/components/parameters/Cursor'}]
+      responses:
+        '200':
+          description: Submitted bids with permitted credentials and reviews for the package owner.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BidPage'}
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      operationId: placeBid
+      x-blocked-by: [Q05, Q07]
+      description: Only an eligible verified trade can bid, and not on its own package.
+      security: [{session: [], csrf: []}]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/BidInput'}
+      responses:
+        '201':
+          description: Bid submitted after any required payment is confirmed.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ResourceId'}
+        '202':
+          description: Payment pending; the bid is not yet submitted.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ResourceId'}
+        '409': {$ref: '#/components/responses/Error'}
+        default: {$ref: '#/components/responses/Error'}
+  /bids:
+    get:
+      operationId: listMyBids
+      parameters: [{$ref: '#/components/parameters/Cursor'}]
+      responses:
+        '200':
+          description: Bids belonging to the authenticated trade.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BidPage'}
+        default: {$ref: '#/components/responses/Error'}
+  /trade-packages/{packageId}/flags:
+    parameters:
+      - {$ref: '#/components/parameters/PackageId'}
+    post:
+      operationId: flagPackage
+      x-blocked-by: [Q06]
+      security: [{session: [], csrf: []}]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/FlagInput'}
+      responses:
+        '202':
+          description: Flag accepted for review; a credit is not implied.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ResourceId'}
+        default: {$ref: '#/components/responses/Error'}
+  /trade-packages/{packageId}/awards:
+    parameters:
+      - {$ref: '#/components/parameters/PackageId'}
+    post:
+      operationId: awardBid
+      x-blocked-by: [Q08]
+      description: Only the package owner can award a submitted bid belonging to that package.
+      security: [{session: [], csrf: []}]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AwardInput'}
+      responses:
+        '201':
+          description: Award recorded under the approved award policy.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ResourceId'}
+        default: {$ref: '#/components/responses/Error'}
+  /bidding-plan:
+    get:
+      operationId: getBiddingPlan
+      responses:
+        '200':
+          description: The authorized trade's plan and state.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BiddingPlan'}
+        default: {$ref: '#/components/responses/Error'}
+    put:
+      operationId: changeBiddingPlan
+      x-blocked-by: [Q05]
+      description: A requested paid plan is not active until required payment is confirmed.
+      security: [{session: [], csrf: []}]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PlanInput'}
+      responses:
+        '202': {description: Plan change accepted for processing.}
+        default: {$ref: '#/components/responses/Error'}
+  /credentials:
+    get:
+      operationId: listMyCredentials
+      parameters: [{$ref: '#/components/parameters/Cursor'}]
+      responses:
+        '200':
+          description: Credential records owned by the authorized trade.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CredentialPage'}
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      operationId: submitCredential
+      x-blocked-by: [Q07]
+      security: [{session: [], csrf: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CredentialInput'}
+      responses:
+        '202':
+          description: Submitted for verification; the user cannot set verified status.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ResourceId'}
+        default: {$ref: '#/components/responses/Error'}
+  /uploads:
+    post:
+      operationId: uploadFile
+      x-blocked-by: [Q07, Q10, Q11]
+      description: >
+        Gates depend on purpose: Q11 for all uploads, Q07 for credentials,
+        and Q10 for supplier images.
+      security: [{session: [], csrf: []}]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: {$ref: '#/components/schemas/UploadInput'}
+      responses:
+        '202':
+          description: Upload quarantined pending safety checks and authorization.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ResourceId'}
+        default: {$ref: '#/components/responses/Error'}
+  /uploads/{uploadId}:
+    parameters:
+      - {$ref: '#/components/parameters/UploadId'}
+    get:
+      operationId: downloadPrivateUpload
+      x-blocked-by: [Q07, Q11]
+      description: >
+        Requires purpose-specific authorization and completed safety checks.
+        Credential files are private; live package drawings are available only
+        to authorized trades. Supplier public images use the separate endpoint.
+      responses:
+        '200':
+          description: Authorized file, served with a safe content disposition.
+          content:
+            application/octet-stream:
+              schema: {type: string, format: binary}
+        default: {$ref: '#/components/responses/Error'}
+  /management/fee-estimate:
+    get:
+      operationId: estimateManagementFee
+      x-blocked-by: [Q09]
+      description: >
+        Full service is available for construction costs of at least $5,000.
+        The pre-tax fee is 15% of the first $20,000 plus 10% of the remainder.
+        For example, 6000000 cents yields 700000 cents before HST. Below the
+        minimum, eligible is false and fee_cents is null. Fractional-cent rounding
+        and partial-service pricing remain unresolved.
+      parameters:
+        - name: construction_cost_cents
+          in: query
+          required: true
+          schema: {$ref: '#/components/schemas/Cents'}
+      security: []
+      responses:
+        '200':
+          description: Full-service fee before HST; partial-service pricing is not specified.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ManagementEstimate'}
+        default: {$ref: '#/components/responses/Error'}
+  /supplier/items:
+    get:
+      operationId: listSupplierItems
+      parameters: [{$ref: '#/components/parameters/Cursor'}]
+      responses:
+        '200':
+          description: The authorized supplier's items.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SupplierItemPage'}
+        default: {$ref: '#/components/responses/Error'}
+    post:
+      operationId: addSupplierItem
+      x-blocked-by: [Q10]
+      security: [{session: [], csrf: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SupplierItemInput'}
+      responses:
+        '201':
+          description: Item created; publication remains subject to approved placement rules.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ResourceId'}
+        default: {$ref: '#/components/responses/Error'}
+  /supplier/items/{itemId}:
+    parameters:
+      - {$ref: '#/components/parameters/ItemId'}
+    patch:
+      operationId: setSupplierItemVisibility
+      x-blocked-by: [Q10]
+      security: [{session: [], csrf: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/VisibilityInput'}
+      responses:
+        '204': {description: Visibility preference updated; publication remains policy-gated.}
+        default: {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: removeSupplierItem
+      security: [{session: [], csrf: []}]
+      responses:
+        '204': {description: Item removed or already absent.}
+        default: {$ref: '#/components/responses/Error'}
+  /supplier/results:
+    get:
+      operationId: getSupplierResults
+      x-blocked-by: [Q10, Q11]
+      responses:
+        '200':
+          description: Actual measurements only; definitions and permitted collection require approval.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SupplierResults'}
+        default: {$ref: '#/components/responses/Error'}
+  /supplier/images/{itemId}:
+    parameters:
+      - {$ref: '#/components/parameters/ItemId'}
+    get:
+      operationId: getPublishedSupplierImage
+      x-blocked-by: [Q10, Q11]
+      security: []
+      responses:
+        '200':
+          description: Safety-checked image for an approved, currently published item only.
+          content:
+            image/*:
+              schema: {type: string, format: binary}
+        default: {$ref: '#/components/responses/Error'}
+  /sponsored-placements:
+    get:
+      operationId: listPublicPlacements
+      x-blocked-by: [Q02, Q10]
+      security: []
+      parameters:
+        - name: project_type
+          in: query
+          required: true
+          schema: {type: string}
+        - name: context
+          in: query
+          required: true
+          schema: {type: string, enum: [budget_planner, payment_estimate]}
+        - {$ref: '#/components/parameters/Cursor'}
+      responses:
+        '200':
+          description: Relevant public placements, each explicitly labelled Sponsored.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PlacementPage'}
+        default: {$ref: '#/components/responses/Error'}
+  /trade/sponsored-placements:
+    get:
+      operationId: listTradePlacements
+      x-blocked-by: [Q07, Q10]
+      parameters: [{$ref: '#/components/parameters/Cursor'}]
+      responses:
+        '200':
+          description: Preferred-supplier placements for authorized verified trades.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PlacementPage'}
+        default: {$ref: '#/components/responses/Error'}
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: __Host-hl_session
+      description: Authenticated server-side session.
+    context:
+      type: apiKey
+      in: cookie
+      name: __Host-hl_session
+      description: Anonymous or authenticated browser session context.
+    csrf:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+      description: Token bound to the session context; unsafe methods also validate Origin.
+  parameters:
+    ProjectId: {name: projectId, in: path, required: true, schema: {type: string, format: uuid}}
+    BusinessId: {name: businessId, in: path, required: true, schema: {type: string, format: uuid}}
+    PackageId: {name: packageId, in: path, required: true, schema: {type: string, format: uuid}}
+    ItemId: {name: itemId, in: path, required: true, schema: {type: string, format: uuid}}
+    UploadId: {name: uploadId, in: path, required: true, schema: {type: string, format: uuid}}
+    Cursor: {name: cursor, in: query, required: false, schema: {type: string}}
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: {type: string}
+      description: Scoped to the authenticated actor, operation and request body.
+  responses:
+    Error:
+      description: >
+        Error response. Applicable statuses include 400, 401, 403, 404, 409,
+        422, 429 and 503; unavailable or unresolved policies never default to success.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+  schemas:
+    NonBlank:
+      type: string
+      pattern: '\S'
+    Cents:
+      type: string
+      pattern: '^(0|[1-9][0-9]*)$'
+      description: Non-negative integer Canadian cents; server enforces safe configured bounds.
+    PositiveCents:
+      type: string
+      pattern: '^[1-9][0-9]*$'
+      description: Positive integer Canadian cents; server enforces safe configured bounds.
+    ResourceId:
+      type: object
+      required: [id]
+      properties: {id: {type: string, format: uuid}}
+    Error:
+      type: object
+      required: [code, message, request_id]
+      properties:
+        code: {type: string}
+        message: {type: string}
+        request_id: {type: string}
+    CsrfToken:
+      type: object
+      required: [token]
+      properties: {token: {type: string}}
+    Role: {type: string, enum: [homeowner, trade, supplier]}
+    AccountCreate:
+      type: object
+      additionalProperties: false
+      required: [name, email, password, role]
+      properties:
+        name: {$ref: '#/components/schemas/NonBlank'}
+        company: {$ref: '#/components/schemas/NonBlank'}
+        email: {type: string, format: email, minLength: 1}
+        password: {type: string, format: password, minLength: 1, writeOnly: true}
+        role: {$ref: '#/components/schemas/Role'}
+      allOf:
+        - if:
+            properties: {role: {enum: [trade, supplier]}}
+          then:
+            required: [company]
+    Login:
+      type: object
+      additionalProperties: false
+      required: [email, password, role]
+      properties:
+        email: {type: string, format: email, minLength: 1}
+        password: {type: string, format: password, minLength: 1, writeOnly: true}
+        role: {$ref: '#/components/schemas/Role'}
+    Session:
+      type: object
+      required: [account_id, role]
+      properties:
+        account_id: {type: string, format: uuid}
+        role: {$ref: '#/components/schemas/Role'}
+    Inquiry:
+      type: object
+      additionalProperties: false
+      required: [kind, name, email, consent]
+      properties:
+        kind: {type: string, enum: [supplier, gc, sub_trade, project_management]}
+        name: {$ref: '#/components/schemas/NonBlank'}
+        company: {$ref: '#/components/schemas/NonBlank'}
+        email: {type: string, format: email, minLength: 1}
+        phone: {$ref: '#/components/schemas/NonBlank'}
+        category: {$ref: '#/components/schemas/NonBlank'}
+        locations: {type: string}
+        interest: {type: array, items: {type: string}}
+        trades_needed: {type: array, items: {type: string}}
+        service_area: {type: string}
+        hiring_frequency: {type: string}
+        typical_package_size: {type: string}
+        trade: {$ref: '#/components/schemas/NonBlank'}
+        typical_job_size: {type: string}
+        has_wsib: {type: boolean}
+        has_insurance: {type: boolean}
+        has_licence: {type: boolean}
+        town: {$ref: '#/components/schemas/NonBlank'}
+        project_type: {$ref: '#/components/schemas/NonBlank'}
+        budget: {type: string}
+        help: {type: array, items: {type: string}}
+        message: {type: string}
+        consent: {const: true}
+        honeypot: {type: string}
+      allOf:
+        - if: {properties: {kind: {const: supplier}}}
+          then: {required: [company, category]}
+        - if: {properties: {kind: {const: gc}}}
+          then: {required: [company, phone]}
+        - if: {properties: {kind: {const: sub_trade}}}
+          then: {required: [company, phone, trade]}
+        - if: {properties: {kind: {const: project_management}}}
+          then: {required: [phone, town, project_type]}
+    BudgetRange:
+      type: object
+      additionalProperties: false
+      description: Open-ended ranges are allowed; inclusion rules require approval.
+      properties:
+        minimum_cents: {$ref: '#/components/schemas/Cents'}
+        maximum_cents: {$ref: '#/components/schemas/Cents'}
+      anyOf:
+        - required: [minimum_cents]
+        - required: [maximum_cents]
+    Contact:
+      type: object
+      additionalProperties: false
+      properties:
+        name: {type: string}
+        phone: {type: string}
+        address: {type: string}
+    ProjectInput:
+      type: object
+      additionalProperties: false
+      required: [project_type, town, budget_range, timing]
+      properties:
+        project_type:
+          $ref: '#/components/schemas/NonBlank'
+          description: Selected from the approved project-type catalog.
+        town:
+          $ref: '#/components/schemas/NonBlank'
+          description: Selected from the approved service-area catalog.
+        budget_range: {$ref: '#/components/schemas/BudgetRange'}
+        timing: {$ref: '#/components/schemas/NonBlank'}
+        size_sqft: {type: number, minimum: 0}
+        description: {type: string}
+        contact:
+          $ref: '#/components/schemas/Contact'
+          writeOnly: true
+    Project:
+      type: object
+      required: [id, project_type, town, budget_range, timing, selected_count]
+      properties:
+        id: {type: string, format: uuid}
+        project_type: {type: string}
+        town: {type: string}
+        budget_range: {$ref: '#/components/schemas/BudgetRange'}
+        timing: {type: string}
+        size_sqft: {type: number, minimum: 0}
+        description: {type: string}
+        selected_count: {type: integer, minimum: 0, maximum: 3}
+        status: {type: string, enum: [matching, contractors_interested]}
+    Lead:
+      type: object
+      description: No homeowner contact details or free-text description are exposed before selection.
+      required: [id, project_type, town, budget_range, timing]
+      properties:
+        id: {type: string, format: uuid}
+        project_type: {type: string}
+        town: {type: string}
+        budget_range: {$ref: '#/components/schemas/BudgetRange'}
+        timing: {type: string}
+        size_sqft: {type: number, minimum: 0}
+    Interest:
+      type: object
+      required: [business_id, display_name, badges, selected]
+      properties:
+        business_id: {type: string, format: uuid}
+        display_name: {type: string}
+        badges: {type: array, items: {type: string}}
+        selected: {type: boolean}
+        profile_summary: {type: string}
+    PackageInput:
+      type: object
+      additionalProperties: false
+      required: [trade, scope, location, minimum_cents, maximum_cents]
+      properties:
+        trade: {$ref: '#/components/schemas/NonBlank'}
+        scope: {$ref: '#/components/schemas/NonBlank'}
+        location: {$ref: '#/components/schemas/NonBlank'}
+        minimum_cents: {$ref: '#/components/schemas/PositiveCents'}
+        maximum_cents: {$ref: '#/components/schemas/PositiveCents'}
+        quantity: {type: number, minimum: 0}
+        start_date: {type: string, format: date}
+        drawing_upload_ids: {type: array, items: {type: string, format: uuid}}
+    PackageUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        trade: {$ref: '#/components/schemas/NonBlank'}
+        scope: {$ref: '#/components/schemas/NonBlank'}
+        location: {$ref: '#/components/schemas/NonBlank'}
+        minimum_cents: {$ref: '#/components/schemas/PositiveCents'}
+        maximum_cents: {$ref: '#/components/schemas/PositiveCents'}
+        quantity: {type: number, minimum: 0}
+        start_date: {type: string, format: date}
+        drawing_upload_ids: {type: array, items: {type: string, format: uuid}}
+    Package:
+      type: object
+      required: [id, trade, scope, location, minimum_cents, maximum_cents, status]
+      properties:
+        id: {type: string, format: uuid}
+        trade: {type: string}
+        scope: {type: string}
+        location: {type: string}
+        minimum_cents: {$ref: '#/components/schemas/Cents'}
+        maximum_cents: {$ref: '#/components/schemas/Cents'}
+        quantity: {type: number, minimum: 0}
+        start_date: {type: string, format: date}
+        drawing_upload_ids: {type: array, items: {type: string, format: uuid}}
+        status: {type: string, enum: [review_pending, held, live, awarded]}
+        owner_review_message:
+          type: string
+          description: Included only for the package owner.
+    BidInput:
+      type: object
+      additionalProperties: false
+      required: [price_cents]
+      properties:
+        price_cents: {$ref: '#/components/schemas/Cents'}
+        start_date: {type: string, format: date}
+        note: {type: string}
+    Bid:
+      type: object
+      required: [id, package_id, bidder_business_id, bidder_display_name, price_cents, status]
+      properties:
+        id: {type: string, format: uuid}
+        package_id: {type: string, format: uuid}
+        bidder_business_id: {type: string, format: uuid}
+        bidder_display_name: {type: string}
+        price_cents: {$ref: '#/components/schemas/Cents'}
+        start_date: {type: string, format: date}
+        note: {type: string}
+        status: {type: string, enum: [pending_payment, submitted, payment_failed]}
+        fee_cents:
+          $ref: '#/components/schemas/Cents'
+          description: Included only in the bidder's own view.
+        credential_statuses: {type: object, additionalProperties: {type: string}}
+        reviews:
+          type: array
+          description: Review representation is blocked by Q08.
+          items: {type: object}
+    FlagInput:
+      type: object
+      additionalProperties: false
+      properties: {note: {type: string}}
+    AwardInput:
+      type: object
+      additionalProperties: false
+      required: [bid_id]
+      properties: {bid_id: {type: string, format: uuid}}
+    PlanInput:
+      type: object
+      additionalProperties: false
+      required: [plan]
+      properties:
+        plan: {type: string, enum: [payg, pro_monthly, pro_annual]}
+    BiddingPlan:
+      type: object
+      required: [plan, status]
+      properties:
+        plan: {type: string, enum: [payg, pro_monthly, pro_annual]}
+        status: {type: string, enum: [active, pending, failed, cancelled]}
+    CredentialInput:
+      type: object
+      additionalProperties: false
+      required: [kind]
+      properties:
+        kind: {type: string, enum: [business_registration, wsib_clearance, insurance, trade_licence]}
+        identifier: {type: string}
+        expires_on: {type: string, format: date}
+        upload_id: {type: string, format: uuid}
+    Credential:
+      type: object
+      required: [id, kind, status]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string, enum: [business_registration, wsib_clearance, insurance, trade_licence]}
+        expires_on: {type: string, format: date}
+        status: {type: string, enum: [pending, verified, expired, rejected]}
+    UploadInput:
+      type: object
+      required: [purpose, file]
+      properties:
+        purpose: {type: string, enum: [credential, package_drawing, supplier_image]}
+        file: {type: string, format: binary}
+    FeeEstimate:
+      type: object
+      required: [fee_cents, tax_note]
+      properties:
+        fee_cents: {$ref: '#/components/schemas/Cents'}
+        tax_note: {type: string, const: HST additional}
+    ManagementEstimate:
+      type: object
+      required: [eligible, fee_cents, tax_note]
+      properties:
+        eligible: {type: boolean}
+        fee_cents:
+          oneOf:
+            - {$ref: '#/components/schemas/Cents'}
+            - {type: 'null'}
+        tax_note: {type: string, const: HST additional}
+      allOf:
+        - if: {properties: {eligible: {const: true}}}
+          then: {properties: {fee_cents: {$ref: '#/components/schemas/Cents'}}}
+          else: {properties: {fee_cents: {type: 'null'}}}
+    SupplierItemInput:
+      type: object
+      additionalProperties: false
+      required: [project_type, name]
+      properties:
+        project_type: {$ref: '#/components/schemas/NonBlank'}
+        name: {$ref: '#/components/schemas/NonBlank'}
+        category: {type: string}
+        offer: {type: string}
+        link: {type: string, format: uri, pattern: '^https?://'}
+        image_upload_id: {type: string, format: uuid}
+        showing: {type: boolean}
+    SupplierItem:
+      type: object
+      required: [id, project_type, name, showing]
+      properties:
+        id: {type: string, format: uuid}
+        project_type: {type: string}
+        name: {type: string}
+        category: {type: string}
+        offer: {type: string}
+        link: {type: string, format: uri}
+        image_url: {type: string, format: uri-reference}
+        image_upload_id: {type: string, format: uuid}
+        showing: {type: boolean}
+    VisibilityInput:
+      type: object
+      additionalProperties: false
+      required: [showing]
+      properties: {showing: {type: boolean}}
+    SupplierResults:
+      type: object
+      required: [products_showing, impressions, clicks, click_rate]
+      properties:
+        products_showing: {type: integer, minimum: 0}
+        impressions: {type: integer, minimum: 0}
+        clicks: {type: integer, minimum: 0}
+        click_rate: {type: [number, 'null'], minimum: 0}
+    Placement:
+      type: object
+      required: [id, label, name]
+      properties:
+        id: {type: string, format: uuid}
+        label: {type: string, const: Sponsored}
+        name: {type: string}
+        offer: {type: string}
+        link: {type: string, format: uri}
+        image_url: {type: string, format: uri-reference}
+    ProjectPage:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Project'}}
+        next_cursor: {type: [string, 'null']}
+    LeadPage:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Lead'}}
+        next_cursor: {type: [string, 'null']}
+    InterestPage:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Interest'}}
+        next_cursor: {type: [string, 'null']}
+    PackagePage:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Package'}}
+        next_cursor: {type: [string, 'null']}
+    BidPage:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Bid'}}
+        next_cursor: {type: [string, 'null']}
+    CredentialPage:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Credential'}}
+        next_cursor: {type: [string, 'null']}
+    SupplierItemPage:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/SupplierItem'}}
+        next_cursor: {type: [string, 'null']}
+    PlacementPage:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Placement'}}
+        next_cursor: {type: [string, 'null']}
