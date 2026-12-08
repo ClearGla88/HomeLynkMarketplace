@@ -567,6 +567,38 @@ def test_stripe_return_page_syncs_without_webhook(client, stripe_mode):
     assert client.get(f"/api/billing/payments/{checkout['payment_id']}", headers=sub).json()["status"] == "paid"
 
 
+def test_webhook_landing_during_a_return_page_check_grants_credit_once(client, stripe_mode, monkeypatch):
+    # The return page asks Stripe about a pending checkout while Stripe sends the webhook, so the
+    # two often overlap. Here the webhook completes the payment while the page's request is still
+    # waiting for Stripe's answer; that request must not grant the same top-up a second time.
+    _, sessions = stripe_mode
+    sub, _, _ = _signup(client, "contractor", trade="painting")
+    checkout = client.post("/api/billing/topup", json={"amount": 50}, headers=sub).json()
+    session_id = next(reversed(list(sessions)))
+    sessions[session_id]["payment_status"] = "paid"
+    event = {
+        "id": "evt_overlap",
+        "type": "checkout.session.completed",
+        "data": {"object": {"id": session_id, "payment_status": "paid"}},
+    }
+    stripe_api = billing._stripe_transport
+    webhooks = []
+
+    def answer_after_the_webhook(request: httpx.Request) -> httpx.Response:
+        if request.method == "GET" and not webhooks:
+            webhooks.append(_webhook(client, event).status_code)
+        return stripe_api.handle_request(request)
+
+    monkeypatch.setattr(billing, "_stripe_transport", httpx.MockTransport(answer_after_the_webhook))
+    payment = client.get(f"/api/billing/payments/{checkout['payment_id']}", headers=sub).json()
+
+    assert webhooks == [200] and payment["status"] == "paid"
+    assert client.get("/api/billing", headers=sub).json()["credit_balance"] == 50
+    with SessionLocal() as db:
+        granted = db.scalars(select(CreditEntry.amount).where(CreditEntry.payment_id == checkout["payment_id"])).all()
+    assert granted == [50]
+
+
 def test_stripe_subscription_lifecycle(client, stripe_mode):
     calls, sessions = stripe_mode
     sub, user, _ = _signup(client, "contractor", trade="roofing")
