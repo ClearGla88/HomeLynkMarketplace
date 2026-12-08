@@ -160,12 +160,13 @@ class Settings:
             hidden = ", with the links in them hidden" if self.console_hides_links else ""
             found.append(
                 f"HOMELYNK_EMAIL_BACKEND=console on Render: emails go to the log instead of being sent{hidden}. "
-                "Password resets and invites can't reach anyone until you set up SMTP."
+                "Password resets and invites can't reach anyone, and the public forms are turned off, "
+                "until you set up SMTP."
             )
         if self.on_render and not self.team_email:
             found.append(
-                "HOMELYNK_TEAM_EMAIL is empty: form submissions are saved, but nobody is emailed about them. "
-                "Set it to the inbox that should get them (with SMTP set up, so the emails are actually sent)."
+                "HOMELYNK_TEAM_EMAIL is empty, so the public forms are turned off: visitors are asked to try "
+                "again later and nothing is stored. Set it to the inbox that should get them (SMTP must be set up too)."
             )
         if self.storage_backend == "local" and self.on_render:
             found.append(
