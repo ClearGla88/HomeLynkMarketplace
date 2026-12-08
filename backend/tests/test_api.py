@@ -314,6 +314,31 @@ def test_low_package_is_held_and_hidden(client, jordan):
     assert fixed.json()["status"] == "open" and fixed.json()["price_check"] == "passed"
 
 
+def test_package_price_range_cant_be_cleared(client, jordan):
+    created = client.post(
+        "/api/projects",
+        json={
+            "kind": "trade_package",
+            "trade": "painting",
+            "title": "Garage and porch paint",
+            "town": "Barrie",
+            "price_low": 3000,
+            "price_high": 4500,
+        },
+        headers=jordan,
+    ).json()
+    url = f"/api/projects/{created['id']}"
+    for body in ({"price_low": None}, {"price_high": None}, {"price_low": None, "price_high": None}):
+        r = client.patch(url, json=body, headers=jordan)
+        assert r.status_code == 422, (body, r.text)
+        assert r.json()["detail"] == "Enter the price range you expect to pay."
+    kept = client.get(url, headers=jordan).json()
+    assert (kept["price_low"], kept["price_high"], kept["status"]) == (3000, 4500, "open")
+    # The size is optional, so clearing it is still allowed.
+    assert client.patch(url, json={"size_sqft": None}, headers=jordan).status_code == 200
+    assert client.delete(url, headers=jordan).status_code == 204
+
+
 def test_flag_holds_package_and_only_confirmed_review_credits_fees(client, admin):
     keystone = auth_headers(client, "keystone")
     created = client.post(

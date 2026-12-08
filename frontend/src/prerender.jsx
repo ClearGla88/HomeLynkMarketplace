@@ -1,7 +1,6 @@
 
 import { renderToString } from "react-dom/server";
-import { StaticRouter } from "react-router-dom/server.js";
-import { Route, Routes } from "react-router-dom";
+import { Route, Routes, StaticRouter } from "react-router-dom";
 import { AuthProvider } from "./lib/auth.jsx";
 import PublicLayout from "./components/layouts/PublicLayout.jsx";
 import Home from "./pages/Home.jsx";

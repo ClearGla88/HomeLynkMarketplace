@@ -349,6 +349,18 @@ def test_warns_on_render_when_no_one_gets_form_submissions(clean_env):
     assert not any("HOMELYNK_TEAM_EMAIL" in w for w in Settings().warnings())
 
 
+def test_form_warnings_match_what_the_forms_do(clean_env):
+    # routers/leads.py answers 503 and stores nothing unless SMTP and a team inbox are both set,
+    # so the warnings must say the public forms are off, not that submissions are saved.
+    clean_env.setenv("RENDER", "true")
+    clean_env.setenv("HOMELYNK_EMAIL_BACKEND", "console")
+    warnings = Settings().warnings()
+    team = next(w for w in warnings if "HOMELYNK_TEAM_EMAIL is empty" in w)
+    console = next(w for w in warnings if "HOMELYNK_EMAIL_BACKEND=console on Render" in w)
+    assert "forms are turned off" in team and "submissions are saved" not in team
+    assert "forms are turned off" in console
+
+
 def test_console_email_hides_links_on_render(clean_env):
     local = Settings()
     assert local.console_hides_links is False

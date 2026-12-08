@@ -21,7 +21,7 @@ from models import CreditEntry, Lead, Notification, Payment, User
 from ratelimit import limiter
 from settings import settings
 from storage import LocalStorage, S3Storage, set_storage
-from stripe_client import encode_form, sign_payload, verify_webhook
+from stripe_client import SignatureError, encode_form, sign_payload, verify_webhook
 
 PNG_1PX = bytes.fromhex(
     "89504e470d0a1a0a0000000d4948445200000001000000010806000000"
@@ -570,7 +570,7 @@ def test_stripe_return_page_syncs_without_webhook(client, stripe_mode):
 def test_stripe_subscription_lifecycle(client, stripe_mode):
     calls, sessions = stripe_mode
     sub, user, _ = _signup(client, "contractor", trade="roofing")
-    checkout = client.post("/api/billing/subscribe", json={"interval": "month"}, headers=sub).json()
+    client.post("/api/billing/subscribe", json={"interval": "month"}, headers=sub)
     sent = parse_qs(calls[-1].content.decode())
     assert sent["mode"] == ["subscription"] and sent["line_items[0][price]"] == ["price_monthly"]
     assert sent["subscription_data[metadata][user_id]"] == [str(user["id"])]
@@ -596,9 +596,9 @@ def test_webhook_signature_rules():
     payload = b'{"type":"ping"}'
     header = sign_payload(payload, "whsec_x", timestamp=1_700_000_000)
     assert verify_webhook(payload, header + ",v0=ignored,payload=abc", "whsec_x", now=1_700_000_100) == {"type": "ping"}
-    with pytest.raises(Exception):
+    with pytest.raises(SignatureError, match="tolerance"):
         verify_webhook(payload, header, "whsec_x", now=1_700_000_000 + 301)  # too old
-    with pytest.raises(Exception):
+    with pytest.raises(SignatureError, match="mismatch"):
         verify_webhook(b'{"type":"pong"}', header, "whsec_x", now=1_700_000_000)  # body changed
 
 

@@ -253,6 +253,8 @@ def update_project(
         raise HTTPException(422, "Homeowner projects use a budget, not a price range.")
     if project.kind == "trade_package" and {"budget_low", "budget_high"} & data.keys():
         raise HTTPException(422, "Trade packages use a price range, not a budget.")
+    if project.kind == "trade_package" and any(field in data and data[field] is None for field in ("price_low", "price_high")):
+        raise HTTPException(422, "Enter the price range you expect to pay.")
     if project.status == "awarded":
         raise HTTPException(status.HTTP_409_CONFLICT, "This package has been awarded and can't be changed.")
 
