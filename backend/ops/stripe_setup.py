@@ -206,12 +206,11 @@ def _setup(
             )
 
     webhook_url = f"{base_url}{WEBHOOK_PATH}"
-    endpoint, missing_events = None, []
+    endpoint = None
     if not local:
         matches = [e for e in list_all(stripe, "/webhook_endpoints") if e.get("url") == webhook_url]
         if matches:
             endpoint = min(matches, key=lambda e: len(endpoint_problems(e)))
-            missing_events = [event for event in WEBHOOK_EVENTS if event not in _sent_events(endpoint)]
             if len(matches) > 1:
                 say(
                     f"Note: {len(matches)} webhook endpoints send to {webhook_url}; using {endpoint.get('id')}. "

@@ -570,7 +570,7 @@ def test_stripe_return_page_syncs_without_webhook(client, stripe_mode):
 def test_stripe_subscription_lifecycle(client, stripe_mode):
     calls, sessions = stripe_mode
     sub, user, _ = _signup(client, "contractor", trade="roofing")
-    checkout = client.post("/api/billing/subscribe", json={"interval": "month"}, headers=sub).json()
+    client.post("/api/billing/subscribe", json={"interval": "month"}, headers=sub)
     sent = parse_qs(calls[-1].content.decode())
     assert sent["mode"] == ["subscription"] and sent["line_items[0][price]"] == ["price_monthly"]
     assert sent["subscription_data[metadata][user_id]"] == [str(user["id"])]
