@@ -322,6 +322,48 @@ def test_smtp_email_has_one_click_unsubscribe(client, monkeypatch):
     assert "123 Example St, Barrie ON" in message.get_content()
 
 
+def test_a_line_break_in_typed_text_cannot_block_an_email(client, monkeypatch):
+    # Subjects quote what people typed: a lead's name, a project's title or town. Text boxes in the
+    # browser drop line breaks, but the API keeps them, and EmailMessage refuses a Subject header
+    # with a CR or LF. The team never got the lead, and the visitor got a 503 on every try.
+    sent = []
+
+    class FakeSMTP:
+        def __init__(self, host, port, timeout=None):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def starttls(self, context=None):
+            pass
+
+        def login(self, user, password):
+            pass
+
+        def send_message(self, message):
+            sent.append(message)
+
+    monkeypatch.setattr(notifications.smtplib, "SMTP", FakeSMTP)
+    monkeypatch.setattr(settings, "email_backend", "smtp")
+    monkeypatch.setattr(settings, "smtp_host", "smtp.example.test")
+
+    lead = {
+        "kind": "pm_consultation",
+        "name": "Pat\r\nLee",
+        "email": "pat.lee@homelynk.example",
+        "details": {"budget": "$50k"},
+        "consent": True,
+    }
+    assert client.post("/api/leads", json=lead).status_code == 201
+    subjects = [message["Subject"] for message in sent]
+    assert any(subject.endswith(" from Pat Lee") for subject in subjects), subjects
+    assert not [subject for subject in subjects if "\r" in subject or "\n" in subject]
+
+
 def test_failed_sends_stay_in_outbox_and_can_be_retried(client, admin, monkeypatch):
     class Broken:
         def send(self, *args, **kwargs):
@@ -567,6 +609,38 @@ def test_stripe_return_page_syncs_without_webhook(client, stripe_mode):
     assert client.get(f"/api/billing/payments/{checkout['payment_id']}", headers=sub).json()["status"] == "paid"
 
 
+def test_webhook_landing_during_a_return_page_check_grants_credit_once(client, stripe_mode, monkeypatch):
+    # The return page asks Stripe about a pending checkout while Stripe sends the webhook, so the
+    # two often overlap. Here the webhook completes the payment while the page's request is still
+    # waiting for Stripe's answer; that request must not grant the same top-up a second time.
+    _, sessions = stripe_mode
+    sub, _, _ = _signup(client, "contractor", trade="painting")
+    checkout = client.post("/api/billing/topup", json={"amount": 50}, headers=sub).json()
+    session_id = next(reversed(list(sessions)))
+    sessions[session_id]["payment_status"] = "paid"
+    event = {
+        "id": "evt_overlap",
+        "type": "checkout.session.completed",
+        "data": {"object": {"id": session_id, "payment_status": "paid"}},
+    }
+    stripe_api = billing._stripe_transport
+    webhooks = []
+
+    def answer_after_the_webhook(request: httpx.Request) -> httpx.Response:
+        if request.method == "GET" and not webhooks:
+            webhooks.append(_webhook(client, event).status_code)
+        return stripe_api.handle_request(request)
+
+    monkeypatch.setattr(billing, "_stripe_transport", httpx.MockTransport(answer_after_the_webhook))
+    payment = client.get(f"/api/billing/payments/{checkout['payment_id']}", headers=sub).json()
+
+    assert webhooks == [200] and payment["status"] == "paid"
+    assert client.get("/api/billing", headers=sub).json()["credit_balance"] == 50
+    with SessionLocal() as db:
+        granted = db.scalars(select(CreditEntry.amount).where(CreditEntry.payment_id == checkout["payment_id"])).all()
+    assert granted == [50]
+
+
 def test_stripe_subscription_lifecycle(client, stripe_mode):
     calls, sessions = stripe_mode
     sub, user, _ = _signup(client, "contractor", trade="roofing")
@@ -605,6 +679,61 @@ def test_webhook_signature_rules():
 def test_form_encoding_matches_stripe_brackets():
     pairs = encode_form({"line_items": [{"price_data": {"currency": "cad"}, "quantity": 1}], "flag": True, "skip": None})
     assert pairs == [("line_items[0][price_data][currency]", "cad"), ("line_items[0][quantity]", "1"), ("flag", "true")]
+
+
+def test_stripe_client_closes_its_connection_after_each_call(monkeypatch):
+    # billing.stripe_client() builds a client for every call. The client was never closed, so each
+    # checkout, portal visit and status check left a connection to Stripe open until garbage collection.
+    import gc
+    import threading
+    import warnings
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    import stripe_client
+
+    class KeepAliveStripe(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"  # keeps connections open, as api.stripe.com does
+
+        def do_GET(self):
+            body = json.dumps({"id": "cs_1"}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), KeepAliveStripe)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    monkeypatch.setattr(stripe_client, "API_BASE", f"http://127.0.0.1:{server.server_port}/v1")
+    try:
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always", ResourceWarning)
+            for _ in range(3):
+                assert stripe_client.StripeClient("sk_test_123").retrieve_checkout_session("cs_1") == {"id": "cs_1"}
+            gc.collect()
+    finally:
+        server.shutdown()
+        server.server_close()
+    assert [str(w.message) for w in caught if issubclass(w.category, ResourceWarning)] == []
+
+
+def test_launch_check_stripe_calls_keep_their_shorter_timeout(monkeypatch):
+    from ops import checks
+
+    timeouts = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        timeouts.append(request.extensions["timeout"])
+        return httpx.Response(200, json={})
+
+    monkeypatch.setattr(settings, "stripe_secret_key", "sk_test_123")
+    monkeypatch.setattr(checks, "_stripe_transport", httpx.MockTransport(handler))
+    checks.stripe_client().get("/balance")
+    billing.StripeClient("sk_test_123", transport=httpx.MockTransport(handler)).get("/balance")
+    assert [t["read"] for t in timeouts] == [checks.TIMEOUT, 30]
 
 
 # --------------------------------------------------------------------------- storage

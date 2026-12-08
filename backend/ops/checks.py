@@ -351,13 +351,10 @@ def _check_sms(to: str | None) -> dict:
 
 def stripe_client() -> StripeClient:
     """The Stripe client the check uses (tests swap _stripe_transport, or this function)."""
-    import httpx
-
     from stripe_client import StripeClient
 
-    client = StripeClient(_settings().stripe_secret_key, transport=_stripe_transport)
-    client._client.timeout = httpx.Timeout(TIMEOUT)  # StripeClient waits up to 30 s; a check answers sooner
-    return client
+    # StripeClient waits up to 30 s; a check answers sooner.
+    return StripeClient(_settings().stripe_secret_key, transport=_stripe_transport, timeout=TIMEOUT)
 
 
 def _stripe_mode(key: str) -> str | None:

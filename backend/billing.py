@@ -228,11 +228,19 @@ def complete_payment(
     customer_id: str | None = None,
     subscription_id: str | None = None,
 ) -> list[Notification]:
-    """Mark a payment paid and grant what it bought. Safe to call twice."""
-    if payment.status == "paid":
+    """Mark a payment paid and grant what it bought. Safe to call twice, even at the same moment."""
+    # The webhook and the return page's status check often arrive together, and either may hold
+    # a copy of the payment loaded before the other marked it paid. One conditional UPDATE decides
+    # which of them completes it (as apply_credit does for balances); the other grants nothing.
+    claimed = db.execute(
+        update(Payment)
+        .where(Payment.id == payment.id, Payment.status != "paid")
+        .values(status="paid", completed_at=utcnow())
+        .execution_options(synchronize_session=False)
+    )
+    db.refresh(payment)
+    if claimed.rowcount == 0:
         return []
-    payment.status = "paid"
-    payment.completed_at = utcnow()
     if tax_cents is not None:
         payment.tax_cents = int(tax_cents)
     user = db.get(User, payment.user_id) if payment.user_id else None

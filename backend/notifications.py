@@ -51,6 +51,12 @@ class ConsoleEmail:
         log.info("EMAIL to=%s subject=%r\n%s", to, subject, body)
 
 
+def _one_line(text: str) -> str:
+    """A header value without line breaks. Subjects quote what people typed (a lead's name, a
+    project's title), and EmailMessage refuses a header that str.splitlines() would split."""
+    return " ".join(part.strip() for part in text.splitlines() if part.strip())
+
+
 class SmtpEmail:
     def send(self, to: str, subject: str, body: str, unsubscribe_url: str | None = None) -> None:
         message = EmailMessage()
@@ -59,7 +65,7 @@ class SmtpEmail:
         message["To"] = to
         if settings.team_email:
             message["Reply-To"] = settings.team_email
-        message["Subject"] = subject
+        message["Subject"] = _one_line(subject)
         message["Message-ID"] = make_msgid(domain=address.split("@")[-1] or None)
         if unsubscribe_url:
             # RFC 8058 one-click unsubscribe, honoured by Gmail, Outlook and Apple Mail.
