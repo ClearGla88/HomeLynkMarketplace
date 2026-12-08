@@ -21,7 +21,7 @@ from models import CreditEntry, Lead, Notification, Payment, User
 from ratelimit import limiter
 from settings import settings
 from storage import LocalStorage, S3Storage, set_storage
-from stripe_client import encode_form, sign_payload, verify_webhook
+from stripe_client import SignatureError, encode_form, sign_payload, verify_webhook
 
 PNG_1PX = bytes.fromhex(
     "89504e470d0a1a0a0000000d4948445200000001000000010806000000"
@@ -596,9 +596,9 @@ def test_webhook_signature_rules():
     payload = b'{"type":"ping"}'
     header = sign_payload(payload, "whsec_x", timestamp=1_700_000_000)
     assert verify_webhook(payload, header + ",v0=ignored,payload=abc", "whsec_x", now=1_700_000_100) == {"type": "ping"}
-    with pytest.raises(Exception):
+    with pytest.raises(SignatureError, match="tolerance"):
         verify_webhook(payload, header, "whsec_x", now=1_700_000_000 + 301)  # too old
-    with pytest.raises(Exception):
+    with pytest.raises(SignatureError, match="mismatch"):
         verify_webhook(b'{"type":"pong"}', header, "whsec_x", now=1_700_000_000)  # body changed
 
 
