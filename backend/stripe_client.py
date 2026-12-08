@@ -59,15 +59,20 @@ def _scalar(value: Any) -> str:
 
 
 class StripeClient:
-    def __init__(self, secret_key: str, transport: httpx.BaseTransport | None = None) -> None:
+    def __init__(self, secret_key: str, transport: httpx.BaseTransport | None = None, timeout: float = 30) -> None:
         if not secret_key:
             raise StripeError("Stripe is not configured: set HOMELYNK_STRIPE_SECRET_KEY.")
-        self._client = httpx.Client(
-            base_url=API_BASE,
-            headers={"Authorization": f"Bearer {secret_key}"},
-            timeout=30,
-            transport=transport,
-        )
+        self._headers = {"Authorization": f"Bearer {secret_key}"}
+        self._transport = transport
+        self._timeout = timeout
+
+    def _request(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
+        # A client per request, closed before returning: billing builds a StripeClient for every
+        # call, so a client kept open left a connection to Stripe behind each time.
+        with httpx.Client(
+            base_url=API_BASE, headers=self._headers, timeout=self._timeout, transport=self._transport
+        ) as client:
+            return client.request(method, path, **kwargs)
 
     def _handle(self, response: httpx.Response) -> dict:
         try:
@@ -85,7 +90,7 @@ class StripeClient:
             "Content-Type": "application/x-www-form-urlencoded",
         }
         try:
-            response = self._client.post(path, content=urlencode(encode_form(params)), headers=headers)
+            response = self._request("POST", path, content=urlencode(encode_form(params)), headers=headers)
         except httpx.HTTPError as exc:
             raise StripeError(f"Couldn't reach Stripe: {exc}") from exc
         return self._handle(response)
@@ -93,7 +98,7 @@ class StripeClient:
     def get(self, path: str, params: dict[str, Any] | None = None) -> dict:
         """GET with optional query parameters, encoded like form bodies: lookup_keys[0]=..."""
         try:
-            response = self._client.get(path, params=encode_form(params) if params else None)
+            response = self._request("GET", path, params=encode_form(params) if params else None)
         except httpx.HTTPError as exc:
             raise StripeError(f"Couldn't reach Stripe: {exc}") from exc
         return self._handle(response)

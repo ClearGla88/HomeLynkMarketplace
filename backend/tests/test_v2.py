@@ -681,6 +681,61 @@ def test_form_encoding_matches_stripe_brackets():
     assert pairs == [("line_items[0][price_data][currency]", "cad"), ("line_items[0][quantity]", "1"), ("flag", "true")]
 
 
+def test_stripe_client_closes_its_connection_after_each_call(monkeypatch):
+    # billing.stripe_client() builds a client for every call. The client was never closed, so each
+    # checkout, portal visit and status check left a connection to Stripe open until garbage collection.
+    import gc
+    import threading
+    import warnings
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    import stripe_client
+
+    class KeepAliveStripe(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"  # keeps connections open, as api.stripe.com does
+
+        def do_GET(self):
+            body = json.dumps({"id": "cs_1"}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), KeepAliveStripe)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    monkeypatch.setattr(stripe_client, "API_BASE", f"http://127.0.0.1:{server.server_port}/v1")
+    try:
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always", ResourceWarning)
+            for _ in range(3):
+                assert stripe_client.StripeClient("sk_test_123").retrieve_checkout_session("cs_1") == {"id": "cs_1"}
+            gc.collect()
+    finally:
+        server.shutdown()
+        server.server_close()
+    assert [str(w.message) for w in caught if issubclass(w.category, ResourceWarning)] == []
+
+
+def test_launch_check_stripe_calls_keep_their_shorter_timeout(monkeypatch):
+    from ops import checks
+
+    timeouts = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        timeouts.append(request.extensions["timeout"])
+        return httpx.Response(200, json={})
+
+    monkeypatch.setattr(settings, "stripe_secret_key", "sk_test_123")
+    monkeypatch.setattr(checks, "_stripe_transport", httpx.MockTransport(handler))
+    checks.stripe_client().get("/balance")
+    billing.StripeClient("sk_test_123", transport=httpx.MockTransport(handler)).get("/balance")
+    assert [t["read"] for t in timeouts] == [checks.TIMEOUT, 30]
+
+
 # --------------------------------------------------------------------------- storage
 
 
