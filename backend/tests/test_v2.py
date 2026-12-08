@@ -322,6 +322,48 @@ def test_smtp_email_has_one_click_unsubscribe(client, monkeypatch):
     assert "123 Example St, Barrie ON" in message.get_content()
 
 
+def test_a_line_break_in_typed_text_cannot_block_an_email(client, monkeypatch):
+    # Subjects quote what people typed: a lead's name, a project's title or town. Text boxes in the
+    # browser drop line breaks, but the API keeps them, and EmailMessage refuses a Subject header
+    # with a CR or LF. The team never got the lead, and the visitor got a 503 on every try.
+    sent = []
+
+    class FakeSMTP:
+        def __init__(self, host, port, timeout=None):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def starttls(self, context=None):
+            pass
+
+        def login(self, user, password):
+            pass
+
+        def send_message(self, message):
+            sent.append(message)
+
+    monkeypatch.setattr(notifications.smtplib, "SMTP", FakeSMTP)
+    monkeypatch.setattr(settings, "email_backend", "smtp")
+    monkeypatch.setattr(settings, "smtp_host", "smtp.example.test")
+
+    lead = {
+        "kind": "pm_consultation",
+        "name": "Pat\r\nLee",
+        "email": "pat.lee@homelynk.example",
+        "details": {"budget": "$50k"},
+        "consent": True,
+    }
+    assert client.post("/api/leads", json=lead).status_code == 201
+    subjects = [message["Subject"] for message in sent]
+    assert any(subject.endswith(" from Pat Lee") for subject in subjects), subjects
+    assert not [subject for subject in subjects if "\r" in subject or "\n" in subject]
+
+
 def test_failed_sends_stay_in_outbox_and_can_be_retried(client, admin, monkeypatch):
     class Broken:
         def send(self, *args, **kwargs):
