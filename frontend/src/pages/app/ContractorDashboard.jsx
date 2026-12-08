@@ -493,14 +493,6 @@ function PackageCard({ project, onChanged }) {
       {error && (
         <Notice tone="error" className={styles.section}>
           {error}
-          {needsCredit && (
-            <>
-              {" "}
-              <Link to="/app/contractor/plan" className="link-accent">
-                Add bid credit
-              </Link>
-            </>
-          )}
         </Notice>
       )}
 
