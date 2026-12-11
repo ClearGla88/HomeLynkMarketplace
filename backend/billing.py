@@ -318,6 +318,22 @@ def _apply_session(db: Session, payment: Payment, session: dict) -> list[Notific
 # -------------------------------------------------------------------------- webhooks
 
 
+def _buying_pro(db: Session, subscription: dict) -> User | None:
+    """The contractor whose Pro checkout created this subscription, while that checkout is pending.
+
+    A new subscription's update can arrive before checkout.session.completed puts it on file, and
+    the checkout's metadata, which Stripe copies onto the subscription, names its payment. Any
+    other subscription that isn't on file is one the contractor replaced or one that has ended.
+    Stripe can deliver those events late and out of order, and acting on them would end the plan
+    the contractor is paying for or give back one that has finished.
+    """
+    payment_id = str((subscription.get("metadata") or {}).get("payment_id") or "")
+    payment = db.get(Payment, int(payment_id)) if payment_id.isdigit() else None
+    if payment is None or payment.provider != "stripe" or payment.kind != "subscription" or payment.status != "pending":
+        return None
+    return db.get(User, payment.user_id) if payment.user_id else None
+
+
 def handle_stripe_event(db: Session, event: dict) -> list[Notification]:
     kind = event.get("type", "")
     obj = (event.get("data") or {}).get("object") or {}
@@ -336,14 +352,13 @@ def handle_stripe_event(db: Session, event: dict) -> list[Notification]:
         return []
 
     if kind in ("customer.subscription.updated", "customer.subscription.deleted"):
+        status = obj.get("status")
         user = db.scalar(select(User).where(User.stripe_subscription_id == obj.get("id")))
-        if user is None:
-            user_id = (obj.get("metadata") or {}).get("user_id")
-            user = db.get(User, int(user_id)) if user_id and str(user_id).isdigit() else None
+        if user is None and kind == "customer.subscription.updated" and status in ACTIVE_SUBSCRIPTION:
+            user = _buying_pro(db, obj)
         if user is None:
             log.warning("Stripe %s for unknown subscription %s", kind, obj.get("id"))
             return []
-        status = obj.get("status")
         if kind == "customer.subscription.deleted" or status in ENDED_SUBSCRIPTION:
             user.plan = "pay_per_bid"
             user.plan_ends_at = None
