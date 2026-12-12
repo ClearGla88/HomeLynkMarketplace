@@ -779,6 +779,24 @@ def test_a_late_update_for_an_ended_subscription_does_not_restore_pro(client, st
     assert _pro_state(client, sub, user["id"]) == ("pay_per_bid", None, None)
 
 
+@pytest.mark.parametrize("kind", ["customer.subscription.updated", "customer.subscription.deleted"])
+def test_a_new_subscription_ending_before_checkout_completes_keeps_the_paid_plan(client, stripe_mode, kind):
+    # A contractor who cancelled still has Pro until the paid period ends, and can start buying it
+    # again. If the new subscription ends before its checkout completes (its first payment fails,
+    # say), there is nothing to end: it used to take away the Pro plan they had already paid for.
+    calls, _ = stripe_mode
+    sub, user, _ = _signup(client, "contractor", trade="roofing")
+    _buy_pro(client, sub, stripe_mode)
+    assert client.post("/api/billing/cancel", headers=sub).status_code == 200
+    paid_for = _pro_state(client, sub, user["id"])
+    assert paid_for[0] == "pro" and paid_for[1] is not None
+
+    metadata = _start_pro_checkout(client, sub, calls)
+    expired = {"id": _new_subscription_id(), "status": "incomplete_expired", "metadata": metadata}
+    assert _webhook(client, {"type": kind, "data": {"object": expired}}).status_code == 200
+    assert _pro_state(client, sub, user["id"]) == paid_for
+
+
 def test_subscription_update_before_checkout_completes_still_starts_pro(client, stripe_mode):
     # Stripe may send the new subscription's update before checkout.session.completed. With no
     # subscription on file yet, the metadata from its checkout is how the contractor is found.
