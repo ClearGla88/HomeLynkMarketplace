@@ -269,8 +269,11 @@ def send_one(db: Session, notification: Notification) -> None:
     notification.attempts += 1
     try:
         if notification.channel == "email":
+            # Only the footer queue_email adds can name the unsubscribe link. The text above it can
+            # quote what people typed, such as a lead's details, one "key: value" a line.
+            _, separator, footer = notification.body.rpartition("\n--\n")
             unsubscribe = None
-            for line in notification.body.splitlines():
+            for line in footer.splitlines() if separator else []:
                 if line.startswith("Turn off these emails: "):
                     unsubscribe = line.removeprefix("Turn off these emails: ").strip()
             email_provider().send(notification.to_address, notification.subject, notification.body, unsubscribe)

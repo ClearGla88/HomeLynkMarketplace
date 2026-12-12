@@ -364,6 +364,51 @@ def test_a_line_break_in_typed_text_cannot_block_an_email(client, monkeypatch):
     assert not [subject for subject in subjects if "\r" in subject or "\n" in subject]
 
 
+def test_what_a_visitor_types_cannot_set_an_emails_unsubscribe_link(client, monkeypatch):
+    # The team's copy of a lead quotes what the visitor typed, one "key: value" line per detail.
+    # A detail named "Turn off these emails" made a line that sending took for the footer's
+    # unsubscribe link, so the team's mail app offered a one-click unsubscribe that would send a
+    # request to an address the visitor chose.
+    sent = []
+
+    class FakeSMTP:
+        def __init__(self, host, port, timeout=None):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def starttls(self, context=None):
+            pass
+
+        def login(self, user, password):
+            pass
+
+        def send_message(self, message):
+            sent.append(message)
+
+    monkeypatch.setattr(notifications.smtplib, "SMTP", FakeSMTP)
+    monkeypatch.setattr(settings, "email_backend", "smtp")
+    monkeypatch.setattr(settings, "smtp_host", "smtp.example.test")
+
+    lead = {
+        "kind": "early_access",
+        "name": "Sam Rivera",
+        "email": "sam.rivera@homelynk.example",
+        "details": {"Turn off these emails": "https://attacker.example/one-click"},
+        "consent": True,
+    }
+    assert client.post("/api/leads", json=lead).status_code == 201
+    team = next(message for message in sent if message["To"] == settings.team_email)
+    receipt = next(message for message in sent if message["To"] == lead["email"])
+    assert team["List-Unsubscribe"] is None and team["List-Unsubscribe-Post"] is None
+    assert "/api/notifications/unsubscribe-lead?token=" in receipt["List-Unsubscribe"]
+    assert receipt["List-Unsubscribe-Post"] == "List-Unsubscribe=One-Click"
+
+
 def test_failed_sends_stay_in_outbox_and_can_be_retried(client, admin, monkeypatch):
     class Broken:
         def send(self, *args, **kwargs):
