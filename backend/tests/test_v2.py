@@ -364,6 +364,51 @@ def test_a_line_break_in_typed_text_cannot_block_an_email(client, monkeypatch):
     assert not [subject for subject in subjects if "\r" in subject or "\n" in subject]
 
 
+def test_what_a_visitor_types_cannot_set_an_emails_unsubscribe_link(client, monkeypatch):
+    # The team's copy of a lead quotes what the visitor typed, one "key: value" line per detail.
+    # A detail named "Turn off these emails" made a line that sending took for the footer's
+    # unsubscribe link, so the team's mail app offered a one-click unsubscribe that would send a
+    # request to an address the visitor chose.
+    sent = []
+
+    class FakeSMTP:
+        def __init__(self, host, port, timeout=None):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def starttls(self, context=None):
+            pass
+
+        def login(self, user, password):
+            pass
+
+        def send_message(self, message):
+            sent.append(message)
+
+    monkeypatch.setattr(notifications.smtplib, "SMTP", FakeSMTP)
+    monkeypatch.setattr(settings, "email_backend", "smtp")
+    monkeypatch.setattr(settings, "smtp_host", "smtp.example.test")
+
+    lead = {
+        "kind": "early_access",
+        "name": "Sam Rivera",
+        "email": "sam.rivera@homelynk.example",
+        "details": {"Turn off these emails": "https://attacker.example/one-click"},
+        "consent": True,
+    }
+    assert client.post("/api/leads", json=lead).status_code == 201
+    team = next(message for message in sent if message["To"] == settings.team_email)
+    receipt = next(message for message in sent if message["To"] == lead["email"])
+    assert team["List-Unsubscribe"] is None and team["List-Unsubscribe-Post"] is None
+    assert "/api/notifications/unsubscribe-lead?token=" in receipt["List-Unsubscribe"]
+    assert receipt["List-Unsubscribe-Post"] == "List-Unsubscribe=One-Click"
+
+
 def test_failed_sends_stay_in_outbox_and_can_be_retried(client, admin, monkeypatch):
     class Broken:
         def send(self, *args, **kwargs):
@@ -664,6 +709,103 @@ def test_stripe_subscription_lifecycle(client, stripe_mode):
     assert _webhook(client, deleted).status_code == 200
     me = client.get("/api/auth/me", headers=sub).json()
     assert me["plan"] == "pay_per_bid" and me["plan_ends_at"] is None
+
+
+def _pro_state(client, headers, user_id):
+    me = client.get("/api/auth/me", headers=headers).json()
+    with SessionLocal() as db:
+        return me["plan"], me["plan_ends_at"], db.get(User, user_id).stripe_subscription_id
+
+
+def _start_pro_checkout(client, headers, calls) -> dict:
+    """Start a Pro checkout. Returns the metadata Stripe copies onto the subscription it creates."""
+    assert client.post("/api/billing/subscribe", json={"interval": "month"}, headers=headers).status_code == 200
+    sent = parse_qs(calls[-1].content.decode())
+    return {key: sent[f"subscription_data[metadata][{key}]"][0] for key in ("payment_id", "user_id")}
+
+
+def _new_subscription_id() -> str:
+    return f"sub_{uuid.uuid4().hex[:14]}"  # Stripe ids are unique across the account
+
+
+def _buy_pro(client, headers, stripe_mode) -> tuple[str, dict]:
+    """Buy Pro through a checkout that completes. Returns the subscription's id and metadata."""
+    calls, sessions = stripe_mode
+    metadata = _start_pro_checkout(client, headers, calls)
+    subscription = _new_subscription_id()
+    session = {"id": list(sessions)[-1], "payment_status": "paid", "customer": "cus_7", "subscription": subscription}
+    assert _webhook(client, {"type": "checkout.session.completed", "data": {"object": session}}).status_code == 200
+    return subscription, metadata
+
+
+@pytest.mark.parametrize(
+    "kind, late",
+    [
+        ("customer.subscription.updated", {"status": "active", "cancel_at_period_end": True, "cancel_at": 1893456000}),
+        ("customer.subscription.updated", {"status": "canceled"}),
+        ("customer.subscription.deleted", {"status": "canceled"}),
+    ],
+    ids=["update-while-cancelling", "update-ended", "deleted"],
+)
+def test_events_for_a_replaced_subscription_leave_the_new_one_alone(client, stripe_mode, kind, late):
+    # A contractor can cancel Pro and buy it again before the paid period ends. The old
+    # subscription still ends on schedule, and Stripe doesn't promise to deliver its other events
+    # in order. Those events used to end the Pro plan the contractor had just paid for, or put the
+    # old subscription back on file, so a later cancel would stop the wrong one.
+    sub, user, _ = _signup(client, "contractor", trade="roofing")
+    first, first_metadata = _buy_pro(client, sub, stripe_mode)
+    assert client.post("/api/billing/cancel", headers=sub).status_code == 200
+    second, _ = _buy_pro(client, sub, stripe_mode)
+    assert _pro_state(client, sub, user["id"]) == ("pro", None, second)
+
+    event = {"type": kind, "data": {"object": {"id": first, "metadata": first_metadata, **late}}}
+    assert _webhook(client, event).status_code == 200
+    assert _pro_state(client, sub, user["id"]) == ("pro", None, second)
+
+
+def test_a_late_update_for_an_ended_subscription_does_not_restore_pro(client, stripe_mode):
+    # Stripe retries an update it couldn't deliver, so the one sent when the contractor cancelled
+    # can arrive after the subscription has ended. It used to put them back on Pro, with no
+    # subscription left whose end would take it away again.
+    sub, user, _ = _signup(client, "contractor", trade="roofing")
+    subscription, metadata = _buy_pro(client, sub, stripe_mode)
+    assert client.post("/api/billing/cancel", headers=sub).status_code == 200
+    ended = {"type": "customer.subscription.deleted", "data": {"object": {"id": subscription, "status": "canceled"}}}
+    assert _webhook(client, ended).status_code == 200
+    assert _pro_state(client, sub, user["id"]) == ("pay_per_bid", None, None)
+
+    late = {"id": subscription, "status": "active", "cancel_at_period_end": True, "cancel_at": 1764547200, "metadata": metadata}
+    assert _webhook(client, {"type": "customer.subscription.updated", "data": {"object": late}}).status_code == 200
+    assert _pro_state(client, sub, user["id"]) == ("pay_per_bid", None, None)
+
+
+@pytest.mark.parametrize("kind", ["customer.subscription.updated", "customer.subscription.deleted"])
+def test_a_new_subscription_ending_before_checkout_completes_keeps_the_paid_plan(client, stripe_mode, kind):
+    # A contractor who cancelled still has Pro until the paid period ends, and can start buying it
+    # again. If the new subscription ends before its checkout completes (its first payment fails,
+    # say), there is nothing to end: it used to take away the Pro plan they had already paid for.
+    calls, _ = stripe_mode
+    sub, user, _ = _signup(client, "contractor", trade="roofing")
+    _buy_pro(client, sub, stripe_mode)
+    assert client.post("/api/billing/cancel", headers=sub).status_code == 200
+    paid_for = _pro_state(client, sub, user["id"])
+    assert paid_for[0] == "pro" and paid_for[1] is not None
+
+    metadata = _start_pro_checkout(client, sub, calls)
+    expired = {"id": _new_subscription_id(), "status": "incomplete_expired", "metadata": metadata}
+    assert _webhook(client, {"type": kind, "data": {"object": expired}}).status_code == 200
+    assert _pro_state(client, sub, user["id"]) == paid_for
+
+
+def test_subscription_update_before_checkout_completes_still_starts_pro(client, stripe_mode):
+    # Stripe may send the new subscription's update before checkout.session.completed. With no
+    # subscription on file yet, the metadata from its checkout is how the contractor is found.
+    calls, _ = stripe_mode
+    sub, user, _ = _signup(client, "contractor", trade="roofing")
+    metadata = _start_pro_checkout(client, sub, calls)
+    early = {"id": _new_subscription_id(), "status": "active", "metadata": metadata}
+    assert _webhook(client, {"type": "customer.subscription.updated", "data": {"object": early}}).status_code == 200
+    assert _pro_state(client, sub, user["id"]) == ("pro", None, early["id"])
 
 
 def test_webhook_signature_rules():
