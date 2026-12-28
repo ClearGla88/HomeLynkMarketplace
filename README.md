@@ -69,6 +69,8 @@ To run them against Postgres instead of SQLite, point them at an empty test data
 HOMELYNK_TEST_DATABASE_URL=postgresql://user:password@localhost:5432/homelynk_test pytest
 ```
 
+GitHub runs the same suite on SQLite and on PostgreSQL 16 for every pull request and every push to `main` (`.github/workflows/ci.yml`). The same workflow builds the frontend and its static prerender, and builds and starts the Docker image that Render deploys.
+
 ### Dependencies
 
 `backend/requirements.txt` lists the versions HomeLynk supports. `backend/requirements.lock.txt` pins the exact version of every package, and that file is what the Docker image (and so Render) and the CI workflow install, so a deploy never picks up a release nobody has tested. To change a version, edit `requirements.txt`, then in `backend/` rebuild the lock file with [uv](https://docs.astral.sh/uv/) (`pip install uv`) and run the tests against it:
