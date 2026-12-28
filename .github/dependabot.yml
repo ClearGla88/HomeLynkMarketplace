@@ -19,3 +19,13 @@ updates:
     groups:
       npm:
         patterns: ["*"]
+
+  # GitHub Actions: the actions the CI workflow uses (.github/workflows/). One grouped PR per week.
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      github-actions:
+        patterns: ["*"]
