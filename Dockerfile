@@ -35,8 +35,10 @@ RUN groupadd --gid 10001 homelynk \
         --shell /usr/sbin/nologin homelynk
 
 WORKDIR /app/backend
-COPY backend/requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt
+# The exact versions CI tested. requirements.txt only sets ranges, so installing it
+# here would pick up whatever was newest on the day of each deploy.
+COPY backend/requirements.lock.txt ./
+RUN pip install --no-cache-dir -r requirements.lock.txt
 COPY backend/ ./
 COPY --from=frontend /app/frontend/dist /app/frontend/dist
 RUN mkdir -p /app/data/uploads && chown -R homelynk:homelynk /app/data
