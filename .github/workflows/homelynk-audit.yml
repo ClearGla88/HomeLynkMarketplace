@@ -69,10 +69,10 @@ jobs:
             -e HOMELYNK_PUBLIC_URL=http://127.0.0.1:8000 \
             -e HOMELYNK_DATABASE_URL=sqlite:////app/data/browser.db \
             -e HOMELYNK_SEED=1 homelynk
-          trap 'docker rm -f browser-app' EXIT
-          curl -fsS --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:8000/api/health
+          trap 'docker logs browser-app; docker rm -f browser-app' EXIT
+          curl -fsS --retry 15 --retry-all-errors --max-time 4 --retry-delay 1 http://127.0.0.1:8000/api/health
           chromedriver --port=9515 &
-          curl -fsS --retry 5 --retry-connrefused --retry-delay 1 http://127.0.0.1:9515/status
+          curl -fsS --retry 5 --retry-all-errors --max-time 4 --retry-delay 1 http://127.0.0.1:9515/status
           python3 - <<'PY'
           import json, time, urllib.request
           base = "http://127.0.0.1:9515/session"
