@@ -63,6 +63,52 @@ jobs:
           assert json.loads(get("/api/health"))["database"] == "ok"
           assert b'id="root"' in get("/")
           PY
+      - name: Exercise homeowner session in Chrome on loopback
+        run: |
+          docker run -d --name browser-app -p 127.0.0.1:8000:8000 \
+            -e HOMELYNK_PUBLIC_URL=http://127.0.0.1:8000 \
+            -e HOMELYNK_DATABASE_URL=sqlite:////app/data/browser.db \
+            -e HOMELYNK_SEED=1 homelynk
+          trap 'docker rm -f browser-app' EXIT
+          curl -fsS --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:8000/api/health
+          chromedriver --port=9515 &
+          curl -fsS --retry 5 --retry-connrefused --retry-delay 1 http://127.0.0.1:9515/status
+          python3 - <<'PY'
+          import json, time, urllib.request
+          base = "http://127.0.0.1:9515/session"
+          def request(path, data):
+              req = urllib.request.Request(base + path, json.dumps(data).encode(), {"Content-Type": "application/json"})
+              return json.load(urllib.request.urlopen(req, timeout=45))["value"]
+          options = {"args": ["--headless=new", "--window-size=1440,960", "--disable-background-networking",
+                              "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"]}
+          session = request("", {"capabilities": {"alwaysMatch": {"browserName": "chrome", "goog:chromeOptions": options}}})
+          base += "/" + session["sessionId"]
+          def js(script):
+              return request("/execute/sync", {"script": script, "args": []})
+          def wait(condition):
+              for _ in range(80):
+                  if js("return Boolean(" + condition + ")"):
+                      return
+                  time.sleep(.25)
+              raise AssertionError(condition + " failed at " + js("return location.pathname"))
+          def visit(path):
+              request("/url", {"url": "http://127.0.0.1:8000" + path})
+          visit("/login")
+          wait("document.querySelector('input[type=password]')")
+          for kind, value in [("email", "sam@homelynk.example"), ("password", "homelynk-demo")]:
+              element = request("/element", {"using": "css selector", "value": f"input[type={kind}]"})
+              request("/element/" + next(iter(element.values())) + "/value", {"text": value})
+          js("document.querySelector('input[type=password]').form.requestSubmit()")
+          dashboard = "location.pathname === '/app/homeowner' && document.body.innerText.includes('My projects')"
+          wait(dashboard)
+          request("/refresh", {})
+          wait(dashboard)
+          js("""document.querySelector('[aria-label="Log out"]').click()""")
+          wait("location.pathname === '/'")
+          visit("/app/homeowner")
+          wait("location.pathname === '/login' && document.querySelector('input[type=password]')")
+          print("Homeowner login, refresh, logout and signed-out redirect passed")
+          PY
   postgres:
     services:
       db:
